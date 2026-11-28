@@ -137,6 +137,20 @@
                 android:name="android.appwidget.provider"
                 android:resource="@xml/widget_quote_info" />
         </receiver>
+        <receiver
+            android:name=".HeroWidget"
+            android:exported="true"
+            android:label="@string/widget_hero_label">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+                <action android:name="ru.yurec.xuec.HERO_TICK" />
+                <action android:name="android.intent.action.BOOT_COMPLETED" />
+                <action android:name="android.intent.action.MY_PACKAGE_REPLACED" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/widget_hero_info" />
+        </receiver>
         <provider
             android:name="androidx.core.content.FileProvider"
             android:authorities="ru.yurec.xuec.files"

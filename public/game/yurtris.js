@@ -52,14 +52,33 @@
   ];
 
   var PRIZES = [
-    { id: "first-line", title: "Порядок в трёшке", desc: "Собери первый полный ряд." },
-    { id: "yurtris-quad", title: "Мастер четырёх этажей", desc: "Убери четыре ряда одним падением. Это и есть Юртрис." },
-    { id: "level-3", title: "Свой в киоске", desc: "Дойди до вечернего Шотмана, третьего уровня." },
-    { id: "combo-streak", title: "Холодная голова", desc: "Три уборки рядов подряд, без пустой постановки." },
-    { id: "hall-of-fame", title: "Легенда двора", desc: "Набери 5 000 очков за одну партию." },
-    { id: "champion-5", title: "Золотой половник", desc: "Пройди пятый уровень: 18 500 очков на троне." },
-    { id: "night-shift", title: "Ночная смена", desc: "Дойди до шестого уровня, где снизу лезет мусор." },
-    { id: "champion-10", title: "Императорский стакан", desc: "Пройди десятый уровень. Двор это не прощает быстро." }
+    { id: "first-line", img: "yt-prize-line.jpg", title: "Порядок в трёшке", desc: "Первый полный ряд. Линолеум лёг ровно, Юрец орёт, что так и задумал." },
+    { id: "yurtris-quad", img: "yt-prize-quad.jpg", title: "Четыре этажа", desc: "Четыре ряда одним падением. Это и есть Юртрис, не спорь с двором." },
+    { id: "level-3", img: "yt-prize-kiosk.jpg", title: "Свой в киоске", desc: "Третий уровень, вечерний Шотман. В ларьке уже кивают." },
+    { id: "combo-streak", img: "yt-prize-combo.jpg", title: "Холодная голова", desc: "Три уборки подряд, без пустой постановки. Редкость для этого двора." },
+    { id: "hall-of-fame", img: "yt-prize-hall.jpg", title: "Легенда двора", desc: "Пять тысяч очков за одну партию. Корона кривая, но своя." },
+    { id: "champion-5", img: "yt-prize-ladle.jpg", title: "Золотой половник", desc: "Пятый уровень снят. Зинаида это не признает, половник признает." },
+    { id: "night-shift", img: "yt-prize-night.jpg", title: "Ночная смена", desc: "Шестой уровень: снизу полез мусор. Помойка не спит." },
+    { id: "champion-10", img: "yt-prize-emperor.jpg", title: "Императорский стакан", desc: "Десятый уровень пройден. Стакан пустой, корона бумажная, двор помнит." }
+  ];
+  var BARKS = [
+    "Четыре ряда — это уже не тетрис, это ордер на выселение.",
+    "Мусор снизу? Зинаида подметает мой стакан.",
+    "Крути. Я император геометрии.",
+    "Линолеум сам лёг. Я только орал.",
+    "Гоша, не садись на фигуру, она ещё падает.",
+    "Светка, я собрал ряд. Почти трезвый. Почти.",
+    "Толик, бутылка в щель не лезет. Поверни.",
+    "Лысый, это не рулон. Это угол. Учись.",
+    "Костя, не мешай. Я инвестирую в ряд.",
+    "Шаверма квадратная. Как Светка. Не трогай.",
+    "Закроется стакан — виноват лаваш.",
+    "Я царь клеток. Калькулятор кивает.",
+    "Половник — это Т. Я так и знал.",
+    "НЛО село на бак, фигура села в угол. Канон.",
+    "Не ори на меня. Я сам ору на фигуры.",
+    "Дырка в мусоре — это не баг, это подъезд.",
+    "Ещё ряд, и двор будет должен мне скидку."
   ];
 
   function pieceBy(id) {
@@ -130,6 +149,10 @@
     hud.className = "av-hud";
     hud.hidden = true;
     hud.innerHTML = '<span class="av-score av-score-y"><i>счёт</i><b id="yt-score">0</b></span><span class="av-score av-score-z"><i>цель</i><b id="yt-goal">1200</b></span>';
+    var bark = document.createElement("p");
+    bark.className = "yt-bark";
+    bark.id = "yt-bark";
+    bark.hidden = true;
 
     var wrap = document.createElement("div");
     wrap.className = "av-stage";
@@ -174,8 +197,20 @@
     wrap.appendChild(menu);
     wrap.appendChild(end);
     wrap.appendChild(sheet);
+    var cheatModal = document.createElement("div");
+    cheatModal.className = "av-cheat-modal";
+    cheatModal.hidden = true;
+    cheatModal.innerHTML =
+      '<form class="av-cheat-box" role="dialog" aria-modal="true">' +
+        "<p>Чит-код: введите слово</p>" +
+        '<input class="av-cheat-in" type="text" placeholder="код" autocomplete="off" />' +
+        '<p class="av-cheat-hint">Стакан не сдаётся? Можно схитрить. Гоша смотрит, но молчит.</p>' +
+        '<div class="av-cheat-actions"><button type="button" class="av-cheat-cancel">Отмена</button><button type="submit" class="av-cheat-go">Открыть</button></div>' +
+      "</form>";
+    wrap.appendChild(cheatModal);
     host.appendChild(head);
     host.appendChild(hud);
+    host.appendChild(bark);
     host.appendChild(wrap);
 
     var ctx = canvas.getContext("2d");
@@ -201,6 +236,14 @@
     var pointer = null;
     var sinceGarbage = 0;
     var holdTimer = 0;
+    var barkI = Math.floor(Math.random() * BARKS.length);
+    var barkAcc = 0;
+    function markMatch(on) {
+      try {
+        root._yurecMatch = !!on;
+        if (root.YurecNative && root.YurecNative.setImmersive) root.YurecNative.setImmersive(!!on);
+      } catch (e) {}
+    }
 
     function emptyBoard() {
       var b = [], r, c;
@@ -234,6 +277,24 @@
       writeJson(PRIZES_KEY, p);
       beep(880, 120, "sine", 0.06);
       beep(1174, 140, "sine", 0.05, 90);
+    }
+    function unlockAll() {
+      var c = {}, i, ids = [];
+      for (i = 1; i <= LEVELS.length; i++) c[String(i)] = 1;
+      writeJson(CLEARS_KEY, c);
+      for (i = 0; i < PRIZES.length; i++) ids.push(PRIZES[i].id);
+      writeJson(PRIZES_KEY, ids);
+      try { root.dispatchEvent(new Event("yurec-yt")); } catch (e) {}
+      try { root.dispatchEvent(new Event("yurec-fireworks")); } catch (e2) {}
+    }
+    function sayBark(force) {
+      var live = phase === "play" && !paused && coachStep >= 4;
+      bark.hidden = !live;
+      if (!live) return;
+      if (!force && bark.textContent) return;
+      barkI = (barkI + 1) % BARKS.length;
+      bark.textContent = BARKS[barkI];
+      barkAcc = 0;
     }
     function pull() {
       if (!bag.length) {
@@ -335,7 +396,9 @@
     }
     function syncChrome() {
       var live = phase === "play";
+      markMatch(live);
       hud.hidden = !live && phase !== "over" && phase !== "win";
+      sayBark(false);
       var showSide = live && !paused;
       side.hidden = !showSide;
       if (phase === "over" || phase === "win") {
@@ -397,8 +460,11 @@
         '<button type="button" class="av-info yt-help yt-help-about" id="yt-about">Как играть</button>' +
         '<button type="button" class="av-info yt-help yt-help-hall" id="yt-hall">Таблица рекордов</button>' +
         '<button type="button" class="av-info yt-help yt-help-prizes" id="yt-prizes">Призы</button>' +
-        '<div class="av-help-rule" role="separator"><span>служебный вход</span></div>' +
-        '<button type="button" class="av-reset" id="yt-wipe">Сбросить Юртрис</button>';
+        '<div class="av-help-rule" role="separator"><span>Разработка</span></div>' +
+        '<button type="button" class="av-cheat-btn" id="yt-cheat">Чит-код</button>' +
+        '<button type="button" class="av-reset" id="yt-wipe">Сбросить Юртрис</button>' +
+        '<div class="av-confirm" id="yt-confirm" hidden><p>Снести рекорды, призы и открытые уровни? Двор это не шутка.</p><div class="av-confirm-row"><button type="button" class="av-confirm-no" id="yt-wipe-no">Оставить</button><button type="button" class="av-confirm-yes" id="yt-wipe-yes">Снести</button></div></div>' +
+        '<p class="av-cheat-msg" id="yt-cheat-msg" hidden></p>';
       menu.innerHTML = html;
       menu.hidden = false;
       end.hidden = true;
@@ -420,10 +486,24 @@
       menu.querySelector("#yt-about").onclick = function () { openAbout(); };
       menu.querySelector("#yt-hall").onclick = function () { openHall(); };
       menu.querySelector("#yt-prizes").onclick = function () { openPrizes(); };
-      menu.querySelector("#yt-wipe").onclick = function () {
-        if (menu.querySelector("#yt-wipe").textContent.indexOf("Точно") === 0) wipeAll();
-        else menu.querySelector("#yt-wipe").textContent = "Точно? Рекорды, призы и уровни сгорят";
+      menu.querySelector("#yt-cheat").onclick = function () {
+        var box = menu.querySelector("#yt-confirm");
+        if (box) box.hidden = true;
+        cheatModal.hidden = false;
+        var inp = cheatModal.querySelector(".av-cheat-in");
+        var hint = cheatModal.querySelector(".av-cheat-hint");
+        if (hint) hint.textContent = "Стакан не сдаётся? Можно схитрить. Гоша смотрит, но молчит.";
+        if (inp) { inp.value = ""; try { inp.focus(); } catch (e) {} }
       };
+      menu.querySelector("#yt-wipe").onclick = function () {
+        var box = menu.querySelector("#yt-confirm");
+        if (box) box.hidden = false;
+      };
+      menu.querySelector("#yt-wipe-no").onclick = function () {
+        var box = menu.querySelector("#yt-confirm");
+        if (box) box.hidden = true;
+      };
+      menu.querySelector("#yt-wipe-yes").onclick = function () { wipeAll(); };
     }
     function wipeAll() {
       try {
@@ -435,7 +515,10 @@
       } catch (e) {}
       coachStep = 0;
       try { root.dispatchEvent(new Event("yurec-yt")); } catch (e2) {}
+      try { root.dispatchEvent(new Event("yurec-rain")); } catch (e3) {}
       paintMenu();
+      var msg = menu.querySelector("#yt-cheat-msg");
+      if (msg) { msg.hidden = false; msg.textContent = "Рекорды снесены. Над двором дождь."; }
     }
     function openAbout() {
       sheet.hidden = false;
@@ -476,7 +559,9 @@
       var i, on;
       for (i = 0; i < PRIZES.length; i++) {
         on = got.indexOf(PRIZES[i].id) >= 0;
-        html += '<p class="av-lead"' + (on ? "" : ' style="opacity:.45"') + "><b>" + esc(PRIZES[i].title) + "</b><br>" + esc(PRIZES[i].desc) + (on ? " · есть" : " · ещё нет") + "</p>";
+        html += '<article class="yt-prize' + (on ? "" : " is-off") + '">' +
+          '<img src="game/' + esc(PRIZES[i].img) + '" alt="" />' +
+          "<div><b>" + esc(PRIZES[i].title) + "</b><span>" + esc(PRIZES[i].desc) + (on ? " · есть" : " · ещё нет") + "</span></div></article>";
       }
       html += '<button type="button" class="av-menu-btn" id="yt-back">Назад</button>';
       sheet.innerHTML = html;
@@ -759,6 +844,7 @@
         unlock("first-line");
         if (combo >= 3) unlock("combo-streak");
         bumpCoach(3);
+        sayBark(true);
       } else combo = 0;
       if (score >= 5000) unlock("hall-of-fame");
       paintHud();
@@ -915,6 +1001,8 @@
       var dt = Math.min(48, t - (lastT || t));
       lastT = t;
       if (phase === "play" && !paused && active) {
+        barkAcc += dt;
+        if (barkAcc > 9000) sayBark(true);
         dropAcc += dt;
         var step = level().drop;
         while (dropAcc >= step && phase === "play" && active) {
@@ -1019,6 +1107,7 @@
     root.addEventListener("resize", onResize);
 
     function gameBack() {
+      if (cheatModal && !cheatModal.hidden) { cheatModal.hidden = true; return true; }
       if (sheet && !sheet.hidden) { closeSheet(); return true; }
       if (phase === "over" || phase === "win") { goMenu(); return true; }
       if (phase === "play" && !paused) { setPause(true); return true; }
@@ -1027,14 +1116,38 @@
     }
     root.__yurecPlayBack = gameBack;
     root.__ytSave = saveSnap;
+    cheatModal.querySelector(".av-cheat-cancel").addEventListener("click", function () {
+      cheatModal.hidden = true;
+    });
+    cheatModal.querySelector("form").addEventListener("submit", function (e) {
+      e.preventDefault();
+      var inp = cheatModal.querySelector(".av-cheat-in");
+      var hint = cheatModal.querySelector(".av-cheat-hint");
+      var v = String(inp && inp.value || "").replace(/^\s+|\s+$/g, "").toLowerCase().replace(/ё/g, "е");
+      if (root.YurecGate && root.YurecGate.cheat(v)) {
+        unlockAll();
+        cheatModal.hidden = true;
+        if (inp) inp.value = "";
+        paintMenu();
+        var msg = menu.querySelector("#yt-cheat-msg");
+        if (msg) {
+          msg.hidden = false;
+          msg.textContent = "Все уровни и призы открыты. Двор думает, что ты дошёл до конца.";
+        }
+      } else if (hint) {
+        hint.textContent = "Не тот код. Гоша смотрит.";
+      }
+    });
 
     paintMenu();
+    markMatch(false);
     if (!readJson(TUT_KEY, false)) openAbout();
     raf = requestAnimationFrame(loop);
 
     return {
       destroy: function () {
         running = false;
+        markMatch(false);
         if (phase === "play") saveSnap();
         if (raf) cancelAnimationFrame(raf);
         if (holdTimer) clearInterval(holdTimer);

@@ -3213,6 +3213,38 @@ html[data-wide="1"] .av-diffs {
   flex-shrink: 0;
   box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.18);
 }
+.av-info.yt-help { margin-top: 12px; }
+.av-info.yt-help-about { background: #3d5c4a; color: #eaf3e4; }
+.av-info.yt-help-hall { background: #5c3d7a; color: #f6eefe; }
+.av-info.yt-help-prizes { background: #1d6b66; color: #e7fffb; }
+.yt-prize {
+  display: flex;
+  gap: 12px;
+  align-items: center;
+  margin: 0 0 10px;
+  padding: 8px;
+  border-radius: 14px;
+  background: rgba(255, 255, 255, 0.05);
+}
+.yt-prize img {
+  width: 72px;
+  height: 72px;
+  border-radius: 12px;
+  object-fit: cover;
+  flex-shrink: 0;
+}
+.yt-prize b { display: block; font-size: 15px; line-height: 1.2; }
+.yt-prize span { display: block; margin-top: 4px; font-size: 13px; line-height: 1.35; color: var(--muted); }
+.yt-prize.is-off { opacity: 0.42; }
+.yt-bark {
+  margin: 0 12px 6px;
+  text-align: center;
+  font-family: var(--serif);
+  font-size: 14px;
+  line-height: 1.35;
+  color: #e3b341;
+}
+.yt-bark[hidden] { display: none !important; }
 .av-cheat-msg {
   margin: 6px 0 0;
   font-size: 13px;

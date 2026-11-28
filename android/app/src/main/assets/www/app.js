@@ -27,6 +27,7 @@ const AI_NAV_KEY = "yurec-ai-nav";
 const AI_TOP_KEY = "yurec-ai-top";
 const AI_KEEP_KEY = "yurec-ai-keep";
 const WIDGET_KEY = "yurec-widget-interval";
+const HERO_KEY = "yurec-hero-interval";
 const SCRUB_KEY = "yurec-reader-scrub";
 const VIBRATE_KEY = "yurec-vibrate";
 const SOUND_KEY = "yurec-sound";
@@ -137,6 +138,7 @@ var wipeBakAsk = false;
 var wipeChatAsk = false;
 var bakNote = "";
 var widgetNote = "";
+var heroNote = "";
 var settingsQuery = "";
 var notesNote = "";
 var bakErr = "";
@@ -555,6 +557,9 @@ function applyStoredIcon() {
     if (window.YurecNative && typeof window.YurecNative.setWidgetCard === "function") {
       window.YurecNative.setWidgetCard(widgetCardOn());
     }
+    if (window.YurecNative && typeof window.YurecNative.setHeroInterval === "function") {
+      window.YurecNative.setHeroInterval(readHeroHours());
+    }
     syncNotesDev();
   } catch (e) {}
 }
@@ -589,6 +594,36 @@ function pinQuoteWidget() {
   try {
     if (window.YurecNative && typeof window.YurecNative.pinQuoteWidget === "function") {
       var r = window.YurecNative.pinQuoteWidget();
+      if (r === "need" || r === "old") return r;
+      return "ok";
+    }
+  } catch (e) {}
+  return "web";
+}
+function readHeroHours() {
+  try {
+    var n = Number(localStorage.getItem(HERO_KEY) || "24");
+    if (n === 1 || n === 6 || n === 12 || n === 24) return n;
+  } catch (e) {}
+  return 24;
+}
+function setHeroHours(h) {
+  if (h !== 1 && h !== 6 && h !== 12) h = 24;
+  try { localStorage.setItem(HERO_KEY, String(h)); } catch (e) {}
+  try {
+    if (window.YurecNative && typeof window.YurecNative.setHeroInterval === "function") {
+      window.YurecNative.setHeroInterval(h);
+    }
+  } catch (e2) {}
+}
+function heroHourBtn(h, label) {
+  var on = readHeroHours() === h;
+  return '<button type="button" class="freq-btn' + (on ? " on" : "") + '" data-hero-h="' + h + '">' + label + "</button>";
+}
+function pinHeroWidget() {
+  try {
+    if (window.YurecNative && typeof window.YurecNative.pinHeroWidget === "function") {
+      var r = window.YurecNative.pinHeroWidget();
       if (r === "need" || r === "old") return r;
       return "ok";
     }
@@ -706,7 +741,7 @@ function applyKeepAwake() {
     }).catch(function () {});
   } catch (e) {}
 }
-var GAME_FACTORY = ["quest", "crosswords", "av", "ark", "yt", "svoya"];
+var GAME_FACTORY = ["quest", "crosswords", "av", "ark", "svoya", "yt"];
 function readGameOrder() {
   try {
     var raw = localStorage.getItem(GAME_ORDER_KEY);
@@ -1947,7 +1982,13 @@ function widgetPostcard(text, speaker) {
   var who = String(speaker || (day && day.speaker) || "Юрец");
   var whoId = (day && day.speaker === who && day.speakerId) ? day.speakerId : "yurec";
   if (!line) return;
-  sharePostcard(line, who, whoId, function () {}, true);
+  sharePostcard(line, who, whoId, function (how) {
+    var note = how === "gallery" ? "Открытка в галерее" : (how === "file" || how === "shared" ? "Открытка собрана" : "Открытка не сохранилась");
+    try { if (window.YurecNative && window.YurecNative.toast) window.YurecNative.toast(note); } catch (e) {}
+    if (how === "gallery" || how === "file" || how === "shared") {
+      try { if (window.YurecNative && window.YurecNative.hush) window.YurecNative.hush(); } catch (e2) {}
+    }
+  }, true);
 }
 function lockCopy() {
   document.addEventListener("selectionchange", function () {
@@ -4283,8 +4324,18 @@ function renderSettings() {
       "</div>" +
       '<button type="button" class="set-switch" id="widget-card" role="switch" aria-checked="' + (widgetCardOn() ? "true" : "false") + '">' +
         "<span>Кнопка «Открытка»</span><span class=\"pill" + (widgetCardOn() ? " on" : "") + '">' + (widgetCardOn() ? "на виджете" : "спрятана") + "</span></button>" +
-      '<p class="subtle">По тапу сразу собирает открытку в случайном стиле и кладёт в галерею. Фон, узор и шрифт каждый раз другие.</p>' +
+      '<p class="subtle">Маленькая кнопка на виджете. Один тап — текущая цитата сразу уходит в галерею случайной открыткой. Фон, узор и шрифт каждый раз другие.</p>' +
       (widgetNote ? '<p class="bak-note">' + esc(widgetNote) + "</p>" : "") +
+    "</section>" +
+    '<section class="set-card">' +
+      '<p class="set-head">' + setIco('<circle cx="12" cy="8" r="4"/><path d="M4 21v-1a6 6 0 0 1 6-6h4a6 6 0 0 1 6 6v1"/>') + "Герой дня</p>" +
+      '<p class="subtle">Отдельный виджет на рабочий стол: случайный герой двора и короткая подпись, кто это. Без цитат. Меняется сам, по выбранному интервалу. По умолчанию раз в сутки.</p>' +
+      '<button type="button" class="btn wide gold" id="hero-pin">Добавить «Героя дня» на рабочий стол</button>' +
+      '<p class="subtle" style="margin-top:12px">Как часто менять героя</p>' +
+      '<div class="freq-grid">' +
+        heroHourBtn(1, "1 ч") + heroHourBtn(6, "6 ч") + heroHourBtn(12, "12 ч") + heroHourBtn(24, "24 ч") +
+      "</div>" +
+      (heroNote ? '<p class="bak-note">' + esc(heroNote) + "</p>" : "") +
     "</section>" +
     '<section class="set-card">' +
       '<p class="set-head">' + setIco('<path d="M11 5L6 9H3v6h3l5 4V5z"/><path d="M19.07 4.93a10 10 0 0 1 0 14.14M15.54 8.46a5 5 0 0 1 0 7.07"/>') + "Мультимедиа</p>" +
@@ -4943,6 +4994,18 @@ function bindSettings() {
     setWidgetCard(!widgetCardOn());
     paint();
   });
+  on($("#hero-pin"), "click", function () {
+    var how = pinHeroWidget();
+    heroNote = how === "ok" ? "Android спросит: добавить «Героя дня» на рабочий стол." : (how === "old" ? "Зажми пустое место на рабочем столе → Виджеты → Герой дня." : (how === "need" ? "Добавь вручную: долгий тап по столу → виджеты." : "Виджет ставится в телефонной сборке."));
+    paint();
+  });
+  var heroFreq = document.querySelectorAll("[data-hero-h]");
+  for (fi = 0; fi < heroFreq.length; fi++) {
+    heroFreq[fi].addEventListener("click", function () {
+      setHeroHours(Number(this.getAttribute("data-hero-h")));
+      paint();
+    });
+  }
   on($("#ai-wipe"), "click", function () {
     if (!wipeChatAsk) { wipeChatAsk = true; paint(); return; }
     clearChatLog();
@@ -9076,7 +9139,8 @@ function paint() {
   var ytNow = r === "/game/yt" || r.indexOf("/game/yt") === 0;
   var svoyaNow = r === "/game/svoya" || r.indexOf("/game/svoya") === 0;
   var worldNow = !!document.getElementById("yw-overlay");
-  var playNow = !!(avNow || arkNow || ytNow);
+  if (!(avNow || arkNow || ytNow)) window._yurecMatch = false;
+  var playNow = !!(avNow || arkNow || ytNow) && !!window._yurecMatch;
   try {
     document.documentElement.classList.toggle("av-nodock", playNow || svoyaNow || worldNow);
     document.body.classList.toggle("av-nodock", playNow || svoyaNow || worldNow);
@@ -10069,6 +10133,8 @@ function boot() {
   applyStoredIcon();
   applyKeepAwake();
   lockCopy();
+  window.addEventListener("yurec-rain", function () { try { burstRain(); } catch (e) {} });
+  window.addEventListener("yurec-fireworks", function () { try { burstFireworks(); } catch (e) {} });
   yxEdgeBind();
   paint();
   window.addEventListener("hashchange", paint);

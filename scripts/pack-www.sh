@@ -92,6 +92,7 @@ cp -f public/og.jpg "$WWW/og.jpg"
 cp -f public/easter-horror.jpg "$WWW/easter-horror.jpg"
 cp -f public/favicon.svg "$WWW/favicon.svg"
 cp -f public/yurec-icon.jpg "$WWW/yurec-icon.jpg"
+cp -f src/data/characters.json "$WWW/characters.json"
 
 test -f "$WWW/index.html"
 test -f "$WWW/data.js"

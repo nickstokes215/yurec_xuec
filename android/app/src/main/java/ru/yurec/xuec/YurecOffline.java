@@ -847,6 +847,31 @@ public class YurecOffline {
     }
 
     @JavascriptInterface
+    public String pinHeroWidget() {
+        return HeroWidget.pin(ctx);
+    }
+
+    @JavascriptInterface
+    public void setHeroInterval(int hours) {
+        HeroWidget.setHours(ctx, hours);
+    }
+
+    @JavascriptInterface
+    public void toast(String text) {
+        final String line = text == null ? "" : text;
+        ui.post(() -> Toast.makeText(ctx, line, Toast.LENGTH_SHORT).show());
+    }
+
+    @JavascriptInterface
+    public void hush() {
+        Activity act = activityRef.get();
+        if (act == null) return;
+        act.runOnUiThread(() -> {
+            try { act.moveTaskToBack(true); } catch (Exception ignored) {}
+        });
+    }
+
+    @JavascriptInterface
     public int getWidgetInterval() {
         return QuoteWidget.hours(ctx);
     }

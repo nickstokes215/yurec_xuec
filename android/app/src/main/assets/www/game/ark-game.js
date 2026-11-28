@@ -1015,6 +1015,10 @@
     }
     function syncPause() {
       var live = phase === "play" || phase === "serve";
+      try {
+        window._yurecMatch = live;
+        if (window.YurecNative && window.YurecNative.setImmersive) window.YurecNative.setImmersive(live);
+      } catch (e) {}
       if (!live) paused = false;
       if (pauseVeil) pauseVeil.hidden = !(paused && live);
       if (!pauseBtn) return;
@@ -2405,6 +2409,10 @@
 
     function destroy() {
       running = false;
+      try {
+        window._yurecMatch = false;
+        if (window.YurecNative && window.YurecNative.setImmersive) window.YurecNative.setImmersive(false);
+      } catch (eImm) {}
       saveSnap();
       if (saveTimer) window.clearInterval(saveTimer);
       if (window.__arkSave === saveSnap) window.__arkSave = null;
