@@ -13,6 +13,7 @@ import android.content.SharedPreferences;
 import android.content.pm.PackageManager;
 import android.os.Build;
 import android.provider.Settings;
+import android.util.Base64;
 import androidx.core.app.NotificationCompat;
 import androidx.core.app.NotificationManagerCompat;
 import org.json.JSONObject;
@@ -35,7 +36,8 @@ public class YurecNotes {
     private static final String ACTION_UPD = "ru.yurec.xuec.NOTES_UPD";
     private static final long DAY = 24L * 60L * 60L * 1000L;
     private static final String LATEST = "https://api.github.com/repos/nickstokes215/yurec_xuec/releases/latest";
-    private static final String GROK = "https://grok.com/c/bd6138f0-50b2-46ff-ad22-78e3151fb58f";
+    private static final String GATE_SALT = "shotman.dvor.2021";
+    private static final String GROK_PACK = "GxwbBB5bQQEDBAAZAFFfXx4QRw0QW1BdFgJGQkceUAIfBUUOCVkMBVwcSUFXFx0DBQNXEV1XEg==";
     private static WeakReference<Activity> host = new WeakReference<Activity>(null);
 
     private static final String[][] LINES = new String[][] {
@@ -413,9 +415,31 @@ public class YurecNotes {
     }
 
     public static String devUrl(Context ctx) {
-        String url = ctx == null ? null : prefs(ctx).getString("dev_url", GROK);
-        if (url == null || !url.startsWith("https://")) return GROK;
+        String fallback = grokFallback();
+        String url = ctx == null ? null : prefs(ctx).getString("dev_url", fallback);
+        if (url == null || !url.startsWith("https://")) return fallback;
         return url;
+    }
+
+    /** Та же соль, что у кодов, только ход обратный: ссылку надо открыть, а не сверить. */
+    private static String gateUrl(String packed) {
+        try {
+            byte[] raw = Base64.decode(packed, Base64.DEFAULT);
+            byte[] salt = GATE_SALT.getBytes("UTF-8");
+            StringBuilder out = new StringBuilder(raw.length);
+            for (int i = 0; i < raw.length; i++) {
+                out.append((char) ((raw[i] & 0xff) ^ (salt[i % salt.length] & 0xff)));
+            }
+            return out.toString();
+        } catch (Exception ignored) {
+            return "";
+        }
+    }
+
+    private static String grokFallback() {
+        String url = gateUrl(GROK_PACK);
+        if (url != null && url.startsWith("https://")) return url;
+        return "https://grok.com/";
     }
 
     private static void scheduleChan(Context ctx, String id, String action, int req, boolean forceNextDay) {

@@ -46,10 +46,28 @@ const PAID_KEY = "yurec-license";
 const TOUR_KEY = "yurec-tour";
 const READ_KEY = "yurec-read";
 const READ_SKIP = "yurec-read-skip";
-const STUDIO_URL = "https://studio.youtube.com/channel/UCUe2h3bjoip1jAD2eX1stIA";
-const DEV_CHAT_URL = "https://grok.com/c/bd6138f0-50b2-46ff-ad22-78e3151fb58f";
-const DESK_URL = "https://grok.com/share/bGVnYWN5LWNvcHk_f8559791-88c4-465c-a7c7-f717219976a5";
-const SCRIPT_URL = "https://grok.com/share/bGVnYWN5LWNvcHk_c2ca5a79-4195-4a40-b4ae-2ed73aad6aa6";
+var GATE_SALT = "shotman.dvor.2021";
+var PACK = {
+  studio: "GxwbBB5bQQEXAhoWR10eS14GHBoWCE8NQQlZDBpPXF5XXVw9LCEIUwYdBhwAG14DWnN1QQ03RR4VJ28=",
+  dev: "GxwbBB5bQQEDBAAZAFFfXx4QRw0QW1BdFgJGQkceUAIfBUUOCVkMBVwcSUFXFx0DBQNXEV1XEg==",
+  desk: "GxwbBB5bQQEDBAAZAFFfXx4AAA4GCE4MaTIYNiVgB3xlfwULJx8yB1YbUU9YSx8fCApSR0VbQlgCQ09TFVhfSAUBBQNCUVZDWwBb",
+  script: "GxwbBB5bQQEDBAAZAFFfXx4AAA4GCE4MaTIYNiVgB3xlfwULJx8yAlxNBUMORRcfBAMIRkVbFVlRQ0xQFwpfHFdUBQISCQtCDABY"
+};
+function gateUrl(packed) {
+  try {
+    var raw = atob(packed);
+    var out = "";
+    var i;
+    for (i = 0; i < raw.length; i++) {
+      out += String.fromCharCode(raw.charCodeAt(i) ^ GATE_SALT.charCodeAt(i % GATE_SALT.length));
+    }
+    return out;
+  } catch (e) { return ""; }
+}
+function studioUrl() { return gateUrl(PACK.studio); }
+function devChatUrl() { return gateUrl(PACK.dev); }
+function deskUrl() { return gateUrl(PACK.desk); }
+function scriptUrl() { return gateUrl(PACK.script); }
 const UPDATE_URL = "https://github.com/nickstokes215/yurec_xuec/releases";
 const TG_UPDATE_URL = "https://t.me/yurec_xuec/479";
 const GITHUB_APK_URL = "https://github.com/nickstokes215/yurec_xuec/releases/latest/download/yurec_xuec.apk";
@@ -492,6 +510,35 @@ function hideRubOn() {
 }
 function setHideRub(on) {
   try { localStorage.setItem("yurec-hide-rub", on ? "1" : "0"); } catch (e) {}
+}
+var ADMIN_SHOW_KEY = "yurec-admin-show";
+var adminTapN = 0;
+var adminTapAt = 0;
+var verNote = "";
+function adminShown() {
+  try { return localStorage.getItem(ADMIN_SHOW_KEY) === "1"; } catch (e) { return false; }
+}
+function bumpAdminTap() {
+  if (adminShown()) return "";
+  var now = Date.now();
+  if (now - adminTapAt > 2000) adminTapN = 0;
+  adminTapAt = now;
+  adminTapN += 1;
+  var left = 7 - adminTapN;
+  if (left <= 0) {
+    adminTapN = 0;
+    try { localStorage.setItem(ADMIN_SHOW_KEY, "1"); } catch (e) {}
+    return "Админка открыта.";
+  }
+  if (left < 5) return left === 1 ? "Ещё один шаг до админки." : "Ещё " + left + " шага до админки.";
+  return "";
+}
+function onVersionTap() {
+  var line = bumpAdminTap();
+  if (!line) return;
+  verNote = line;
+  try { if (window.YurecNative && window.YurecNative.toast) window.YurecNative.toast(line); } catch (e) {}
+  paint();
 }
 function yardToast(text) {
   adminNote = text;
@@ -1320,7 +1367,7 @@ function shell(inner, active, mediaCat, flags) {
       '<div class="top-actions">' +
         (hideRubOn() ? "" : (isPaid()
           ? '<span class="iconbtn is-off" aria-disabled="true" title="Лицензия уже есть"><span class="rub">₽</span></span>'
-          : '<a class="iconbtn" href="#/donate" aria-label="Пожертвование"><span class="rub">₽</span></a>')) +
+          : '<a class="iconbtn" href="#/donate" aria-label="Лицензия"><span class="rub">₽</span></a>')) +
         (showAiTop() ? '<a class="iconbtn" href="#/chat" aria-label="Юрец AI">' + iconSpark() + "</a>" : "") +
         '<button type="button" class="iconbtn" id="theme-btn" aria-label="Тема оформления">' + (light ? iconMoon() : iconSun()) + "</button>" +
         '<a class="iconbtn" href="#/settings" data-tour="settings" aria-label="Настройки">' + iconGear() + "</a>" +
@@ -1867,8 +1914,9 @@ function postcardSettingsHtml() {
     '<p class="set-head">' + setIco('<rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3 15l5-5 4 4 3-3 5 5"/>') + "Открытка</p>" +
     '<p class="subtle">Цитата дня собирается в карточку. Текст и фото одной ширины. Фон, узор и шрифт можно закрепить или оставить случайными.</p>' +
     '<button type="button" class="set-switch" data-post="on" role="switch" aria-checked="' + (p.on ? "true" : "false") + '">' +
-      '<span>Режим открытки</span><span class="pill' + (p.on ? " on" : "") + '">' + (p.on ? "включён" : "выключен") + "</span></button>" +
-    (p.on ? "" : '<p class="subtle">Кнопка на сборнике спрятана. Настройки ниже никуда не денутся.</p>') +
+      '<span>Режим открытки</span><span class="pill' + (p.on ? " on" : "") + '">' + (p.on ? "включён" : "выключен") + "</span></button>";
+  if (!p.on) return html + "</section>";
+  html +=
     '<p class="subtle" style="margin-top:14px">Шрифт</p><div class="post-chips">' +
       postChip("font", "random", "Случайный", p.font) +
       postChip("font", "serif", "Антиква", p.font) +
@@ -4254,7 +4302,7 @@ function notesWeb(kind) {
     var lines = [];
     if (kind === "all" || kind === "upd") lines.push(["Проверка: обновление", "Так выглядит канал обновлений. Это диагностика, не настоящий релиз. Настоящий стук скажет, что сборку можно скачать с официального источника автора.", "/apk"]);
     if (kind === "all" || kind === "day") lines.push(["Кроссворд стынет", "В киоске пустая сетка. Карандаш на месте.", "/"]);
-    if ((kind === "all" || kind === "dev") && isDev()) lines.push(["Проверка: разработка", "Так выглядит канал разработки. Тап сразу откроет тот же чат, что кнопка «Открыть разработку».", DEV_CHAT_URL]);
+    if ((kind === "all" || kind === "dev") && isDev()) lines.push(["Проверка: разработка", "Так выглядит канал разработки. Тап сразу откроет тот же чат, что кнопка «Открыть разработку».", devChatUrl()]);
     if (kind === "dev" && !isDev()) return "locked";
     for (var i = 0; i < lines.length; i++) {
       (function (line, n) {
@@ -4375,7 +4423,7 @@ function setNotesClock(hhmm) {
 function syncNotesDev() {
   try {
     if (window.YurecNative && typeof window.YurecNative.notesDev === "function") {
-      window.YurecNative.notesDev(!!isDev(), DEV_CHAT_URL);
+      window.YurecNative.notesDev(!!isDev(), devChatUrl());
     }
   } catch (e) {}
 }
@@ -4393,6 +4441,7 @@ function notesLane(id, title, text, allowSpan) {
     '<button type="button" class="set-switch" data-note-on="' + id + '" role="switch" aria-checked="' + (chan.on ? "true" : "false") + '">' +
       '<span>' + title + '</span><span class="pill' + (chan.on ? " on" : "") + '">' + (chan.on ? "включено" : "выключено") + "</span></button>" +
     '<p class="subtle">' + text + "</p>";
+  if (!chan.on) return html + "</div>";
   if (allowSpan) {
     var own = chan.on && chan.mode !== "span";
     html += '<button type="button" class="set-switch" data-note-span="' + id + '" role="switch" aria-checked="' + (own ? "true" : "false") + '" style="margin-top:8px">' +
@@ -4561,6 +4610,7 @@ function renderSettings() {
         (wipeBakAsk ? "Точно вернуть справку?" : "Вернуть справку (импорт)") + "</button>" +
       (bakNote ? '<p class="bak-note">' + esc(bakNote) + "</p>" : "") +
       (bakErr ? '<p class="bak-err">' + esc(bakErr) + "</p>" : "") +
+      '<a class="btn wide pass" href="#/passport" style="margin-top:12px">Паспорт двора</a>' +
     "</section>" +
     '<section class="set-card">' +
       '<p class="set-head">' + setIco('<path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0"/>') + "Уведомления</p>" +
@@ -4581,6 +4631,21 @@ function renderSettings() {
       '<a class="btn wide off" href="' + UPDATE_URL + '" style="margin-top:8px">Все релизы</a>' +
       '<a class="btn wide ghost" href="#/apk" style="margin-top:8px">Инструкция по установке</a>' +
     "</section>" +
+    '<section class="set-card">' +
+      '<p class="set-head">' + setIco('<path d="M8 2l2 4M16 2l-2 4M12 8a6 6 0 0 1 6 6v2a6 6 0 0 1-12 0v-2a6 6 0 0 1 6-6zM5 13h3M16 13h3M5 19l3-2M19 19l-3-2"/>') + "Поддержка</p>" +
+      '<p class="subtle">Нашли дыру? Опишите, что сломалось, на каком экране, и по возможности приложите скриншот или запись экрана. Автор получит это в Telegram или на электронную почту.</p>' +
+      '<button type="button" class="btn wide tg" id="bug-open">Сообщить о баге</button>' +
+    "</section>" +
+    '<a class="btn wide gold" href="#/about" style="margin-top:16px;height:56px;font-size:16px">О приложении</a>' +
+    '<section class="set-card">' +
+      '<p class="set-head">' + setIco('<circle cx="8" cy="15" r="4"/><path d="M10.85 12.15 19 4l2 2-8.15 8.15"/><path d="M18 5l3 3"/><path d="M2 2l3.5 3.5"/>') + "Лицензия</p>" +
+      '<p class="subtle">Код доступа и добровольная поддержка двора. Пока лицензии нет, рубль в шапке ведёт сюда же.</p>' +
+      '<a class="btn wide gold" href="#/donate">Открыть лицензию</a>' +
+    "</section>" +
+    '<button type="button" class="ver-tap" id="ver-tap">Версия: ' + esc((APP && APP.version) || "1.65.16") +
+      "<br/>Лицензия: " + licenseLabel() + "</button>" +
+    (verNote ? '<p class="bak-note">' + esc(verNote) + "</p>" : "") +
+    (adminShown() ?
     '<div class="set-rule" role="separator"><span></span><span class="set-rule-lab">' +
       setIco('<path d="M12 3l8 4v5c0 5-3.5 8.5-8 10C7.5 20.5 4 17 4 12V7z"/>') +
       "Админка</span><span></span></div>" +
@@ -4618,15 +4683,7 @@ function renderSettings() {
       '<button type="button" class="set-switch" id="hide-rub" role="switch" aria-checked="' + (hideRubOn() ? "true" : "false") + '">' +
         '<span>Спрятать ₽ в шапке</span><span class="pill' + (hideRubOn() ? " on" : "") + '">' + (hideRubOn() ? "спрятана" : "на месте") + "</span></button>" +
       '<p class="subtle">' + (isDev() ? "Кнопка рубля пропадёт из шапки. Снимешь лицензию разработчика — вернётся сама." : "Только с лицензией разработчика. Нажми — спросит код.") + "</p>" +
-    "</section>" +
-    '<section class="set-card">' +
-      '<p class="set-head">' + setIco('<path d="M8 2l2 4M16 2l-2 4M12 8a6 6 0 0 1 6 6v2a6 6 0 0 1-12 0v-2a6 6 0 0 1 6-6zM5 13h3M16 13h3M5 19l3-2M19 19l-3-2"/>') + "Поддержка</p>" +
-      '<p class="subtle">Нашли дыру? Опишите, что сломалось, на каком экране, и по возможности приложите скриншот или запись экрана. Автор получит это в Telegram или на электронную почту.</p>' +
-      '<button type="button" class="btn wide tg" id="bug-open">Сообщить о баге</button>' +
-    "</section>" +
-    '<p class="subtle" style="text-align:center;margin-top:28px">Версия ' + esc((APP && APP.version) || "1.65.16") +
-    "<br/>Лицензия: " + licenseLabel() + "</p>" +
-    '<a class="btn wide gold" href="#/about" style="margin-top:16px;height:56px;font-size:16px">О приложении</a>';
+    "</section>" : "");
   return shell(html, "about");
 }
 function openUrl(url) {
@@ -5269,10 +5326,11 @@ function bindSettings() {
     });
   }
   on($("#bug-open"), "click", function () { openBugModal(); });
-  on($("#desk-open"), "click", function () { devGate(function () { openUrl(DESK_URL); }); });
-  on($("#studio-open"), "click", function () { devGate(function () { openUrl(STUDIO_URL); }); });
-  on($("#script-open"), "click", function () { devGate(function () { openUrl(SCRIPT_URL); }); });
-  on($("#dev-open"), "click", function () { devGate(function () { openUrl(DEV_CHAT_URL); }); });
+  on($("#ver-tap"), "click", onVersionTap);
+  on($("#desk-open"), "click", function () { devGate(function () { openUrl(deskUrl()); }); });
+  on($("#studio-open"), "click", function () { devGate(function () { openUrl(studioUrl()); }); });
+  on($("#script-open"), "click", function () { devGate(function () { openUrl(scriptUrl()); }); });
+  on($("#dev-open"), "click", function () { devGate(function () { openUrl(devChatUrl()); }); });
   on($("#king-call"), "click", function () { devGate(function () { openKingDial(); }); });
   on($("#hide-rub"), "click", function () {
     if (!isDev()) { openDevModal(); return; }
@@ -5338,6 +5396,10 @@ function collectPassport() {
     paid = localStorage.getItem(PAID_KEY) === "1";
     dev = localStorage.getItem(DEV_KEY) === "1";
   } catch (e3) {}
+  var yt = ytProgress();
+  var sto = stoProgress();
+  var world = worldPassport();
+  var wallN = readWall().length;
   var rows = [
     { k: "Серии", v: epN + " / " + ep, gold: epN === ep && ep > 0 },
     { k: "Песни", v: songN + " / " + song, gold: false },
@@ -5348,7 +5410,11 @@ function collectPassport() {
     { k: "Кроссворды", v: cwN + " / " + CWS.length, gold: cwN === CWS.length && CWS.length > 0 },
     { k: "Помойкобол", v: avN + " / " + avIds.length, gold: avN === avIds.length },
     { k: "Алконоид", v: arkN + " / " + arkIds.length, gold: arkN === arkIds.length },
-    { k: "Юрца игра", v: svoyaPlays() ? ("рекорд " + svoyaBest()) : "ещё не играл", gold: svoyaBest() >= 15000 },
+    { k: "Юрца игра", v: (svoyaPlays() ? ("рекорд " + svoyaBest()) : "ещё не играл") + ", перья " + svoyaFeatherN() + " / 10", gold: svoyaFeatherN() >= 10 || svoyaBest() >= 15000 },
+    { k: "Юртрис", v: "пройдено " + yt.n + " / 10" + (yt.best ? ", рекорд " + yt.best : ""), gold: yt.n >= 10 },
+    { k: "100 к 1 бутылке", v: "рекорд " + sto.best + ", бутылок " + Math.min(sto.n, 5) + " / 5", gold: sto.n >= 5 },
+    { k: "Мир Юрца", v: "патруль " + world.best + ", точек " + world.pins, gold: world.pins > 0 },
+    { k: "Стена подъезда", v: wallN ? ruNoun(wallN, "надпись", "надписи", "надписей") : "мел ещё сухой", gold: wallN >= 10 },
     { k: "Зашквары двора", v: achCount() + " / " + ACH_ITEMS.length, gold: achCount() >= ACH_ITEMS.length },
     { k: "Лицензия", v: dev ? "Разработчик" : paid ? "Приобретена" : "Гость двора", gold: paid || dev }
   ];
@@ -5357,6 +5423,11 @@ function collectPassport() {
   if (avBest && avBest.id !== "sveta") lines.push("Рекорд Помойкобола: " + (avLabel[avBest.id] || avBest.id) + " за " + formatSpan(avBest.ms) + ".");
   if (arkBest != null) lines.push("Алконоид, лучший заход — " + formatSpan(arkBest) + ".");
   if (svoyaBest() > 0) lines.push("Юрца игра, лучший счёт — " + svoyaBest() + ".");
+  if (yt.best > 0) lines.push("Юртрис, лучший счёт — " + yt.best + ".");
+  if (sto.best > 0) lines.push("«100 к 1 бутылке», лучший счёт — " + sto.best + ".");
+  if (world.best > 0) lines.push("Мир Юрца, патруль — " + world.best + ".");
+  if (world.gosha > 0) lines.push("Гошу в мире Юрца ловили на " + world.gosha + ".");
+  if (world.vodka > 0) lines.push("Водку в мире Юрца отстояли на " + world.vodka + ".");
   var streak = typeof ast.bestStreak === "number" ? ast.bestStreak : 0;
   if (streak > 1) lines.push("Максимальная серия побед в Помойкоболе — " + streak + ".");
   if (!lines.length) lines.push("Двор ещё ничего не запомнил. Читай, бей, разгадывай.");
@@ -5365,7 +5436,7 @@ function collectPassport() {
 function renderPassport() {
   var data = collectPassport();
   var cover = "covers/passport.jpg";
-  var html = '<a class="back" href="#/about">← Назад в Инфо</a>' +
+  var html = '<button type="button" class="back" id="pass-back">← Назад</button>' +
     '<button type="button" class="iconzoom" data-zoom="' + cover + '" aria-label="Открыть обложку: Паспорт двора">' +
     '<img src="' + cover + '" alt="Паспорт двора" style="width:100%;max-width:22rem;margin:12px auto 0;display:block;border-radius:16px" /></button>' +
     '<p class="kicker" style="margin-top:16px;text-align:center">Справка</p>' +
@@ -5385,6 +5456,10 @@ function renderPassport() {
   return shell(html, "about");
 }
 function bindPassport() {
+  on($("#pass-back"), "click", function () {
+    if (window.history.length > 1) window.history.back();
+    else go("/game");
+  });
   var zooms = document.querySelectorAll("[data-zoom]");
   var i;
   for (i = 0; i < zooms.length; i++) {
@@ -5415,15 +5490,14 @@ function renderAbout() {
   html += '<div class="links about-btns" data-tour="about-links">' +
     '<a class="btn tg wide" href="' + TG + '">Telegram · t.me/yurec_xuec</a>' +
     '<a class="btn yt wide" href="' + YT + '">YouTube · @yurec_xuec</a>' +
-    '<a class="btn pass wide" href="#/passport">Паспорт двора</a>' +
-    '<a class="btn zash wide" href="#/zashkvary">Зашквары двора · ' + achCount() + " / " + ACH_ITEMS.length + "</a>" +
     '<a class="btn ideas wide" href="#/ideas">Нереализованные идеи</a>' +
-    '<a class="btn log wide" href="#/changelog">История изменений</a>' +
-    '<a class="btn gold wide" href="#/donate">Пожертвование</a></div>' +
+    '<a class="btn log wide" href="#/changelog">История изменений</a></div>' +
     '<section class="disclaimer">' +
     '<p class="disc-label">· ДИСКЛЕЙМЕР ·</p>' +
     '<p class="disc-text">Основано на реальных событиях. Отдельные сцены драматизированы для усиления эмоционального воздействия. Материал носит исключительно юмористический и развлекательный характер и не преследует цели кого-либо оскорбить. Все совпадения с реальными лицами и событиями случайны.</p>' +
-    '<p class="ver">Версия: ' + esc(ver) + "<br/>" +
+    '<button type="button" class="ver ver-tap" id="about-ver">Версия: ' + esc(ver) + "</button>" +
+    (verNote ? '<p class="bak-note">' + esc(verNote) + "</p>" : "") +
+    '<p class="ver">' +
     (built ? "Дата релиза: " + esc(built) + "<br/>" : "") +
     "Лицензия: " + licenseLabel() + "<br/>" +
     "Автор: Константин Смирнов<br/>Сборка: Grok</p>" +
@@ -5615,7 +5689,7 @@ function renderChangelog() {
 }
 
 function renderDonate() {
-  var html = '<a class="back" href="#/about">← Назад в Инфо</a>';
+  var html = '<a class="back" href="#/settings">← Назад в Настройки</a>';
   if (isPaid() && !donateAgain) {
     html += '<img src="donate/yes.jpg" alt="" class="donate-hero" data-zoom="donate/yes.jpg" />' +
       '<p class="kicker" style="margin-top:20px;color:#c9a227;text-align:center;letter-spacing:0.02em;text-transform:none;font-size:30px;font-weight:650">Спасибо за поддержку!</p>' +
@@ -5623,7 +5697,7 @@ function renderDonate() {
       "<p>Лицензия открыта. Навсегда.</p>" +
       "<p>Юрец уже орёт в голос, что вы — его лучший холоп, и он готов за вас хоть в окно выпрыгнуть (с третьего, аккуратно).</p>" +
       "<p>Это не подписка на страдание. Это комедийная сага. Рассказы, серии, песни — были бесплатными и останутся бесплатными. Без рекламы. Без «ещё 15 секунд». Без «посмотрите, как красиво мы вам жизнь портим».</p>" +
-      "<p>Если когда-нибудь снова захочется кинуть бензин в бак — кнопка «Пожертвование» никуда не денется.</p>" +
+      "<p>Если когда-нибудь снова захочется кинуть бензин в бак — кнопка «Лицензия» никуда не денется.</p>" +
       "<p>Шотман помнит своих. И любит.</p>" +
       "<p>Читайте дальше. Здесь ещё много шума.</p>" +
       "</div>" +
@@ -6511,6 +6585,39 @@ function svoyaBest() {
 }
 function svoyaPlays() {
   try { return Number(localStorage.getItem("yurec-svoya-plays") || "0") || 0; } catch (e) { return 0; }
+}
+function svoyaFeatherN() {
+  var list = svoyaRead("yurec-svoya-feathers", []);
+  return list && list.length ? list.length : 0;
+}
+function ruNoun(n, one, few, many) {
+  var a = Math.abs(n) % 100;
+  var b = a % 10;
+  if (a > 10 && a < 20) return n + " " + many;
+  if (b === 1) return n + " " + one;
+  if (b >= 2 && b <= 4) return n + " " + few;
+  return n + " " + many;
+}
+function worldNum(key) {
+  try {
+    var raw = localStorage.getItem(key);
+    if (!raw) return 0;
+    var n = JSON.parse(raw);
+    return typeof n === "number" && isFinite(n) ? n : 0;
+  } catch (e) { return 0; }
+}
+function worldPassport() {
+  var pins = 0;
+  try {
+    var raw = JSON.parse(localStorage.getItem("yurec-world-visited") || "[]");
+    pins = raw && raw.length ? raw.length : 0;
+  } catch (e) {}
+  return {
+    best: worldNum("yurec-world-best"),
+    gosha: worldNum("yurec-world-gosha-best"),
+    vodka: worldNum("yurec-world-vodka-best"),
+    pins: pins
+  };
 }
 
 function avBeatenCount() {
@@ -8152,8 +8259,14 @@ function yardTeaserHtml() {
     '<div class="cap"><div class="kicker">Карта двора</div><h3>Петербург · Шотмана · трёшка</h3></div></a>' +
     '<a class="pad" href="#/characters/map">' +
     '<p class="muted" style="font-family:var(--serif);font-size:15px;line-height:1.45;margin:0">Сначала город, потом двор, потом холодильник, который не закрывается. Жми на огни.</p>' +
-    '<span class="go on" style="display:grid;margin-top:8px;height:44px;place-items:center;border-radius:12px">Открыть карту</span></a>' +
-    '<a class="pad" href="#/wall" style="display:grid;height:44px;place-items:center;color:var(--muted)">Стена подъезда</a></article>';
+    '<span class="go on" style="display:grid;margin-top:8px;height:44px;place-items:center;border-radius:12px">Открыть карту</span></a></article>' +
+    '<article class="lcard" style="margin-top:12px">' +
+    '<a class="pic" href="#/wall" aria-label="Открыть стену подъезда">' +
+    '<img src="maps/wall.jpg" alt="" />' +
+    '<div class="cap"><div class="kicker">Подъезд</div><h3>Стена подъезда</h3></div></a>' +
+    '<a class="pad" href="#/wall">' +
+    '<p class="muted" style="font-family:var(--serif);font-size:15px;line-height:1.45;margin:0">Мел, почтовые ящики и то, что двор не сказал вслух. Пиши, пока не стёрли.</p>' +
+    '<span class="go on" style="display:grid;margin-top:8px;height:44px;place-items:center;border-radius:12px;background:#3d2a16;color:#f6e7c2">Открыть стену</span></a></article>';
 }
 function yardSheetHtml(pin) {
   var ch = pin.char ? CHARACTERS.find(function (x) { return x.id === pin.char; }) : null;
@@ -8719,6 +8832,7 @@ function on(el, ev, fn) {
 }
 
 function bindAbout() {
+  on($("#about-ver"), "click", onVersionTap);
   on($("#egg-title"), "click", function () {
     var now = Date.now();
     if (now - aboutTaps.t > 1600) aboutTaps.n = 0;

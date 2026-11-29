@@ -1,4 +1,4 @@
-import { createFileRoute, Link } from "@tanstack/react-router";
+import { createFileRoute } from "@tanstack/react-router";
 import { ArrowLeft } from "lucide-react";
 import { useSyncExternalStore } from "react";
 import { openZoom } from "@/lib/zoom";
@@ -38,10 +38,17 @@ function PassportPage() {
   const data = usePassport();
   return (
     <main className="px-4 pt-4 pb-10">
-      <Link to="/about" className="inline-flex h-10 items-center gap-1.5 text-sm text-muted">
+      <button
+        type="button"
+        onClick={() => {
+          if (window.history.length > 1) window.history.back();
+          else window.location.assign("/game");
+        }}
+        className="inline-flex h-10 items-center gap-1.5 text-sm text-muted"
+      >
         <ArrowLeft className="size-4" />
-        Назад в Инфо
-      </Link>
+        Назад
+      </button>
       <button
         type="button"
         onClick={() => openZoom(COVER)}

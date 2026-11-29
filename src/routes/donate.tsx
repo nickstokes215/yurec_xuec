@@ -30,8 +30,8 @@ function DonatePage() {
     const total = offlineItems().length;
     return (
       <main className="px-4 pt-4 pb-10">
-        <Link to="/about" className="inline-flex h-10 items-center text-sm text-muted">
-          ← Назад в Инфо
+        <Link to="/settings" className="inline-flex h-10 items-center text-sm text-muted">
+          ← Назад в Настройки
         </Link>
         <button
           type="button"
@@ -56,7 +56,7 @@ function DonatePage() {
             как красиво мы вам жизнь портим».
           </p>
           <p>
-            Если когда-нибудь снова захочется кинуть бензин в бак — кнопка «Пожертвование» никуда не
+            Если когда-нибудь снова захочется кинуть бензин в бак — кнопка «Лицензия» никуда не
             денется.
           </p>
           <p>Шотман помнит своих. И любит.</p>
@@ -157,8 +157,8 @@ function PayBlock({ showKey }: { showKey: boolean }) {
 
   return (
     <main className="px-4 pt-4 pb-10">
-      <Link to="/about" className="inline-flex h-10 items-center text-sm text-muted">
-        ← Назад в Инфо
+      <Link to="/settings" className="inline-flex h-10 items-center text-sm text-muted">
+        ← Назад в Настройки
       </Link>
       <button
         type="button"

@@ -1,5 +1,5 @@
 import { APP_VERSION } from "@/data/catalog";
-import { DEV_CHAT_URL, isDeveloper } from "@/lib/use-settings";
+import { devChatUrl, isDeveloper } from "@/lib/use-settings";
 
 const AT = "yurec-notes-at";
 const ASKED = "yurec-notes-asked";
@@ -35,7 +35,7 @@ const DEV_LINE: Line = {
   title: "Разработка",
   text: "Лимит мог отпуститься. Зайди в Grok и продолжи работу над двором.",
   route: "/settings",
-  url: DEV_CHAT_URL,
+  url: devChatUrl(),
 };
 
 export type NoteMode = "span" | "clock" | "random";
@@ -182,7 +182,7 @@ function syncNativeDev() {
   const native = bridge() as (ReturnType<typeof bridge> & { notesDev?: (on: boolean, url: string) => void }) | null;
   if (native && typeof native.notesDev === "function") {
     try {
-      native.notesDev(isDeveloper(), DEV_CHAT_URL);
+      native.notesDev(isDeveloper(), devChatUrl());
     } catch {
       /* мост молчит */
     }

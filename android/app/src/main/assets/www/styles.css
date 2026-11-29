@@ -697,7 +697,15 @@ mark.find-cur {
 .disclaimer p { font-family: var(--serif); font-size: 14px; line-height: 1.55; color: var(--subtle); margin: 12px 0 0; }
 .disclaimer .disc-text { font-style: italic; }
 .disclaimer .ver { font-family: var(--sans); font-size: 14px; color: var(--muted); margin-top: 16px; font-style: normal; }
+button.ver-tap {
+  display: block; width: 100%; margin: 28px auto 0; padding: 8px 0;
+  border: 0; background: none; cursor: pointer;
+  font-family: var(--sans); font-size: 12px; line-height: 1.45;
+  color: var(--subtle); text-align: center;
+}
+.disclaimer button.ver { margin-top: 16px; font-size: 14px; color: var(--muted); }
 .back { display: inline-flex; align-items: center; height: 40px; color: var(--muted); font-size: 14px; }
+button.back { border: 0; background: none; padding: 0; cursor: pointer; font: inherit; }
 .zoom {
   position: fixed; inset: 0; z-index: 80;
   display: none;

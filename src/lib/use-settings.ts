@@ -19,10 +19,86 @@ const AWAKE_KEY = "yurec-keep-awake";
 const DEV_KEY = "yurec-dev";
 const ICON_KEY = "yurec-app-icon";
 const NAME_KEY = "yurec-app-name";
-export const STUDIO_URL = "https://studio.youtube.com/channel/UCUe2h3bjoip1jAD2eX1stIA";
-export const DEV_CHAT_URL = "https://grok.com/c/bd6138f0-50b2-46ff-ad22-78e3151fb58f";
-export const DESK_URL = "https://grok.com/share/bGVnYWN5LWNvcHk_f8559791-88c4-465c-a7c7-f717219976a5";
-export const SCRIPT_URL = "https://grok.com/share/bGVnYWN5LWNvcHk_c2ca5a79-4195-4a40-b4ae-2ed73aad6aa6";
+const GATE_SALT = "shotman.dvor.2021";
+const PACK = {
+  studio: "GxwbBB5bQQEXAhoWR10eS14GHBoWCE8NQQlZDBpPXF5XXVw9LCEIUwYdBhwAG14DWnN1QQ03RR4VJ28=",
+  dev: "GxwbBB5bQQEDBAAZAFFfXx4QRw0QW1BdFgJGQkceUAIfBUUOCVkMBVwcSUFXFx0DBQNXEV1XEg==",
+  desk: "GxwbBB5bQQEDBAAZAFFfXx4AAA4GCE4MaTIYNiVgB3xlfwULJx8yB1YbUU9YSx8fCApSR0VbQlgCQ09TFVhfSAUBBQNCUVZDWwBb",
+  script: "GxwbBB5bQQEDBAAZAFFfXx4AAA4GCE4MaTIYNiVgB3xlfwULJx8yAlxNBUMORRcfBAMIRkVbFVlRQ0xQFwpfHFdUBQISCQtCDABY",
+};
+
+/** Ссылки автора не лежат открытым текстом. Соль та же, что у кодов, только ход обратный. */
+export function gateUrl(packed: string): string {
+  try {
+    const raw = atob(packed);
+    let out = "";
+    for (let i = 0; i < raw.length; i++) {
+      out += String.fromCharCode(raw.charCodeAt(i) ^ GATE_SALT.charCodeAt(i % GATE_SALT.length));
+    }
+    return out;
+  } catch {
+    return "";
+  }
+}
+
+export function studioUrl() {
+  return gateUrl(PACK.studio);
+}
+export function devChatUrl() {
+  return gateUrl(PACK.dev);
+}
+export function deskUrl() {
+  return gateUrl(PACK.desk);
+}
+export function scriptUrl() {
+  return gateUrl(PACK.script);
+}
+
+const ADMIN_SHOW_KEY = "yurec-admin-show";
+const adminShowListeners = new Set<() => void>();
+let adminTapN = 0;
+let adminTapAt = 0;
+
+export function readAdminShown() {
+  try {
+    return localStorage.getItem(ADMIN_SHOW_KEY) === "1";
+  } catch {
+    return false;
+  }
+}
+
+/** Семь тычков подряд по строке версии, как в системных настройках Android. */
+export function bumpAdminTap(): string {
+  if (readAdminShown()) return "";
+  const now = Date.now();
+  if (now - adminTapAt > 2000) adminTapN = 0;
+  adminTapAt = now;
+  adminTapN += 1;
+  const left = 7 - adminTapN;
+  if (left <= 0) {
+    adminTapN = 0;
+    try {
+      localStorage.setItem(ADMIN_SHOW_KEY, "1");
+    } catch {
+      /* память закрыта */
+    }
+    for (const fn of adminShowListeners) fn();
+    return "Админка открыта.";
+  }
+  if (left < 5) return left === 1 ? "Ещё один шаг до админки." : "Ещё " + left + " шага до админки.";
+  return "";
+}
+
+export function useAdminShown() {
+  return useSyncExternalStore(
+    (fn) => {
+      adminShowListeners.add(fn);
+      return () => adminShowListeners.delete(fn);
+    },
+    readAdminShown,
+    () => false,
+  );
+}
 export const UPDATE_URL = "https://github.com/nickstokes215/yurec_xuec/releases";
 export const TG_UPDATE_URL = "https://t.me/yurec_xuec/479";
 export const SUPPORT_TG = "https://t.me/nick_stokes";
@@ -475,7 +551,7 @@ export function unlockDeveloper(input: string): boolean {
   grantPaidSilent();
   try {
     const native = (window as Window & { YurecNative?: { notesDev?: (on: boolean, url: string) => void } }).YurecNative;
-    if (native && typeof native.notesDev === "function") native.notesDev(true, DEV_CHAT_URL);
+    if (native && typeof native.notesDev === "function") native.notesDev(true, devChatUrl());
   } catch {
     /* мост молчит */
   }

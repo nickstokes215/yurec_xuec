@@ -4,9 +4,8 @@ import { useEffect, useRef, useState } from "react";
 import { APP_VERSION, BUILD_AT, TELEGRAM_URL, YOUTUBE_CHANNEL } from "@/data/catalog";
 import { openZoom } from "@/lib/zoom";
 import { usePaid } from "@/lib/use-paid";
-import { isDeveloper } from "@/lib/use-settings";
-import { markEgg, useAchievements } from "@/lib/use-achievements";
-import { ACH_TOTAL } from "@/data/achievements";
+import { markEgg } from "@/lib/use-achievements";
+import { bumpAdminTap, isDeveloper } from "@/lib/use-settings";
 
 export const Route = createFileRoute("/about")({ component: AboutPage });
 
@@ -14,10 +13,10 @@ function AboutPage() {
   const { paid } = usePaid();
   const [egg, setEgg] = useState(false);
   const [storm, setStorm] = useState(false);
+  const [verNote, setVerNote] = useState("");
   const taps = useRef({ n: 0, t: 0 });
   const dev = isDeveloper();
   const license = dev ? "Разработчик" : paid ? "Приобретена" : "Отсутствует";
-  const zash = useAchievements();
 
   useEffect(() => {
     return () => {
@@ -150,24 +149,6 @@ function AboutPage() {
           </span>
         </a>
         <Link
-          to="/passport"
-          className="grid h-12 w-full grid-cols-[1fr_auto_1fr] items-center rounded-xl bg-[#3d2a16] px-4 text-sm font-medium text-[#f6e7c2]"
-        >
-          <span />
-          <span className="whitespace-nowrap text-center leading-none">Паспорт двора</span>
-          <span className="inline-block size-4 justify-self-end" aria-hidden />
-        </Link>
-        <Link
-          to="/zashkvary"
-          className="grid h-12 w-full grid-cols-[1fr_auto_1fr] items-center rounded-xl bg-[#7a5420] px-4 text-sm font-medium text-[#f6e7c2]"
-        >
-          <span />
-          <span className="whitespace-nowrap text-center leading-none">
-            Зашквары двора · {zash.count}/{ACH_TOTAL}
-          </span>
-          <span className="inline-block size-4 justify-self-end" aria-hidden />
-        </Link>
-        <Link
           to="/ideas"
           className="grid h-12 w-full grid-cols-[1fr_auto_1fr] items-center rounded-xl bg-[#3d4a5c] px-4 text-sm font-medium text-white"
         >
@@ -183,14 +164,6 @@ function AboutPage() {
           <span className="whitespace-nowrap text-center leading-none">История изменений</span>
           <span className="inline-block size-4 justify-self-end" aria-hidden />
         </Link>
-        <Link
-          to="/donate"
-          className="grid h-12 w-full grid-cols-[1fr_auto_1fr] items-center rounded-xl bg-gold px-4 text-sm font-medium text-gold-fg"
-        >
-          <span />
-          <span className="whitespace-nowrap text-center leading-none">Пожертвование</span>
-          <span className="inline-block size-4 justify-self-end" aria-hidden />
-        </Link>
       </div>
 
       <section className="mt-10 text-center">
@@ -203,9 +176,21 @@ function AboutPage() {
           развлекательный характер и не преследует цели кого-либо оскорбить. Все совпадения с
           реальными лицами и событиями случайны.
         </p>
-        <p className="mt-4 text-sm leading-relaxed text-muted">
+        <button
+          type="button"
+          onClick={() => {
+            const line = bumpAdminTap();
+            if (!line) return;
+            setVerNote(line);
+            const native = (window as Window & { YurecNative?: { toast?: (t: string) => void } }).YurecNative;
+            try { native?.toast?.(line); } catch { /* нет тоста */ }
+          }}
+          className="mt-4 w-full bg-transparent text-center text-sm leading-relaxed text-muted"
+        >
           Версия: {APP_VERSION}
-          <br />
+        </button>
+        {verNote ? <p className="mt-1 text-center text-[12px] text-gold">{verNote}</p> : null}
+        <p className="mt-1 text-sm leading-relaxed text-muted">
           Дата релиза: {BUILD_AT}
           <br />
           Лицензия: {license}

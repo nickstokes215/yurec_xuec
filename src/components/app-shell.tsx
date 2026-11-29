@@ -442,7 +442,7 @@ export function AppShell({ children }: { children: ReactNode }) {
               ) : (
                 <Link
                   to="/donate"
-                  aria-label="Пожертвование"
+                  aria-label="Лицензия"
                   className="grid size-11 place-items-center rounded-md text-lg font-extrabold"
                 >
                   ₽

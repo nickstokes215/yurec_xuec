@@ -65,34 +65,58 @@ function CharactersPage() {
 
 function YardTeaser() {
   return (
-    <section data-tour="yard-map" className="mt-4 overflow-hidden rounded-2xl bg-surface shadow-[0_0_0_1px_rgba(255,255,255,0.06)]">
-      <Link to="/characters/map" className="block">
-        <span className="relative block aspect-video w-full bg-elevated">
-          <img
-            src={YARD_COVER}
-            alt=""
-            className="absolute inset-0 h-full w-full object-cover object-[50%_42%]"
-            loading="lazy"
-            decoding="async"
-          />
-          <span className="pointer-events-none absolute inset-x-0 bottom-0 bg-gradient-to-t from-bg via-bg/50 to-transparent p-4">
-            <span className="block text-[11px] font-medium tracking-[0.16em] text-muted uppercase">Карта двора</span>
-            <span className="mt-1 block font-sans text-xl font-semibold leading-tight">Петербург · Шотмана · трёшка</span>
+    <>
+      <section data-tour="yard-map" className="mt-4 overflow-hidden rounded-2xl bg-surface shadow-[0_0_0_1px_rgba(255,255,255,0.06)]">
+        <Link to="/characters/map" className="block">
+          <span className="relative block aspect-video w-full bg-elevated">
+            <img
+              src={YARD_COVER}
+              alt=""
+              className="absolute inset-0 h-full w-full object-cover object-[50%_42%]"
+              loading="lazy"
+              decoding="async"
+            />
+            <span className="pointer-events-none absolute inset-x-0 bottom-0 bg-gradient-to-t from-bg via-bg/50 to-transparent p-4">
+              <span className="block text-[11px] font-medium tracking-[0.16em] text-muted uppercase">Карта двора</span>
+              <span className="mt-1 block font-sans text-xl font-semibold leading-tight">Петербург · Шотмана · трёшка</span>
+            </span>
           </span>
-        </span>
-        <span className="block px-4 pt-2 pb-3">
-          <span className="block font-serif text-[15px] leading-snug text-muted">
-            Сначала город, потом двор, потом холодильник, который не закрывается. Жми на огни.
+          <span className="block px-4 pt-2 pb-3">
+            <span className="block font-serif text-[15px] leading-snug text-muted">
+              Сначала город, потом двор, потом холодильник, который не закрывается. Жми на огни.
+            </span>
+            <span className="mt-2 grid h-11 w-full place-items-center rounded-xl bg-hero text-sm font-medium text-hero-fg">
+              Открыть карту
+            </span>
           </span>
-          <span className="mt-2 grid h-11 w-full place-items-center rounded-xl bg-hero text-sm font-medium text-hero-fg">
-            Открыть карту
+        </Link>
+      </section>
+      <section className="mt-3 overflow-hidden rounded-2xl bg-surface shadow-[0_0_0_1px_rgba(255,255,255,0.06)]">
+        <Link to="/wall" className="block">
+          <span className="relative block aspect-video w-full bg-elevated">
+            <img
+              src="/maps/wall.jpg"
+              alt=""
+              className="absolute inset-0 h-full w-full object-cover object-[50%_55%]"
+              loading="lazy"
+              decoding="async"
+            />
+            <span className="pointer-events-none absolute inset-x-0 bottom-0 bg-gradient-to-t from-bg via-bg/50 to-transparent p-4">
+              <span className="block text-[11px] font-medium tracking-[0.16em] text-muted uppercase">Подъезд</span>
+              <span className="mt-1 block font-sans text-xl font-semibold leading-tight">Стена подъезда</span>
+            </span>
           </span>
-        </span>
-      </Link>
-      <Link to="/wall" className="grid h-11 place-items-center border-t border-white/10 text-sm text-muted">
-        Стена подъезда
-      </Link>
-    </section>
+          <span className="block px-4 pt-2 pb-3">
+            <span className="block font-serif text-[15px] leading-snug text-muted">
+              Мел, почтовые ящики и то, что двор не сказал вслух. Пиши, пока не стёрли.
+            </span>
+            <span className="mt-2 grid h-11 w-full place-items-center rounded-xl bg-[#3d2a16] text-sm font-medium text-[#f6e7c2]">
+              Открыть стену
+            </span>
+          </span>
+        </Link>
+      </section>
+    </>
   );
 }
 

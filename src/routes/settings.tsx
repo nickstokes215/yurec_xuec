@@ -51,10 +51,12 @@ import { notesAsk, notesHHMM, notesHint, notesMinutes, notesPermText, notesPermi
 import { useTheme, type ThemeChoice } from "@/lib/use-theme";
 import { FONT_DEFAULT, FONT_FACES, FONT_MAX, FONT_MIN, fontFaceById, setReaderFace, setReaderFont, useReaderFont, type FontSource } from "@/lib/use-font";
 import {
-  DEV_CHAT_URL,
-  DESK_URL,
-  SCRIPT_URL,
-  STUDIO_URL,
+  deskUrl,
+  devChatUrl,
+  scriptUrl,
+  studioUrl,
+  bumpAdminTap,
+  useAdminShown,
   SUPPORT_MAIL,
   SUPPORT_TG,
   UPDATE_URL,
@@ -134,6 +136,8 @@ function NoteLane({
         />
       </label>
       <p className="mt-1 text-[12px] leading-relaxed text-subtle">{text}</p>
+      {chan.on ? (
+      <>
       {allowSpan ? (
         <label className="mt-3 flex items-center justify-between gap-3">
           <span className="text-sm text-subtle">Своё время</span>
@@ -186,6 +190,8 @@ function NoteLane({
       <button type="button" onClick={onTest} className="mt-3 flex h-10 w-full items-center justify-center rounded-xl bg-surface text-sm font-medium">
         Проверить «{title}»
       </button>
+      </>
+      ) : null}
     </div>
   );
 }
@@ -209,6 +215,7 @@ function SettingsPage() {
   const sound = useSound();
   const awake = useKeepAwake();
   const dev = useDeveloper();
+  const adminOn = useAdminShown();
   const rubHidden = useHideRub();
   const { paid } = usePaid();
   const icon = useAppIcon();
@@ -217,6 +224,7 @@ function SettingsPage() {
   const [bugOpen, setBugOpen] = useState(false);
   const [devOpen, setDevOpen] = useState(false);
   const [adminNote, setAdminNote] = useState("");
+  const [verNote, setVerNote] = useState("");
   const [notesPerm, setNotesPerm] = useState("…");
   const [cheatOpen, setCheatOpen] = useState(false);
   const [bookOpen, setBookOpen] = useState(false);
@@ -297,6 +305,13 @@ function SettingsPage() {
       return;
     }
     setDevOpen(true);
+  }
+  function onVersionTap() {
+    const line = bumpAdminTap();
+    if (!line) return;
+    setVerNote(line);
+    const native = (window as Window & { YurecNative?: { toast?: (t: string) => void } }).YurecNative;
+    try { native?.toast?.(line); } catch { /* нет тоста */ }
   }
 
   return (
@@ -931,6 +946,12 @@ function SettingsPage() {
         </button>
         {bakMsg ? <p className="mt-2 text-center text-[12px] text-gold">{bakMsg}</p> : null}
         {bakErr ? <p className="mt-2 text-center text-[12px] text-danger">{bakErr}</p> : null}
+        <Link
+          to="/passport"
+          className="mt-3 flex h-12 w-full items-center justify-center rounded-xl bg-[#3d2a16] px-4 text-sm font-medium text-[#f6e7c2]"
+        >
+          Паспорт двора
+        </Link>
       </section>
 
       <section className="mt-3 rounded-2xl bg-surface px-4 py-4 shadow-[0_0_0_1px_rgba(255,255,255,0.06)]">
@@ -1050,6 +1071,53 @@ function SettingsPage() {
         </Link>
       </section>
 
+      <SettingsCard
+        tone="tg"
+        icon={<Bug className="size-4" />}
+        title="Поддержка"
+        titleIcon={<Bug className="size-3.5" />}
+        text="Нашли дыру? Опишите, что сломалось, на каком экране, и по возможности приложите скриншот или запись экрана. Автор получит это в Telegram или на электронную почту."
+        action="Сообщить о баге"
+        onClick={() => setBugOpen(true)}
+      />
+
+
+      <Link
+        to="/about"
+        className="mt-5 flex h-14 w-full items-center justify-center rounded-2xl bg-[#c9a227] text-[16px] font-semibold text-[#1a1408]"
+      >
+        О приложении
+      </Link>
+
+      <section className="mt-3 rounded-2xl bg-surface px-4 py-4 shadow-[0_0_0_1px_rgba(255,255,255,0.06)]">
+        <p className="flex items-center justify-center gap-1.5 text-[11px] font-medium tracking-[0.14em] text-muted uppercase">
+          <KeyRound className="size-3.5" />
+          Лицензия
+        </p>
+        <p className="mt-1 text-center text-[13px] leading-relaxed text-subtle">
+          Код доступа и добровольная поддержка двора. Пока лицензии нет, рубль в шапке ведёт сюда же.
+        </p>
+        <Link
+          to="/donate"
+          className="mt-3 flex h-11 w-full items-center justify-center rounded-xl bg-gold px-4 text-sm font-medium text-gold-fg"
+        >
+          Открыть лицензию
+        </Link>
+      </section>
+
+      <button
+        type="button"
+        onClick={onVersionTap}
+        className="mt-8 w-full bg-transparent text-center text-[12px] leading-relaxed text-subtle"
+      >
+        Версия: {APP_VERSION}
+        <br />
+        Лицензия: {dev.on ? "Разработчик" : paid ? "Приобретена" : "Отсутствует"}
+      </button>
+      {verNote ? <p className="mt-2 text-center text-[12px] text-gold">{verNote}</p> : null}
+
+      {adminOn ? (
+        <>
       <div className="mt-8 flex items-center gap-3" role="separator" data-set-find>
         <span className="h-px flex-1 bg-border" />
         <span className="inline-flex items-center gap-1.5 text-[11px] font-medium tracking-[0.16em] text-muted uppercase">
@@ -1073,7 +1141,7 @@ function SettingsPage() {
         </p>
         <button
           type="button"
-          onClick={() => openDevOnly(DESK_URL)}
+          onClick={() => openDevOnly(deskUrl())}
           className="mt-3 flex h-11 w-full items-center justify-center rounded-xl bg-[#3d2a5c] px-4 text-sm font-medium text-white"
         >
           Открыть стол
@@ -1089,14 +1157,14 @@ function SettingsPage() {
         </p>
         <button
           type="button"
-          onClick={() => openDevOnly(STUDIO_URL)}
+          onClick={() => openDevOnly(studioUrl())}
           className="mt-3 flex h-11 w-full items-center justify-center rounded-xl bg-yt px-4 text-sm font-medium text-yt-fg"
         >
           Открыть студию
         </button>
         <button
           type="button"
-          onClick={() => openDevOnly(SCRIPT_URL)}
+          onClick={() => openDevOnly(scriptUrl())}
           className="mt-2 flex h-11 w-full items-center justify-center rounded-xl bg-[#3d2a5c] px-4 text-sm font-medium text-white"
         >
           Открыть сценарий
@@ -1109,7 +1177,7 @@ function SettingsPage() {
         titleIcon={<Code2 className="size-3.5" />}
         text="Быстрый вход в облачный чат с Grok, где собирается это приложение."
         action="Открыть разработку"
-        onClick={() => openDevOnly(DEV_CHAT_URL)}
+        onClick={() => openDevOnly(devChatUrl())}
       />
       <SettingsCard
         tone="call"
@@ -1176,27 +1244,8 @@ function SettingsPage() {
         </p>
       </section>
 
-      <SettingsCard
-        tone="tg"
-        icon={<Bug className="size-4" />}
-        title="Поддержка"
-        titleIcon={<Bug className="size-3.5" />}
-        text="Нашли дыру? Опишите, что сломалось, на каком экране, и по возможности приложите скриншот или запись экрана. Автор получит это в Telegram или на электронную почту."
-        action="Сообщить о баге"
-        onClick={() => setBugOpen(true)}
-      />
-
-      <p className="mt-8 text-center text-[12px] text-subtle">
-        Версия {APP_VERSION}
-        <br />
-        Лицензия: {dev.on ? "Разработчик" : paid ? "Приобретена" : "Отсутствует"}
-      </p>
-      <Link
-        to="/about"
-        className="mt-5 flex h-14 w-full items-center justify-center rounded-2xl bg-[#c9a227] text-[16px] font-semibold text-[#1a1408]"
-      >
-        О приложении
-      </Link>
+        </>
+      ) : null}
 
       {bugOpen ? <BugModal onClose={() => setBugOpen(false)} /> : null}
       {devOpen ? <DevModal onClose={() => setDevOpen(false)} /> : null}
@@ -1294,10 +1343,8 @@ function PostcardCard() {
           {post.on ? "включён" : "выключен"}
         </span>
       </button>
-      {!post.on ? (
-        <p className="mt-2 text-center text-[13px] text-subtle">Кнопка на сборнике спрятана. Настройки ниже никуда не денутся.</p>
-      ) : null}
-
+      {post.on ? (
+      <>
       <p className="mt-4 text-center text-[11px] font-medium tracking-[0.14em] text-muted uppercase">Шрифт</p>
       <div className="mt-2 flex flex-wrap justify-center gap-1.5">
         {POST_FONTS.map((f) => (
@@ -1433,6 +1480,8 @@ function PostcardCard() {
         Другой вариант
       </button>
       {note ? <p className="mt-2 text-center text-[13px] text-subtle">{note}</p> : null}
+      </>
+      ) : null}
     </section>
   );
 }
