@@ -1283,6 +1283,34 @@ function PostcardCard() {
       />
       <p className="mt-1 text-center text-[12px] text-muted">{postcardFolder({ ...post, path: pathDraft ?? post.path })}</p>
 
+      <p className="mt-4 text-center text-[13px] text-subtle">Размеры. Тяни ползунок — превью внизу меняется сразу.</p>
+      {(
+        [
+          ["quote", "Шрифт цитаты", 50, 180],
+          ["author", "Шрифт автора", 50, 200],
+          ["caption", "Шрифт подписи", 50, 200],
+          ["stamp", "Размер печати", 40, 200],
+          ["photo", "Размер картинки", 40, 150],
+          ["plate", "Фон текста", 60, 170],
+          ["frame", "Рамка", 30, 220],
+        ] as const
+      ).map(([key, label, min, max]) => (
+        <label key={key} className="mt-3 block text-left">
+          <span className="flex justify-between text-[13px] text-muted">
+            <span>{label}</span>
+            <b className="text-fg">{post[key]}%</b>
+          </span>
+          <input
+            type="range"
+            min={min}
+            max={max}
+            value={post[key]}
+            onChange={(e) => patch({ [key]: Number(e.target.value) })}
+            className="mt-1 w-full accent-[#c9a227]"
+          />
+        </label>
+      ))}
+
       <canvas ref={canvasRef} className="mx-auto mt-4 block w-[240px] max-w-full rounded-2xl shadow-[0_0_0_1px_rgba(255,255,255,0.08)]" />
       <button
         type="button"

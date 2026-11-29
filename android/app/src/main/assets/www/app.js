@@ -1479,7 +1479,7 @@ function maybeShout() {
   document.body.appendChild(b);
 }
 function readPostcard() {
-  var d = { on: true, font: "random", textMode: "day", customText: "", image: "speaker", customImage: "", format: "jpg", path: "Yurec_Xuec", paper: "random", pattern: "random", roll: 1 };
+  var d = { on: true, font: "random", textMode: "day", customText: "", image: "speaker", customImage: "", format: "jpg", path: "Yurec_Xuec", paper: "random", pattern: "random", roll: 1, quote: 100, author: 100, caption: 100, stamp: 100, photo: 100, plate: 100, frame: 100 };
   try {
     var o = JSON.parse(localStorage.getItem("yurec-postcard") || "null");
     if (o && typeof o === "object") {
@@ -1494,9 +1494,24 @@ function readPostcard() {
       if (o.paper) d.paper = o.paper;
       if (o.pattern) d.pattern = o.pattern;
       if (o.roll > 0) d.roll = Math.floor(o.roll);
+      d.quote = postNum(o.quote, 50, 180);
+      d.author = postNum(o.author, 50, 200);
+      d.caption = postNum(o.caption, 50, 200);
+      d.stamp = postNum(o.stamp, 40, 200);
+      d.photo = postNum(o.photo, 40, 150);
+      d.plate = postNum(o.plate, 60, 170);
+      d.frame = postNum(o.frame, 30, 220);
     }
   } catch (e) {}
   return d;
+}
+function postNum(v, min, max) {
+  var n = Number(v);
+  if (!n || isNaN(n)) return 100;
+  n = Math.round(n);
+  if (n < min) return min;
+  if (n > max) return max;
+  return n;
 }
 function cleanPostPath(raw) {
   var s = String(raw || "").replace(/\\/g, "/").trim().replace(/^\/+/, "").replace(/\.\./g, "");
@@ -1662,58 +1677,69 @@ function paintPostcard(ctx, img, text, speaker, prefs, seed) {
   var vig = ctx.createRadialGradient(540, 700, 380, 540, 720, 980);
   vig.addColorStop(0, "rgba(0,0,0,0)"); vig.addColorStop(1, "rgba(0,0,0,0.22)");
   ctx.fillStyle = vig; ctx.fillRect(0, 0, 1080, 1440);
-  ctx.strokeStyle = paper.mute; ctx.lineWidth = 8; ctx.strokeRect(40, 40, 1000, 1360);
-  if (rng() < 0.55) { ctx.lineWidth = 2; ctx.strokeRect(58, 58, 964, 1324); }
-  var photoX = 120, photoW = 840, photoY = 168, photoH = 500, hasImg = !!img;
+  var frameK = (prefs.frame || 100) / 100;
+  var inset = Math.round(40 * Math.max(0.45, Math.min(frameK, 1.8)));
+  ctx.strokeStyle = paper.mute; ctx.lineWidth = Math.max(2, 8 * frameK); ctx.strokeRect(inset, inset, 1080 - inset * 2, 1440 - inset * 2);
+  if (rng() < 0.55) { ctx.lineWidth = Math.max(1, 2 * frameK); ctx.strokeRect(inset + 18, inset + 18, 1080 - (inset + 18) * 2, 1440 - (inset + 18) * 2); }
+  var photoK = (prefs.photo || 100) / 100;
+  var photoW = Math.round(840 * photoK), photoH = Math.round(500 * photoK);
+  var photoX = Math.round((1080 - photoW) / 2);
+  var photoY = Math.round(120 + 48 * Math.min(photoK, 1.3));
+  var hasImg = !!img;
   if (hasImg) {
     ctx.save(); postRound(ctx, photoX, photoY, photoW, photoH, 28); ctx.clip();
     postCover(ctx, img, photoX, photoY, photoW, photoH); ctx.restore();
     ctx.strokeStyle = paper.mute; ctx.lineWidth = 8;
     postRound(ctx, photoX, photoY, photoW, photoH, 28); ctx.stroke();
   }
+  var stampK = (prefs.stamp || 100) / 100;
   ctx.save();
-  ctx.translate(hasImg ? 900 : 880, hasImg ? 230 : 250);
+  ctx.translate(hasImg ? Math.min(980, photoX + photoW - 20) : 880, hasImg ? photoY + 62 : 250);
   ctx.rotate(-0.18 + rng() * 0.28);
-  ctx.beginPath(); ctx.arc(0, 0, 78, 0, Math.PI * 2);
-  ctx.strokeStyle = paper.stamp; ctx.lineWidth = 6; ctx.stroke();
-  ctx.beginPath(); ctx.arc(0, 0, 64, 0, Math.PI * 2); ctx.stroke();
+  ctx.beginPath(); ctx.arc(0, 0, 78 * stampK, 0, Math.PI * 2);
+  ctx.strokeStyle = paper.stamp; ctx.lineWidth = Math.max(2, 6 * stampK); ctx.stroke();
+  ctx.beginPath(); ctx.arc(0, 0, 64 * stampK, 0, Math.PI * 2); ctx.stroke();
   ctx.fillStyle = paper.stamp; ctx.textAlign = "center";
-  ctx.font = "700 22px sans-serif"; ctx.fillText("ШОТМАН", 0, 4);
-  ctx.font = "600 13px sans-serif";
-  ctx.fillText(postOne(["НЕВСКИЙ", "ДВОР", "ОРЁТ", "147", String(new Date().getFullYear())], rng), 0, 24);
+  ctx.font = "700 " + Math.round(22 * stampK) + "px sans-serif"; ctx.fillText("ШОТМАН", 0, Math.round(4 * stampK));
+  ctx.font = "600 " + Math.round(13 * stampK) + "px sans-serif";
+  ctx.fillText(postOne(["НЕВСКИЙ", "ДВОР", "ОРЁТ", "147", String(new Date().getFullYear())], rng), 0, Math.round(24 * stampK));
   ctx.restore();
-  var zoneTop = hasImg ? 760 : 300;
-  var zoneH = hasImg ? 500 : 900;
-  var maxW = 840;
+  var zoneTop = hasImg ? photoY + photoH + 36 : 280;
+  var zoneH = Math.max(220, 1380 - zoneTop);
+  var maxW = Math.min(900, Math.round(840 * Math.max(0.7, photoK)));
   var quoted = "«" + String(text || "").trim() + "»";
   var fontTpl = fonts[fontKey];
-  var maxSize = hasImg ? 72 : 96;
-  var minSize = 32;
-  var size, lines, step;
-  for (size = maxSize; size >= minSize; size -= 2) {
-    ctx.font = fontTpl.replace("{s}", String(size));
-    lines = postWrap(ctx, quoted, maxW);
-    step = Math.round(size * 1.28);
-    if (lines.length <= 7 && lines.length * step <= zoneH - 36) break;
-  }
+  var qK = (prefs.quote || 100) / 100;
+  var size = Math.round((hasImg ? 64 : 86) * qK);
+  if (size < 18) size = 18;
+  if (size > 150) size = 150;
+  ctx.font = fontTpl.replace("{s}", String(size));
+  var lines = postWrap(ctx, quoted, maxW);
+  var step = Math.round(size * 1.28);
   var block = lines.length * step;
-  var plateH = Math.min(zoneH, Math.max(block + 88, hasImg ? 340 : block + 72));
+  var plateK = (prefs.plate || 100) / 100;
+  var plateH = Math.round(Math.min(zoneH, Math.max(block + 88, hasImg ? 280 : block + 72)) * plateK);
+  if (plateH > zoneH) plateH = zoneH;
   var plateY = hasImg ? zoneTop : zoneTop + Math.max(0, (zoneH - plateH) / 2);
+  var plateX = Math.round((1080 - maxW) / 2) - 20;
+  var plateW = maxW + 40;
   ctx.save(); ctx.globalAlpha = 0.82; ctx.fillStyle = paper.a;
-  postRound(ctx, photoX, plateY, photoW, plateH, 28); ctx.fill(); ctx.restore();
+  postRound(ctx, plateX, plateY, plateW, plateH, 28); ctx.fill(); ctx.restore();
   ctx.strokeStyle = paper.mute; ctx.globalAlpha = 0.55; ctx.lineWidth = 2;
-  postRound(ctx, photoX, plateY, photoW, plateH, 28); ctx.stroke();
+  postRound(ctx, plateX, plateY, plateW, plateH, 28); ctx.stroke();
   ctx.globalAlpha = 1;
+  var authorPx = Math.round(26 * (prefs.author || 100) / 100);
+  if (authorPx < 12) authorPx = 12;
   ctx.save();
-  postRound(ctx, photoX, plateY, photoW, plateH, 28);
+  postRound(ctx, plateX, plateY, plateW, plateH, 28);
   ctx.clip();
   ctx.fillStyle = paper.mute; ctx.textAlign = "center";
-  ctx.font = "600 26px sans-serif";
-  ctx.fillText(String(speaker || "Юрец").toUpperCase(), 540, plateY + 48);
+  ctx.font = "600 " + authorPx + "px sans-serif";
+  ctx.fillText(String(speaker || "Юрец").toUpperCase(), 540, plateY + authorPx + 16);
   ctx.fillStyle = paper.ink;
   ctx.font = fontTpl.replace("{s}", String(size));
-  var textTop = plateY + 48 + Math.max(28, (plateH - 48 - block) / 2) + size;
-  var textBottom = plateY + plateH - 16;
+  var textTop = plateY + authorPx + 16 + Math.max(18, (plateH - authorPx - 16 - block) / 2) + size;
+  var textBottom = plateY + plateH - 12;
   var ty;
   for (i = 0; i < lines.length; i++) {
     ty = textTop + i * step;
@@ -1721,10 +1747,12 @@ function paintPostcard(ctx, img, text, speaker, prefs, seed) {
     ctx.fillText(lines[i], 540, ty);
   }
   ctx.restore();
+  var capPx = Math.round(22 * (prefs.caption || 100) / 100);
+  if (capPx < 10) capPx = 10;
   ctx.fillStyle = paper.mute;
-  ctx.font = "600 22px sans-serif";
+  ctx.font = "600 " + capPx + "px sans-serif";
   ctx.textAlign = "left";
-  ctx.fillText("Жизнь Юрца", 96, 1368);
+  ctx.fillText("Жизнь Юрца", inset + 28, 1440 - inset - Math.round(capPx * 0.4));
 }
 function charPhotoSrc(id) {
   var i;
@@ -1782,6 +1810,10 @@ function drawPostPreview() {
 }
 function postChip(key, val, label, cur) {
   return '<button type="button" class="post-chip' + (cur === val ? " on" : "") + '" data-post="' + key + '" data-val="' + val + '">' + label + "</button>";
+}
+function postScaleRow(key, label, min, max, val) {
+  return '<label class="post-scale"><span>' + label + ' <b data-scale-lab="' + key + '">' + val + '%</b></span>' +
+    '<input type="range" min="' + min + '" max="' + max + '" value="' + val + '" data-scale="' + key + '" /></label>';
 }
 function postcardSettingsHtml() {
   var p = readPostcard();
@@ -1846,6 +1878,14 @@ function postcardSettingsHtml() {
     '<p class="subtle">Куда класть в галерее. По умолчанию Pictures/Yurec_Xuec.</p>' +
     '<input id="post-path" class="post-path" value="' + esc(p.path) + '" />' +
     '<p class="subtle" id="post-path-lab">' + esc(postFolder(p)) + "</p>" +
+    '<p class="subtle" style="margin-top:14px">Размеры. Тяни ползунок — превью внизу меняется сразу.</p>' +
+    postScaleRow("quote", "Шрифт цитаты", 50, 180, p.quote) +
+    postScaleRow("author", "Шрифт автора", 50, 200, p.author) +
+    postScaleRow("caption", "Шрифт подписи", 50, 200, p.caption) +
+    postScaleRow("stamp", "Размер печати", 40, 200, p.stamp) +
+    postScaleRow("photo", "Размер картинки", 40, 150, p.photo) +
+    postScaleRow("plate", "Фон текста", 60, 170, p.plate) +
+    postScaleRow("frame", "Рамка", 30, 220, p.frame) +
     '<canvas id="post-preview" class="post-preview" width="1080" height="1440"></canvas>' +
     '<button type="button" class="btn wide gold" data-post="roll">Другой вариант</button>' +
   "</section>";
@@ -1898,6 +1938,20 @@ function bindPostcard() {
       paint();
     });
   });
+  var scales = document.querySelectorAll("[data-scale]");
+  var si;
+  for (si = 0; si < scales.length; si++) {
+    scales[si].addEventListener("input", function () {
+      var key = this.getAttribute("data-scale");
+      var n = Number(this.value);
+      var patch = {};
+      patch[key] = n;
+      writePostcard(patch);
+      var lab = document.querySelector('[data-scale-lab="' + key + '"]');
+      if (lab) lab.textContent = n + "%";
+      drawPostPreview();
+    });
+  }
   drawPostPreview();
 }
 function sharePostcard(text, speaker, speakerId, done, forceRandom) {
@@ -5233,7 +5287,7 @@ function renderAbout() {
     '<a href="https://www.youtube.com/@yurec_xuec">https://www.youtube.com/@yurec_xuec</a> <span class="subtle">(ID: UCUe2h3bjoip1jAD2eX1stIA)</span></p>' +
     "<p>Дальше была попытка сделать небольшую текстовую игру (с помощью «Grok Build») для Windows с помощью автоматизированных скриптов на Python — " +
     '<a href="https://t.me/yurec_xuec/464">https://t.me/yurec_xuec/464</a></p>' +
-    "<p>Теперь появилось это приложение (с помощью «Grok Build: Create apps»). Теперь есть возможность читать всю «комедийную сагу» прямо с телефона, будучи оффлайн. Без ленты. Без рекламы. Все рассказы, ссылки на ролики и песни, закладки, поиск, карточки персонажей и вкладка «Игры». Игра полностью переписана с нуля (в отличие от версии для Windows) и интегрирована в приложение — " +
+    "<p>Теперь появилось это приложение (собрано через Grok Build: Create apps). Вся комедийная сага «Жизнь Юрца» — полностью оффлайн, прямо в телефоне. Без ленты. Без рекламы. Без интернета. Внутри: все рассказы, ссылки на ролики и песни, цитаты, поиск, карточки персонажей, игры, раздел «Зашквары», встроенный ИИ «Юрец AI» и ещё куча всего, что раньше было размазано по разным местам — " +
     '<a href="https://t.me/yurec_xuec/479">https://t.me/yurec_xuec/479</a></p>' +
     "</div>";
   html += '<div class="links about-btns" data-tour="about-links">' +
@@ -9149,7 +9203,8 @@ function paint() {
   var svoyaNow = r === "/game/svoya" || r.indexOf("/game/svoya") === 0;
   var worldNow = !!document.getElementById("yw-overlay");
   if (!(avNow || arkNow || ytNow)) window._yurecMatch = false;
-  var playNow = !!(avNow || arkNow || ytNow) && !!window._yurecMatch;
+  var svoyaLive = svoyaNow && svoyaUi && ["board", "q", "gap", "bet", "auc"].indexOf(svoyaUi.screen) >= 0;
+  var playNow = (!!(avNow || arkNow || ytNow) && !!window._yurecMatch) || svoyaLive;
   try {
     document.documentElement.classList.toggle("av-nodock", playNow || svoyaNow || worldNow);
     document.body.classList.toggle("av-nodock", playNow || svoyaNow || worldNow);

@@ -22,6 +22,7 @@ import android.util.Base64;
 import android.provider.Settings;
 import android.util.DisplayMetrics;
 import android.view.View;
+import android.view.Window;
 import android.view.WindowInsets;
 import android.view.WindowInsetsController;
 import java.lang.ref.WeakReference;
@@ -64,6 +65,13 @@ public class YurecOffline {
     private final Context ctx;
     private final WebView web;
     private final Handler ui = new Handler(Looper.getMainLooper());
+    private final Runnable immersiveTick = new Runnable() {
+        @Override public void run() {
+            if (!immersiveOn) return;
+            applyImmersive(true);
+            ui.postDelayed(this, 700);
+        }
+    };
     private final ExecutorService pool = Executors.newSingleThreadExecutor();
     private final Set<String> cancel = ConcurrentHashMap.newKeySet();
     private final Map<String, Integer> prog = new HashMap<>();
@@ -884,7 +892,11 @@ public class YurecOffline {
     @JavascriptInterface
     public void setImmersive(boolean on) {
         immersiveOn = on;
-        ui.post(() -> applyImmersive(on));
+        ui.post(() -> {
+            ui.removeCallbacks(immersiveTick);
+            applyImmersive(on);
+            if (on) ui.postDelayed(immersiveTick, 700);
+        });
     }
 
     public void reapplyImmersive() {
@@ -895,18 +907,20 @@ public class YurecOffline {
     private void applyImmersive(boolean on) {
         Activity act = activityRef.get();
         if (act == null || act.isFinishing()) return;
+        Window window = act.getWindow();
         if (Build.VERSION.SDK_INT >= 30) {
-            WindowInsetsController bars = act.getWindow().getInsetsController();
-            if (bars == null) return;
-            if (on) {
-                bars.hide(WindowInsets.Type.navigationBars());
-                bars.setSystemBarsBehavior(WindowInsetsController.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE);
-            } else {
-                bars.show(WindowInsets.Type.navigationBars());
+            window.setDecorFitsSystemWindows(!on);
+            WindowInsetsController bars = window.getInsetsController();
+            if (bars != null) {
+                if (on) {
+                    bars.hide(WindowInsets.Type.navigationBars());
+                    bars.setSystemBarsBehavior(WindowInsetsController.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE);
+                } else {
+                    bars.show(WindowInsets.Type.navigationBars());
+                }
             }
-            return;
         }
-        View decor = act.getWindow().getDecorView();
+        View decor = window.getDecorView();
         if (on) {
             decor.setSystemUiVisibility(
                 View.SYSTEM_UI_FLAG_IMMERSIVE_STICKY

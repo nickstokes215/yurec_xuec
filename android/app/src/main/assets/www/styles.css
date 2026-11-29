@@ -1430,6 +1430,10 @@ html[data-wide="1"] .ends li { margin-top: 0; }
   border-radius: 16px;
   box-shadow: 0 0 0 1px rgba(255,255,255,0.08);
 }
+.post-scale { display: block; margin-top: 10px; text-align: left; }
+.post-scale span { display: flex; justify-content: space-between; gap: 8px; font-size: 13px; color: var(--muted); }
+.post-scale b { color: var(--fg); font-weight: 700; }
+.post-scale input[type="range"] { width: 100%; margin-top: 4px; accent-color: #c9a227; }
 #set-search .search { margin-top: 10px; }
 .set-head {
   display: flex;

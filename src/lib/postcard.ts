@@ -19,6 +19,13 @@ export type PostcardPrefs = {
   paper: PostPaperId;
   pattern: PostPattern;
   roll: number;
+  quote: number;
+  author: number;
+  caption: number;
+  stamp: number;
+  photo: number;
+  plate: number;
+  frame: number;
 };
 
 const KEY = "yurec-postcard";
@@ -95,6 +102,13 @@ export function defaultPostcard(): PostcardPrefs {
     paper: "random",
     pattern: "random",
     roll: 1,
+    quote: 100,
+    author: 100,
+    caption: 100,
+    stamp: 100,
+    photo: 100,
+    plate: 100,
+    frame: 100,
   };
 }
 
@@ -121,6 +135,13 @@ export function readPostcard(): PostcardPrefs {
     if (POST_PAPERS.some((x) => x.id === o.paper)) d.paper = o.paper as PostPaperId;
     if (POST_PATTERNS.some((x) => x.id === o.pattern)) d.pattern = o.pattern as PostPattern;
     if (typeof o.roll === "number" && o.roll > 0) d.roll = Math.floor(o.roll);
+    d.quote = clampPct(o.quote, 50, 180);
+    d.author = clampPct(o.author, 50, 200);
+    d.caption = clampPct(o.caption, 50, 200);
+    d.stamp = clampPct(o.stamp, 40, 200);
+    d.photo = clampPct(o.photo, 40, 150);
+    d.plate = clampPct(o.plate, 60, 170);
+    d.frame = clampPct(o.frame, 30, 220);
   } catch {
     /* ignore */
   }
@@ -283,6 +304,12 @@ function paintPattern(ctx: CanvasRenderingContext2D, name: string, ink: string, 
   ctx.restore();
 }
 
+function clampPct(v: unknown, min: number, max: number) {
+  const n = Number(v);
+  if (!n || Number.isNaN(n)) return 100;
+  return Math.max(min, Math.min(max, Math.round(n)));
+}
+
 function cover(ctx: CanvasRenderingContext2D, img: HTMLImageElement, x: number, y: number, w: number, h: number) {
   const s = Math.max(w / img.width, h / img.height);
   const dw = img.width * s;
@@ -317,18 +344,21 @@ export function paintPostcard(
   ctx.fillStyle = vig;
   ctx.fillRect(0, 0, 1080, 1440);
 
+  const frameK = (prefs.frame || 100) / 100;
+  const inset = Math.round(40 * Math.max(0.45, Math.min(frameK, 1.8)));
   ctx.strokeStyle = paper.mute;
-  ctx.lineWidth = 8;
-  ctx.strokeRect(40, 40, 1000, 1360);
+  ctx.lineWidth = Math.max(2, 8 * frameK);
+  ctx.strokeRect(inset, inset, 1080 - inset * 2, 1440 - inset * 2);
   if (rng() < 0.55) {
-    ctx.lineWidth = 2;
-    ctx.strokeRect(58, 58, 964, 1324);
+    ctx.lineWidth = Math.max(1, 2 * frameK);
+    ctx.strokeRect(inset + 18, inset + 18, 1080 - (inset + 18) * 2, 1440 - (inset + 18) * 2);
   }
 
-  const photoX = 120;
-  const photoW = 840;
-  const photoY = 168;
-  const photoH = 500;
+  const photoK = (prefs.photo || 100) / 100;
+  const photoW = Math.round(840 * photoK);
+  const photoH = Math.round(500 * photoK);
+  const photoX = Math.round((1080 - photoW) / 2);
+  const photoY = Math.round(120 + 48 * Math.min(photoK, 1.3));
   const hasImg = !!img;
 
   if (hasImg && img) {
@@ -343,69 +373,71 @@ export function paintPostcard(
     ctx.stroke();
   }
 
+  const stampK = (prefs.stamp || 100) / 100;
   ctx.save();
-  ctx.translate(hasImg ? 900 : 880, hasImg ? 230 : 250);
+  ctx.translate(hasImg ? Math.min(980, photoX + photoW - 20) : 880, hasImg ? photoY + 62 : 250);
   ctx.rotate(-0.18 + rng() * 0.28);
   ctx.beginPath();
-  ctx.arc(0, 0, 78, 0, Math.PI * 2);
+  ctx.arc(0, 0, 78 * stampK, 0, Math.PI * 2);
   ctx.strokeStyle = paper.stamp;
-  ctx.lineWidth = 6;
+  ctx.lineWidth = Math.max(2, 6 * stampK);
   ctx.stroke();
   ctx.beginPath();
-  ctx.arc(0, 0, 64, 0, Math.PI * 2);
+  ctx.arc(0, 0, 64 * stampK, 0, Math.PI * 2);
   ctx.stroke();
   ctx.fillStyle = paper.stamp;
   ctx.textAlign = "center";
-  ctx.font = "700 22px Manrope, sans-serif";
-  ctx.fillText("ШОТМАН", 0, 4);
-  ctx.font = "600 13px Manrope, sans-serif";
-  ctx.fillText(one(["НЕВСКИЙ", "ДВОР", "ОРЁТ", "147", String(new Date().getFullYear())], rng), 0, 24);
+  ctx.font = `700 ${Math.round(22 * stampK)}px Manrope, sans-serif`;
+  ctx.fillText("ШОТМАН", 0, Math.round(4 * stampK));
+  ctx.font = `600 ${Math.round(13 * stampK)}px Manrope, sans-serif`;
+  ctx.fillText(one(["НЕВСКИЙ", "ДВОР", "ОРЁТ", "147", String(new Date().getFullYear())], rng), 0, Math.round(24 * stampK));
   ctx.restore();
 
-  const zoneTop = hasImg ? 760 : 300;
-  const zoneH = hasImg ? 500 : 900;
-  const maxW = 840;
+  const zoneTop = hasImg ? photoY + photoH + 36 : 280;
+  const zoneH = Math.max(220, 1380 - zoneTop);
+  const maxW = Math.min(900, Math.round(840 * Math.max(0.7, photoK)));
   const quoted = "«" + String(text || "").trim() + "»";
-  const maxSize = hasImg ? 72 : 96;
-  const minSize = 32;
-  let size = maxSize;
-  let lines = [quoted];
-  let step = size + 12;
-  for (size = maxSize; size >= minSize; size -= 2) {
-    ctx.font = fontTpl.replace("{s}", String(size));
-    lines = wrapLines(ctx, quoted, maxW);
-    step = Math.round(size * 1.28);
-    if (lines.length <= 7 && lines.length * step <= zoneH - 36) break;
-  }
+  const qK = (prefs.quote || 100) / 100;
+  let size = Math.round((hasImg ? 64 : 86) * qK);
+  if (size < 18) size = 18;
+  if (size > 150) size = 150;
+  ctx.font = fontTpl.replace("{s}", String(size));
+  const lines = wrapLines(ctx, quoted, maxW);
+  const step = Math.round(size * 1.28);
   const block = lines.length * step;
-  const plateH = Math.min(zoneH, Math.max(block + 88, hasImg ? 340 : block + 72));
+  const plateK = (prefs.plate || 100) / 100;
+  let plateH = Math.round(Math.min(zoneH, Math.max(block + 88, hasImg ? 280 : block + 72)) * plateK);
+  if (plateH > zoneH) plateH = zoneH;
   const plateY = hasImg ? zoneTop : zoneTop + Math.max(0, (zoneH - plateH) / 2);
+  const plateX = Math.round((1080 - maxW) / 2) - 20;
+  const plateW = maxW + 40;
   ctx.save();
   ctx.globalAlpha = 0.82;
   ctx.fillStyle = paper.a;
-  roundRect(ctx, photoX, plateY, photoW, plateH, 28);
+  roundRect(ctx, plateX, plateY, plateW, plateH, 28);
   ctx.fill();
   ctx.restore();
   ctx.strokeStyle = paper.mute;
   ctx.globalAlpha = 0.55;
   ctx.lineWidth = 2;
-  roundRect(ctx, photoX, plateY, photoW, plateH, 28);
+  roundRect(ctx, plateX, plateY, plateW, plateH, 28);
   ctx.stroke();
   ctx.globalAlpha = 1;
 
+  const authorPx = Math.max(12, Math.round(26 * ((prefs.author || 100) / 100)));
   ctx.save();
-  roundRect(ctx, photoX, plateY, photoW, plateH, 28);
+  roundRect(ctx, plateX, plateY, plateW, plateH, 28);
   ctx.clip();
   ctx.fillStyle = paper.mute;
   ctx.textAlign = "center";
-  ctx.font = "600 26px Manrope, sans-serif";
+  ctx.font = `600 ${authorPx}px Manrope, sans-serif`;
   const who = String(speaker || "Юрец").toUpperCase();
-  ctx.fillText(who, 540, plateY + 48);
+  ctx.fillText(who, 540, plateY + authorPx + 16);
 
   ctx.fillStyle = paper.ink;
   ctx.font = fontTpl.replace("{s}", String(size));
-  const textTop = plateY + 48 + Math.max(28, (plateH - 48 - block) / 2) + size;
-  const textBottom = plateY + plateH - 16;
+  const textTop = plateY + authorPx + 16 + Math.max(18, (plateH - authorPx - 16 - block) / 2) + size;
+  const textBottom = plateY + plateH - 12;
   lines.forEach((row, i) => {
     const y = textTop + i * step;
     if (y > textBottom) return;
@@ -413,10 +445,11 @@ export function paintPostcard(
   });
   ctx.restore();
 
+  const capPx = Math.max(10, Math.round(22 * ((prefs.caption || 100) / 100)));
   ctx.fillStyle = paper.mute;
-  ctx.font = "600 22px Manrope, sans-serif";
+  ctx.font = `600 ${capPx}px Manrope, sans-serif`;
   ctx.textAlign = "left";
-  ctx.fillText("Жизнь Юрца", 96, 1368);
+  ctx.fillText("Жизнь Юрца", inset + 28, 1440 - inset - Math.round(capPx * 0.4));
 }
 
 function loadImg(src: string | null) {
