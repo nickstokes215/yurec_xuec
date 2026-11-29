@@ -6613,7 +6613,7 @@ function bindYt() {
   ytHandle = window.YurecYt.mount(el);
 }
 
-var svoyaUi = { screen: "hub", qid: null, picked: null, name: "", wipe: false, anew: false, named: false, bet: 0, fx: false };
+var svoyaUi = { screen: "hub", qid: null, picked: null, name: "", wipe: false, anew: false, named: false, bet: 0, fx: false, fameRead: "" };
 var svoyaStoriesWin = [
   "Юрец сгрёб фишки в жилетку Олимпика и потащил их в ларёк. Толик не понял номинал, но налил «Путинки» как императору. К утру фишки стали пробками, а Юрец орёт, что выиграл Максидом.",
   "Выигрыш он понёс Светке «на дрель». Светка повесила трубку на слове «номинал». Юрец купил тушёнку, чмокнул портрет и объявил себя акционером Шотмана.",
@@ -7181,9 +7181,14 @@ function renderSvoya() {
     for (fi = 0; fi < ids.length; fi++) {
       meta = svoyaPrizeMeta(ids[fi]);
       on = got.indexOf(ids[fi]) !== -1;
-      html += '<button type="button" class="svoya-fame' + (on ? "" : " is-dim") + '"' + (on ? ' data-fame="' + meta.file + '"' : " disabled") + "><img src=\"" + meta.file + '" alt="" /><span>' + esc(on ? meta.title : "ещё в серванте") + "</span></button>";
+      html += '<button type="button" class="svoya-fame' + (on ? "" : " is-dim") + '"' + (on ? ' data-fame-id="' + ids[fi] + '"' : " disabled") + "><img src=\"" + meta.file + '" alt="" /><span>' + esc(on ? meta.title : "ещё в серванте") + "</span></button>";
     }
-    html += '</div><button type="button" class="svoya-btn gold" id="svoya-back">Назад</button></div>';
+    html += "</div>";
+    if (svoyaUi.fameRead && got.indexOf(svoyaUi.fameRead) !== -1) {
+      var readMeta = svoyaPrizeMeta(svoyaUi.fameRead);
+      html += '<div class="svoya-fame-read"><img src="' + readMeta.file + '" alt="" /><h3>' + esc(readMeta.title) + "</h3><p>" + esc(readMeta.line) + '</p><button type="button" class="svoya-btn gold" id="svoya-fame-close">Закрыть</button></div>';
+    }
+    html += '<button type="button" class="svoya-btn gold" id="svoya-back">Назад</button></div>';
   }
   if (svoyaUi.spice) {
     html += '<div class="svoya-spice ' + svoyaUi.spice + '" role="status"><b>' +
@@ -7228,21 +7233,25 @@ function bindSvoya() {
     paint();
   });
   on($("#svoya-hall"), "click", function () { svoyaUi.screen = "hall"; paint(); });
-  on($("#svoya-fame"), "click", function () { svoyaUi.screen = "fame"; paint(); });
+  on($("#svoya-fame"), "click", function () { svoyaUi.fameRead = ""; svoyaUi.screen = "fame"; paint(); });
   var aims = document.querySelectorAll("[data-svoya-aim]");
   var ai;
   for (ai = 0; ai < aims.length; ai++) {
     aims[ai].addEventListener("click", function () {
       var aim = this.getAttribute("data-svoya-aim") || "random";
-      svoyaUi = { screen: "board", qid: null, picked: null, name: "", wipe: false, anew: false, named: false, bet: 0, fx: false };
+      svoyaUi = { screen: "board", qid: null, picked: null, name: "", wipe: false, anew: false, named: false, bet: 0, fx: false, fameRead: "" };
       svoyaDeal(aim);
       paint();
     });
   }
-  var fames = document.querySelectorAll("[data-fame]");
+  var fames = document.querySelectorAll("[data-fame-id]");
   for (ai = 0; ai < fames.length; ai++) {
-    fames[ai].addEventListener("click", function () { openZoom(this.getAttribute("data-fame")); });
+    fames[ai].addEventListener("click", function () {
+      svoyaUi.fameRead = this.getAttribute("data-fame-id") || "";
+      paint();
+    });
   }
+  on($("#svoya-fame-close"), "click", function () { svoyaUi.fameRead = ""; paint(); });
   on($("#svoya-rules"), "click", function () { svoyaUi.screen = "rules"; paint(); });
   on($("#svoya-wipe"), "click", function () {
     if (!svoyaUi.wipe) { svoyaUi.wipe = true; paint(); return; }

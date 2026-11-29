@@ -2413,6 +2413,45 @@ html.av-nodock [data-app-dock] {
   place-items: center;
   touch-action: manipulation;
 }
+.yt-side-keys > button.yt-hold {
+  flex: 0 0 auto;
+  height: auto;
+  min-height: 40px;
+  max-height: 58px;
+  padding: 3px 2px 4px;
+  font-family: var(--sans);
+  font-size: 9px;
+  font-weight: 800;
+  letter-spacing: 0.06em;
+  line-height: 1.05;
+}
+.yt-hold .yt-mini { margin-top: 1px; gap: 1px; }
+.yt-hold span {
+  display: block;
+  font-size: 8px;
+  letter-spacing: 0.02em;
+  color: #f4e4a1;
+}
+.yt-menu {
+  background: #100e0c;
+}
+.yt-menu .av-lead {
+  margin: 4px 0 8px;
+  padding: 8px 10px;
+  border-radius: 12px;
+  background: rgba(255, 255, 255, 0.05);
+  font-size: 13px;
+  line-height: 1.32;
+  overflow-wrap: anywhere;
+  max-width: 100%;
+  box-sizing: border-box;
+}
+.yt-menu h3,
+.yt-menu .av-dos,
+.yt-menu .av-sheet {
+  max-width: 100%;
+  overflow-wrap: anywhere;
+}
 .yt-side-keys > button svg {
   width: 28px;
   height: 28px;
@@ -3635,6 +3674,21 @@ a.svoya-back {
 .svoya-fame img { display: block; width: 100%; border-radius: 14px; }
 .svoya-fame span { display: block; margin-top: 4px; font-size: 12px; }
 .svoya-fame.is-dim { filter: grayscale(1) brightness(0.4); }
+.svoya-fame-read {
+  margin-top: 12px;
+  padding: 12px;
+  border-radius: 16px;
+  background: rgba(255, 255, 255, 0.05);
+  text-align: center;
+}
+.svoya-fame-read img {
+  display: block;
+  width: min(180px, 70%);
+  margin: 0 auto 8px;
+  border-radius: 14px;
+}
+.svoya-fame-read h3 { margin: 0 0 6px; font-size: 18px; }
+.svoya-fame-read p { margin: 0 0 10px; font-size: 14px; line-height: 1.4; color: var(--muted); }
 .svoya-spice {
   position: fixed; inset: 0; z-index: 80;
   display: grid; place-content: center; gap: 8px;

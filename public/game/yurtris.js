@@ -62,23 +62,24 @@
     { id: "champion-10", img: "yt-prize-emperor.jpg", title: "Императорский стакан", desc: "Десятый уровень пройден. Стакан пустой, корона бумажная, двор помнит." }
   ];
   var BARKS = [
-    "Четыре ряда — это уже не тетрис, это ордер на выселение.",
-    "Мусор снизу? Зинаида подметает мой стакан.",
-    "Крути. Я император геометрии.",
-    "Линолеум сам лёг. Я только орал.",
-    "Гоша, не садись на фигуру, она ещё падает.",
-    "Светка, я собрал ряд. Почти трезвый. Почти.",
-    "Толик, бутылка в щель не лезет. Поверни.",
-    "Лысый, это не рулон. Это угол. Учись.",
-    "Костя, не мешай. Я инвестирую в ряд.",
-    "Шаверма квадратная. Как Светка. Не трогай.",
-    "Закроется стакан — виноват лаваш.",
-    "Я царь клеток. Калькулятор кивает.",
-    "Половник — это Т. Я так и знал.",
-    "НЛО село на бак, фигура села в угол. Канон.",
-    "Не ори на меня. Я сам ору на фигуры.",
-    "Дырка в мусоре — это не баг, это подъезд.",
-    "Ещё ряд, и двор будет должен мне скидку."
+    "Жизнь без шавермы — пустая хрень. Жизнь без ряда — тоже.",
+    "Шаверму в лаваш, фигуру в щель. Ложись ровно, лох.",
+    "Это не моё. Дед с войны принёс эту ступеньку.",
+    "Я бог Шотмана, а вы тараканы в моём стакане.",
+    "Я царь линолеума. Скидку ставлю сам, рядом, в щель.",
+    "Граната — мой талисман. Четыре ряда — мой залп.",
+    "Не сажайте меня, я просто хотел следующий квадрат.",
+    "Я легенда. Калькулятор кивает, Гоша каркает сбоку.",
+    "Бери лаваш и вали. Фигуру оставь, она ещё падает.",
+    "Кастян, я не бухаю. Я инвестирую в буфер.",
+    "Светка, ряд собрался. Трубку можно не брать.",
+    "Гоша, каркай тише. Я замедлил двор на полминуты.",
+    "Менты у ног, мусор снизу. Обычный вторник на Шотмана.",
+    "Купола сами выросли. Я только крутил квадрат.",
+    "Толик, «Путинку» в щель не лей. Поверни ступеньку.",
+    "Зинаида, половник — это Т. Я так в рассказе и орал.",
+    "Лысый, рулон не влезает. Это угол, не скидка.",
+    "НЛО село на бак. Я посадил фигуру в другой угол."
   ];
 
   function pieceBy(id) {
@@ -164,6 +165,7 @@
     side.innerHTML =
       '<div class="yt-next"><b>ДАЛЬШЕ</b><span id="yt-next-meta"></span><div id="yt-next-cells"></div></div>' +
       '<div class="yt-side-keys">' +
+        '<button type="button" class="yt-hold" data-yt="hold">БУФЕР</button>' +
         '<button type="button" data-yt="left" aria-label="Влево"><svg viewBox="0 0 24 24"><path d="M19 12H6M12 6l-6 6 6 6"/></svg></button>' +
         '<button type="button" data-yt="right" aria-label="Вправо"><svg viewBox="0 0 24 24"><path d="M5 12h13M12 6l6 6-6 6"/></svg></button>' +
         '<button type="button" data-yt="rot" aria-label="Поворот"><svg viewBox="0 0 24 24"><path d="M19.5 12a7.5 7.5 0 1 1-2.2-5.3"/><path d="M20 4.5V10h-5.5"/></svg></button>' +
@@ -186,7 +188,7 @@
     wrap.appendChild(coach);
 
     var menu = document.createElement("div");
-    menu.className = "av-menu";
+    menu.className = "av-menu yt-menu";
     var end = document.createElement("div");
     end.className = "av-end";
     end.hidden = true;
@@ -218,6 +220,8 @@
     var bag = [];
     var active = null;
     var nextId = null;
+    var holdId = null;
+    var slowUntil = 0;
     var score = 0;
     var lines = 0;
     var combo = 0;
@@ -346,11 +350,17 @@
     function paintNext() {
       var meta = document.getElementById("yt-next-meta");
       var box = document.getElementById("yt-next-cells");
-      if (meta) meta.textContent = level().level + " · " + level().speed;
+      if (meta) meta.textContent = slowLabel(performance.now()) || (level().level + " · " + level().speed);
       if (!box) return;
-      if (!nextId) { box.innerHTML = ""; return; }
-      var nm = matrix(nextId, 0);
-      var def = pieceBy(nextId);
+      box.innerHTML = nextId ? miniHtml(nextId, 18) : "";
+    }
+    function slowLabel(now) {
+      if (!slowUntil || now >= slowUntil) return "";
+      return "медленно " + Math.ceil((slowUntil - now) / 1000);
+    }
+    function miniHtml(id, px) {
+      var nm = matrix(id, 0);
+      var def = pieceBy(id);
       var minR = 99, maxR = -1, minC = 99, maxC = -1, r, c;
       for (r = 0; r < nm.length; r++) for (c = 0; c < nm[r].length; c++) if (nm[r][c]) {
         if (r < minR) minR = r;
@@ -358,12 +368,43 @@
         if (c < minC) minC = c;
         if (c > maxC) maxC = c;
       }
-      if (maxR < 0) { box.innerHTML = ""; return; }
-      var html = '<div class="yt-mini" style="grid-template-columns:repeat(' + (maxC - minC + 1) + ',18px)">';
+      if (maxR < 0) return "";
+      var html = '<div class="yt-mini" style="grid-template-columns:repeat(' + (maxC - minC + 1) + "," + px + 'px)">';
       for (r = minR; r <= maxR; r++) for (c = minC; c <= maxC; c++) {
-        html += "<i" + (nm[r][c] ? ' style="background:' + def.accent + ";box-shadow:inset 0 1px 0 " + def.light + '"' : "") + "></i>";
+        html += '<i style="width:' + px + "px;height:" + px + "px" +
+          (nm[r][c] ? ";background:" + def.accent + ";box-shadow:inset 0 1px 0 " + def.light : "") + '"></i>';
       }
-      box.innerHTML = html + "</div>";
+      return html + "</div>";
+    }
+    function paintHold() {
+      var btn = side.querySelector(".yt-hold");
+      if (!btn) return;
+      if (!holdId) {
+        btn.classList.remove("is-full");
+        btn.innerHTML = "БУФЕР";
+        return;
+      }
+      btn.classList.add("is-full");
+      btn.innerHTML = miniHtml(holdId, 8) + "<span>в буфере</span>";
+    }
+    function takeHold() {
+      if (phase !== "play" || paused) return;
+      if (!holdId) {
+        if (!active) return;
+        holdId = active.id;
+        active = null;
+        spawn();
+        paintHold();
+        beep(220, 50, "square", 0.04);
+        saveSnap();
+        return;
+      }
+      nextId = holdId;
+      holdId = null;
+      paintNext();
+      paintHold();
+      beep(330, 50, "square", 0.04);
+      saveSnap();
     }
     function ghostRow() {
       if (!active) return 0;
@@ -453,7 +494,7 @@
     function paintMenu() {
       var html = '<p class="av-dos">C:\\SHOTMAN> yt</p>' +
         '<h3>Юртрис</h3>' +
-        '<p class="av-lead">Ламповый тетрис девяностых. Фигурки — цвета героев Шотмана, без букв. Десять уровней: сначала скорость, с шестого снизу лезет мусор. Набрал цель — уровень твой. «Играть» в правом углу продолжает оборванную партию или открывает первый невзятый двор.</p>' +
+        '<p class="av-lead">Ламповый тетрис двора. Десять уровней, цель по очкам. «Играть» продолжает оборванную партию.</p>' +
         '<p class="av-sheet"><b>пройдено: ' + clearedCount() + " / " + LEVELS.length + '</b><span>рекорд: ' + bestScore() + '</span></p>';
       html += '<div class="av-diffs" id="yt-diffs"></div>' +
         '<div class="av-help-rule" role="separator"><span>Помощь</span></div>' +
@@ -526,8 +567,9 @@
       sheet.innerHTML =
         '<p class="av-dos">C:\\SHOTMAN> help</p><h3>Как играть</h3>' +
         '<p class="av-lead">Стакан как в тетрисе: десять клеток в ширину, двадцать в высоту. Семь фигур, у каждой свой цвет: Юрец, Светлана, Зинаида, Толик, Костя, Лысый и Гоша. Букв на клетках нет. Следующая фигура видна сверху, без имени.</p>' +
-        '<p class="av-lead">Справа один столбик, сверху вниз: влево, вправо, поворот, на клетку, сразу в пол. На кнопках нет слов, только стрелки, и каждая на своём уровне, чтоб палец не путал соседей. Одинарная стрелка вниз даёт одно очко за клетку. Двойная ставит сразу и даёт два очка за клетку падения.</p>' +
-        '<p class="av-lead">Полный ряд исчезает. Один ряд — 100, два — 300, три — 500, четыре — 900. Сумма множится на номер уровня. Четыре ряда разом — Юртрис.</p>' +
+        '<p class="av-lead">Справа столбик. Сверху маленькая кнопка «Буфер»: забирает летящую фигуру. Потом на ней написано «в буфере». Второй тап подменяет следующую фигуру сохранённой, и карман снова пустой.</p>' +
+        '<p class="av-lead">Ниже стрелки, каждая на своём уровне: влево, вправо, поворот, на клетку, сразу в пол. Слов нет, только значки. Одинарная вниз даёт одно очко за клетку. Двойная ставит сразу и даёт два очка за клетку падения.</p>' +
+        '<p class="av-lead">Полный ряд исчезает. Один ряд — 100, два — 300, три — 500, четыре — 900. Сумма множится на номер уровня. Четыре ряда разом — Юртрис, и двор на тридцать секунд замедляется до самой тихой скорости.</p>' +
         '<p class="av-lead">Первые пять дворов только быстрее, каждый на 30%. С шестого скорость упирается в потолок, зато снизу лезет серый мусор с одной дыркой. Дырку можно закрыть, если не зевать. Уровень взят, когда счёт дотянул до цели.</p>' +
         '<p class="av-lead">Проигрыш не пишет имя сам. Впиши своё и нажми «Записать рекорд»: в таблицу лягут имя, дата, время и очки.</p>' +
         '<button type="button" class="av-menu-btn" id="yt-back">Назад</button>';
@@ -585,6 +627,8 @@
         board: board,
         active: active,
         nextId: nextId,
+        holdId: holdId,
+        slowLeft: slowUntil > performance.now() ? Math.round(slowUntil - performance.now()) : 0,
         bag: bag,
         score: score,
         lines: lines,
@@ -600,6 +644,8 @@
       board = s.board;
       active = s.active;
       nextId = s.nextId;
+      holdId = s.holdId || null;
+      slowUntil = s.slowLeft ? performance.now() + s.slowLeft : 0;
       bag = s.bag || [];
       score = s.score || 0;
       lines = s.lines || 0;
@@ -617,6 +663,7 @@
       sheet.hidden = true;
       lastT = performance.now();
       paintHud();
+      paintHold();
       syncChrome();
       draw();
     }
@@ -626,6 +673,8 @@
       board = emptyBoard();
       bag = [];
       nextId = pull();
+      holdId = null;
+      slowUntil = 0;
       score = 0;
       lines = 0;
       combo = 0;
@@ -643,6 +692,7 @@
       dropAcc = 0;
       if (level().startJunk) addGarbage(level().startJunk, true);
       spawn();
+      paintHold();
       paintHud();
       syncChrome();
       if (!raf) raf = requestAnimationFrame(loop);
@@ -837,6 +887,10 @@
         if (cleared >= 4) {
           quads += 1;
           unlock("yurtris-quad");
+          slowUntil = performance.now() + 30000;
+          bark.hidden = false;
+          bark.textContent = "Четыре ряда. Тридцать секунд тишины, как утро на Шотмана.";
+          barkAcc = 0;
           [523, 659, 784, 1046].forEach(function (f, i) { beep(f, 100, "square", 0.05, i * 70); });
         } else {
           for (var i = 0; i < cleared; i++) beep(440 + i * 90, 70, "square", 0.04, i * 50);
@@ -844,7 +898,7 @@
         unlock("first-line");
         if (combo >= 3) unlock("combo-streak");
         bumpCoach(3);
-        sayBark(true);
+        if (cleared < 4) sayBark(true);
       } else combo = 0;
       if (score >= 5000) unlock("hall-of-fame");
       paintHud();
@@ -1004,7 +1058,12 @@
         barkAcc += dt;
         if (barkAcc > 9000) sayBark(true);
         dropAcc += dt;
-        var step = level().drop;
+        var step = (slowUntil && t < slowUntil) ? BASE_DROP : level().drop;
+        var metaSlow = document.getElementById("yt-next-meta");
+        if (metaSlow) {
+          var slowText = slowLabel(t) || (level().level + " · " + level().speed);
+          if (metaSlow.textContent !== slowText) metaSlow.textContent = slowText;
+        }
         while (dropAcc >= step && phase === "play" && active) {
           dropAcc -= step;
           if (!hits(active.id, active.rot, active.col, active.row + 1)) active.row += 1;
@@ -1062,6 +1121,7 @@
         else if (kind === "soft") bindHold(btn, function () { soft(); draw(); }, true);
         else if (kind === "rot") btn.addEventListener("click", function () { rotate(); draw(); });
         else if (kind === "hard") btn.addEventListener("click", function () { hard(); draw(); });
+        else if (kind === "hold") btn.addEventListener("click", function () { takeHold(); draw(); });
       })(keyBtns[ki]);
     }
     canvas.addEventListener("pointerdown", function (e) {

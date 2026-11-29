@@ -158,6 +158,7 @@ function SvoyaPage() {
   const [packErr, setPackErr] = useState(false);
   const [spice, setSpice] = useState<null | "cat" | "auc">(null);
   const [featherOrder, setFeatherOrder] = useState(() => shuffleFeathers());
+  const [fameRead, setFameRead] = useState<string | null>(null);
   const spiceTimer = useMemo(() => ({ id: 0 }), []);
   const master = isMaster();
   const q = qid ? svoyaById(qid) : undefined;
@@ -729,7 +730,7 @@ function SvoyaPage() {
                   type="button"
                   className={cn("svoya-fame", !on && "is-dim")}
                   disabled={!on}
-                  onClick={() => openZoom(svoyaPrizeSrc(p.id))}
+                  onClick={() => setFameRead(p.id)}
                 >
                   <img src={svoyaPrizeSrc(p.id)} alt="" />
                   <span>{on ? p.title : "ещё в серванте"}</span>
@@ -737,7 +738,17 @@ function SvoyaPage() {
               );
             })}
           </div>
-          <button type="button" className="svoya-btn gold" onClick={() => setScreen("hub")}>
+          {fameRead ? (
+            <div className="svoya-fame-read">
+              <img src={svoyaPrizeSrc(fameRead as SvoyaPrizeId)} alt="" />
+              <h3>{SVOYA_PRIZES.find((x) => x.id === fameRead)?.title}</h3>
+              <p>{SVOYA_PRIZES.find((x) => x.id === fameRead)?.line}</p>
+              <button type="button" className="svoya-btn gold" onClick={() => setFameRead(null)}>
+                Закрыть
+              </button>
+            </div>
+          ) : null}
+          <button type="button" className="svoya-btn gold" onClick={() => { setFameRead(null); setScreen("hub"); }}>
             Назад
           </button>
         </div>
