@@ -165,7 +165,7 @@
     olimp: {
       id: "olimp",
       label: "Олимпик",
-      sub: "отделы строймага Лысого",
+      sub: "Лысый летает сверху. Не стреляет. Его тоже надо сбить.",
       bg: ["#241c08", "#6a5210", "#e8c36a"],
       speed: 335,
       lives: 3,
@@ -186,7 +186,7 @@
     maxi: {
       id: "maxi",
       label: "Максидом",
-      sub: "отдел Светланы — добраться до неё",
+      sub: "Светлана сверху. Богиня. Её бить нельзя.",
       bg: ["#2a0818", "#7a2048", "#ff7ab0"],
       speed: 355,
       lives: 3,
@@ -207,7 +207,7 @@
     yard: {
       id: "yard",
       label: "Двор на Шотмана",
-      sub: "сбей НЛО Зинаиды. Помойки золотые. Яйца лови.",
+      sub: "яйца НЛО лови. Каждое мимо — минус жизнь.",
       bg: ["#0a1020", "#243060", "#7ec8e3"],
       speed: 385,
       lives: 3,
@@ -228,7 +228,7 @@
     boss: {
       id: "boss",
       label: "Бабка-ящер",
-      sub: "бей в морду. Панцирь отрастает. Яйца — минус жизнь.",
+      sub: "яйца ящера лови. Каждое мимо — минус жизнь.",
       bg: ["#102010", "#2a4a18", "#8fba5a"],
       speed: 410,
       lives: 0,
@@ -248,7 +248,7 @@
     tolik: {
       id: "tolik",
       label: "Толик и алкаха",
-      sub: "выбей все бутылки. Толик смотрит, не наливает.",
+      sub: "Толик плюётся алкахой. Поднял — очки. Сбил — наливать кончит.",
       bg: ["#241808", "#5a3a10", "#c9a227"],
       speed: 370,
       lives: 3,
@@ -268,7 +268,7 @@
     pharm: {
       id: "pharm",
       label: "Аптечная любовь",
-      sub: "Людмила Ивановна. Кубы — таблетки. Приятного дня.",
+      sub: "Людмила сыпет очки. В кубах жизни. Пользы больше нет.",
       bg: ["#201018", "#6a2040", "#ff9ac8"],
       speed: 380,
       lives: 3,
@@ -277,18 +277,18 @@
       skin: "pharm",
       face: "lyudmila",
       rows: [
-        "22222222222",
-        "3.3.3.3.3.3",
-        "11111111111",
-        "G.........G",
-        "222.333.222",
-        "..1111111.."
+        "2L2222222L2",
+        "3.3.L.3.3.3",
+        "L111111111L",
+        "G....L....G",
+        "222.L.L.222",
+        "..1L111L1.."
       ]
     },
     fsb: {
       id: "fsb",
       label: "Камера ФСБ",
-      sub: "купола. Выбей стены камеры. Мечтай о гранатах.",
+      sub: "Лёва, Нитка и Бамси кидают бутылки. Сбей всех троих.",
       bg: ["#12141a", "#2a3040", "#8a909a"],
       speed: 395,
       lives: 3,
@@ -327,7 +327,7 @@
     kostya: {
       id: "kostya",
       label: "Костя против Юрца",
-      sub: "перевёртыш. Ты — Костя-читер. Юрец орёт, двор прикрывает. Тщетно.",
+      sub: "лазер уже в руке. Юрец орёт и кидает бутылки.",
       bg: ["#081018", "#1a3050", "#7ec8e3"],
       speed: 360,
       lives: 0,
@@ -465,7 +465,10 @@
       tolik: opts.tolik || "/characters/tolik.jpg",
       lyudmila: opts.lyudmila || "/characters/lyudmila.jpg",
       batya: opts.batya || "/characters/batya.jpg",
-      kostya: opts.kostya || "/characters/kostya.jpg"
+      kostya: opts.kostya || "/characters/kostya.jpg",
+      leva: opts.leva || "/characters/leva.jpg",
+      nitka: opts.nitka || "/characters/nitka.jpg",
+      bamsi: opts.bamsi || "/characters/bamsi.jpg"
     };
     host.innerHTML = "";
     host.classList.add("av-shell");
@@ -579,6 +582,10 @@
     wrap.appendChild(menu);
     wrap.appendChild(end);
     wrap.appendChild(manual);
+    var coachEl = document.createElement("div");
+    coachEl.className = "av-manual av-coach ark-coach";
+    coachEl.hidden = true;
+    wrap.appendChild(coachEl);
     wrap.appendChild(cheatModal);
     var hallEl = document.createElement("div");
     hallEl.className = "av-manual";
@@ -811,13 +818,15 @@
 
     var ctx = canvas.getContext("2d", { alpha: false, desynchronized: true }) || canvas.getContext("2d");
       try { ctx.imageSmoothingEnabled = true; ctx.imageSmoothingQuality = "high"; } catch (e) {}
-    var imgs = { yurec: null, lysy: null, zinaida: null, svetlana: null, tolik: null, lyudmila: null, batya: null, kostya: null };
+    var imgs = { yurec: null, lysy: null, zinaida: null, svetlana: null, tolik: null, lyudmila: null, batya: null, kostya: null, leva: null, nitka: null, bamsi: null };
     Promise.all([
       loadImg(FACE.yurec), loadImg(FACE.lysy), loadImg(FACE.zinaida), loadImg(FACE.svetlana),
-      loadImg(FACE.tolik), loadImg(FACE.lyudmila), loadImg(FACE.batya), loadImg(FACE.kostya)
+      loadImg(FACE.tolik), loadImg(FACE.lyudmila), loadImg(FACE.batya), loadImg(FACE.kostya),
+      loadImg(FACE.leva), loadImg(FACE.nitka), loadImg(FACE.bamsi)
     ]).then(function (arr) {
       imgs.yurec = arr[0]; imgs.lysy = arr[1]; imgs.zinaida = arr[2]; imgs.svetlana = arr[3];
       imgs.tolik = arr[4]; imgs.lyudmila = arr[5]; imgs.batya = arr[6]; imgs.kostya = arr[7];
+      imgs.leva = arr[8]; imgs.nitka = arr[9]; imgs.bamsi = arr[10];
     });
 
     var dpr = 1, lastCssW = 0, lastCssH = 0, lastDpr = 0;
@@ -847,6 +856,9 @@
     var banner = "", bannerT = 0, quipT = 11;
     var matchAt = 0;
     var boss = null;
+    var floaters = [];
+    var coachOn = false;
+    var chainHop = false;
     var helpers = [];
     var helpFlags = { lysy: false, ufo: false, batya: false };
     var rainT = 0;
@@ -941,15 +953,17 @@
           gold = ch === "G";
           ufo = ch === "U";
           var shell = ch === "S";
+          var life = ch === "L";
           hp = gold ? 99 : (ch === "3" ? 3 : ch === "2" ? 2 : 1);
           if (ufo) hp = 4;
           if (shell) hp = 2;
+          if (life) hp = 1;
           bricks.push({
             c: c, r: r,
             x: OX + c * (BW + GAP),
             y: OY + r * (BH + GAP),
             w: BW, h: BH,
-            hp: hp, max: hp, gold: gold, ufo: ufo, shell: shell, alive: true
+            hp: hp, max: hp, gold: gold, ufo: ufo, shell: shell, life: life, alive: true
           });
         }
       }
@@ -1005,9 +1019,12 @@
         px: paddle.x, pw: paddle.w,
         balls: balls.map(function (b) { return { x: b.x, y: b.y, vx: b.vx, vy: b.vy, stuck: !!b.stuck }; }),
         bricks: bricks.map(function (b) {
-          return { c: b.c, r: b.r, x: b.x, y: b.y, w: b.w, h: b.h, hp: b.hp, max: b.max, gold: !!b.gold, ufo: !!b.ufo, shell: !!b.shell, alive: b.alive !== false };
+          return { c: b.c, r: b.r, x: b.x, y: b.y, w: b.w, h: b.h, hp: b.hp, max: b.max, gold: !!b.gold, ufo: !!b.ufo, shell: !!b.shell, life: !!b.life, alive: b.alive !== false };
         }),
         boss: boss ? { x: boss.x, y: boss.y, vx: boss.vx, r: boss.r, hp: boss.hp, max: boss.max, t: boss.t || 0, kind: boss.kind, spit: boss.spit, regen: boss.regen || 0 } : null,
+        floaters: floaters.map(function (f) {
+          return { x: f.x, y: f.y, vx: f.vx, r: f.r, hp: f.hp, max: f.max, t: f.t || 0, kind: f.kind, spitEvery: f.spitEvery || 0, must: !!f.must, sacred: !!f.sacred, gift: f.gift || "", bottle: !!f.bottle };
+        }),
         laserShots: laserShots, glue: !!glue, glueT: glueT, fireball: fireball, freeze: freeze, vodkaT: vodkaT, magnet: magnet,
         serveStuck: !!serveStuck, helpFlags: helpFlags, matchAt: matchAt
       };
@@ -1020,8 +1037,9 @@
         if (window.YurecNative && window.YurecNative.setImmersive) window.YurecNative.setImmersive(live);
       } catch (e) {}
       if (!live) paused = false;
-      if (pauseVeil) pauseVeil.hidden = !(paused && live);
+      if (pauseVeil) pauseVeil.hidden = !(paused && live) || coachOn;
       if (!pauseBtn) return;
+      if (coachOn) { pauseBtn.hidden = true; return; }
       if (phase === "over") { pauseBtn.hidden = true; return; }
       pauseBtn.hidden = false;
       pauseBtn.removeAttribute("hidden");
@@ -1040,15 +1058,204 @@
       if (!paused && phase !== "menu" && phase !== "over" && !raf) raf = requestAnimationFrame(loop);
     }
 
+    var FLO_LINES = {
+      lysy: QUOTES.olimp,
+      sveta: QUOTES.maxi,
+      tolik: QUOTES.tolik,
+      lyudmila: QUOTES.pharm,
+      leva: [
+        "Я не угрожаю. Я считаю.",
+        "Цифры громче крика. Крик — для Юрца.",
+        "Бутылка — это процент. Лови или плати.",
+        "Рынок есть. Камера — тоже."
+      ],
+      nitka: [
+        "Я не хожу. Я появляюсь.",
+        "Капюшон, семечки — и меня уже нет.",
+        "Бутылка тоньше обещания. Увернись.",
+        "Толстые орут. Тонкие кидают."
+      ],
+      bamsi: [
+        "Я не стучу. Я смотрю.",
+        "Парковка моя. Камера тоже.",
+        "Кивок — приговор. Бутылка — подпись.",
+        "Уважение не орётся. Оно уворачивается."
+      ]
+    };
+    var FLO_NAME = { lysy: "Лысый", sveta: "Светлана", tolik: "Толик", lyudmila: "Людмила", leva: "Лёва", nitka: "Нитка", bamsi: "Бамси" };
+    function makeFloater(kind, opt) {
+      opt = opt || {};
+      var hp = opt.hp || 10;
+      return {
+        kind: kind, x: opt.x || W / 2, y: opt.y || 48, vx: opt.vx || 110, r: opt.r || 26,
+        hp: hp, max: hp, t: opt.t || 0, spitEvery: opt.spit || 0,
+        must: !!opt.must, sacred: !!opt.sacred, gift: opt.gift || "", bottle: !!opt.bottle, quoteI: 0
+      };
+    }
+    function spawnFloaters(id) {
+      floaters = [];
+      if (id === "olimp") floaters.push(makeFloater("lysy", { hp: 8, must: true, spit: 0, vx: 140, r: 28 }));
+      if (id === "maxi") floaters.push(makeFloater("sveta", { hp: 8, sacred: true, spit: 0, vx: -120, r: 28 }));
+      if (id === "tolik") floaters.push(makeFloater("tolik", { hp: 8, gift: "booze", spit: 2.3, vx: 125, r: 28 }));
+      if (id === "pharm") floaters.push(makeFloater("lyudmila", { hp: 8, gift: "booze", spit: 2.6, vx: -115, r: 28 }));
+      if (id === "fsb") {
+        floaters.push(makeFloater("leva", { hp: 8, bottle: true, spit: 5, x: 78, vx: 90, t: 0, r: 24 }));
+        floaters.push(makeFloater("nitka", { hp: 8, bottle: true, spit: 5, x: 180, vx: -100, t: 1.7, r: 22 }));
+        floaters.push(makeFloater("bamsi", { hp: 8, bottle: true, spit: 5, x: 286, vx: 80, t: 3.3, r: 26 }));
+      }
+    }
+    function floatersLeft() {
+      var n = 0, i;
+      for (i = 0; i < floaters.length; i++) if (floaters[i].hp > 0) n += 1;
+      return n;
+    }
+    function mustLeft() {
+      var i;
+      for (i = 0; i < floaters.length; i++) if (floaters[i].must && floaters[i].hp > 0) return true;
+      return false;
+    }
+    function noteDeath() {
+      try {
+        if (localStorage.getItem("yurec-ark-clean") === "run") localStorage.setItem("yurec-ark-clean", "dead");
+      } catch (e) {}
+    }
+    function cleanBegin(id) {
+      if (chainHop) { chainHop = false; return; }
+      try {
+        if (id === "flat") localStorage.setItem("yurec-ark-clean", "run");
+        else localStorage.setItem("yurec-ark-clean", "");
+      } catch (e) {}
+    }
+    function cleanChampion() {
+      try {
+        if (localStorage.getItem("yurec-ark-clean") === "run") {
+          localStorage.setItem("yurec-ark-clean", "1");
+          if (typeof evaluateAchievements === "function") evaluateAchievements();
+        }
+      } catch (e) {}
+    }
+    function coachHtml(id) {
+      var d = LEVELS[id] || LEVELS.flat;
+      var common = '<p class="av-man-h">Как играть</p>' +
+        '<p class="ark-teach">Снизу харя Юрца — это ракетка. Палец водит её по низу. На подаче шарик прилип. Тычок по полю, не по морде, — и он летит. Жёлтые точки показывают, куда.</p>' +
+        '<p class="ark-teach">Кирпич с цифрой бьётся несколько раз. Золотой с буквой «З» шаром не берётся. Жизнь справа сверху. Шарик улетел вниз — минус жизнь. Ноль жизней — уровень с начала.</p>' +
+        '<p class="ark-teach">Кубики падают из кирпичей. Хорошие: тормоза, шире харя, жизнь, лазер, огонь, водка, фольга. Плохие: газ, карлик, клей, двойня. Лазер — кнопка «ОГОНЬ». Луч прошивает всё на пути, даже золото, и снимает у босса половину здоровья.</p>' +
+        '<p class="ark-teach">«ПАУЗА» справа. Кнопка «Назад» сначала ставит паузу. Слова ведущего — золотая плашка. Этот урок — голубой, он лежит поверх поля и ни на что не наезжает.</p>';
+      var spec = {
+        flat: '<p class="ark-teach">Квартира. Стен нет, есть кирпичи. Здесь учатся бить и ловить кубики. Босса нет. Юрец орёт сам.</p>',
+        olimp: '<p class="ark-teach">Лысый хер летает сверху и ничего не делает. Не стреляет и не плюётся. Пока он жив, смена не закрыта: выбей отделы и его самого.</p>',
+        maxi: '<p class="ark-teach">Светлана летает сверху. Это богиня Максидома. Её бить нельзя. Шар или лазер до нуля — уровень начинается заново. Кирпичи бей, богиню обходи.</p>',
+        yard: '<p class="ark-teach">Легенда двора: НЛО Зинаиды сыпет яйца в бак. Яйцо, которое харя не поймала, укатывается вниз, и бак забирает жизнь. Каждое мимо — минус жизнь. Лови.</p>',
+        boss: '<p class="ark-teach">Легенда подъезда: ящер плюётся яйцами в цветы Зинаиды. Пропущенное яйцо она считает за оскорбление. Каждое мимо — минус жизнь. Панцирь отрастает, бей в морду.</p>',
+        tolik: '<p class="ark-teach">Толик сверху плюётся алкахой. Поднял харей — очки в копилку. Мимо — ничего страшного, подбирать не обязательно. Выбьешь Толика — наливать перестанет.</p>',
+        pharm: '<p class="ark-teach">Людмила Ивановна сыпет бумажки с очками. Пользы нет, только счёт выше. В кубах спрятаны жизни — копи их перед камерой. Сбил её — бумажки кончатся. Не обязательно.</p>',
+        fsb: '<p class="ark-teach">Сверху трое: Лёва, Нитка и Бамси. Каждый раз в пять секунд кидает бутылку. Попала в харю — минус жизнь. Уворачивайся. Пока все трое живы, из камеры не выйти.</p>',
+        batya: '<p class="ark-teach">Батя кроет дробью пачками. Дробь в харю — минус жизнь. Водка ставит щит. Панцирь по краям отрастает у ящера, здесь бей батю.</p>',
+        kostya: '<p class="ark-teach">Финал. Лазер уже в руке, будто кубик подобрался сам. Жми «ОГОНЬ»: луч прошивает ряд и снимает у Юрца половину здоровья. Юрец кидает бутылки. Попала — минус жизнь.</p>'
+      };
+      return '<button type="button" class="av-coach-go">Понял, подавай</button>' +
+        '<p class="av-dos">C:\\SHOTMAN> урок</p>' +
+        '<h3>' + d.label + '</h3>' +
+        '<p class="ark-teach">' + d.sub + '</p>' +
+        common +
+        '<p class="av-man-h">Этот двор</p>' +
+        (spec[id] || '') +
+        '<p class="av-man-foot">Текст урока голубой. Оры Юрца на поле — золотые. Они не делят одну строку.</p>';
+    }
+    function openCoach(id) {
+      coachOn = true;
+      coachEl.innerHTML = coachHtml(id);
+      coachEl.hidden = false;
+      try { coachEl.scrollTop = 0; } catch (e) {}
+      paused = true;
+      syncPause();
+      var go = coachEl.querySelector(".av-coach-go");
+      if (go) go.addEventListener("click", function () {
+        coachOn = false;
+        coachEl.hidden = true;
+        try {
+          localStorage.setItem("yurec-ark-lesson", "1");
+          if (typeof evaluateAchievements === "function") evaluateAchievements();
+        } catch (e) {}
+        paused = false;
+        last = 0;
+        syncPause();
+        draw();
+      });
+    }
+    function hurtFloater(f, dmg) {
+      if (!f || f.hp <= 0) return;
+      f.hp -= dmg;
+      if (f.hp < 0) f.hp = 0;
+      addPart(f.x, f.y, "#ff7ab0", 8);
+      var nm = FLO_NAME[f.kind] || "Босс";
+      if (f.hp <= 0) {
+        if (f.sacred) {
+          say("Светлану задел. Максидом не прощает. Уровень с начала.", 3.6);
+          beep(90, 0.16, 0.06);
+          window.setTimeout(function () { if (levelId === "maxi") startLevel("maxi"); }, 650);
+          return;
+        }
+        if (f.gift) say(nm + " сбит. Бонусы больше не падают.", 3);
+        else if (f.bottle) {
+          if (floatersLeft() <= 0) {
+            say("Камера пустая. Все трое на полу.", 3);
+            finish(true);
+          } else say(nm + " сбит. Осталось " + floatersLeft() + ".", 2.6);
+        } else if (f.must) {
+          if (breakableLeft() <= 0) finish(true);
+          else say(nm + " свалил. Добей отделы.", 2.8);
+        } else say(nm + " сбит.");
+        beep(220, 0.1, 0.05);
+        return;
+      }
+      say(nm + ": ещё " + f.hp + ".", 2);
+      beep(140, 0.06, 0.04);
+    }
+    function stepFloaters(dt) {
+      var i, f, lines;
+      for (i = 0; i < floaters.length; i++) {
+        f = floaters[i];
+        if (f.hp <= 0) continue;
+        if (f.ballCd > 0) f.ballCd -= dt;
+        f.t += dt;
+        if (freeze <= 0) {
+          f.x += f.vx * dt;
+          if (f.x < 40 || f.x > W - 40) f.vx *= -1;
+          f.y = 46 + Math.sin(f.t * 1.6 + i) * 8;
+        }
+        if (f.spitEvery > 0 && freeze <= 0 && f.t >= f.spitEvery && (phase === "play" || phase === "serve")) {
+          f.t = 0;
+          if (f.bottle) {
+            enemies.push({ x: f.x, y: f.y + f.r, vx: (paddle.x - f.x) * 0.35, fall: 210, r: 6, kind: "bottle", from: f.kind });
+            if (bannerT < 0.35) say((FLO_NAME[f.kind] || "Босс") + " кидает бутылку!");
+            beep(150, 0.06, 0.04);
+          } else if (f.gift) {
+            enemies.push({ x: f.x, y: f.y + f.r, vx: (Math.random() - 0.5) * 40, fall: 160, r: 8, kind: "bonus", pts: 80 });
+          }
+        }
+        if (f.quoteT == null) f.quoteT = 6 + i * 2;
+        f.quoteT -= dt;
+        if (f.quoteT <= 0) {
+          f.quoteT = 9 + Math.random() * 2;
+          lines = FLO_LINES[f.kind];
+          if (lines && lines.length && bannerT < 0.4) say(lines[f.quoteI++ % lines.length], 2.4);
+        }
+      }
+    }
+
     function startLevel(id, keep) {
-      if (!keep) clearSnap();
+      if (!keep) {
+        clearSnap();
+        cleanBegin(id);
+      }
       unlockAudio();
       levelId = id;
       cfg = LEVELS[id];
       lives = (id === "boss" || id === "batya" || id === "kostya") ? Math.max(1, lives || 3) : (cfg.lives || 3);
       if ((id === "boss" || id === "batya" || id === "kostya") && lives < 1) lives = 3;
       score = score || 0;
-      laserShots = 0;
+      laserShots = id === "kostya" ? 1 : 0;
       glue = false;
       glueT = 0;
       fireball = 0;
@@ -1071,6 +1278,7 @@
       helpers = [];
       helpFlags = { lysy: false, ufo: false, batya: false };
       boss = null;
+      floaters = [];
       buildBricks(cfg.rows);
       if (id === "maxi") {
         enemies.push({ x: 80, y: 300, vx: 70, r: 12, kind: "bat" });
@@ -1088,20 +1296,27 @@
       if (id === "kostya") {
         boss = { x: W / 2, y: 56, vx: 110, r: 36, hp: 16, max: 16, t: 0, kind: "yurec", spit: 2.2 + Math.random() * 1.2 };
       }
+      spawnFloaters(id);
       kitEl.hidden = id !== "kostya";
       matchAt = Date.now();
-      quipT = 8 + Math.random() * 4;
+      quipT = 8;
       menu.hidden = true;
       end.hidden = true;
       manual.hidden = true;
       cheatModal.hidden = true;
       hud.hidden = false;
-      syncPause();
       resetServe();
+      phase = "serve";
+      paused = false;
+      syncPause();
       if (vodkaT > 0) say("ВОДКА! Щит " + Math.round(vodkaT) + " с. Мяч не падает.", 3.2);
       else say(cfg.label);
       if (!raf) loop(0);
-      if (!keep) saveSnap();
+      if (!keep) {
+        saveSnap();
+        openCoach(id);
+      }
+      if (!raf) loop(0);
     }
     function resumeSnap(s) {
       if (!s) return;
@@ -1119,6 +1334,7 @@
       }
       if (s.bricks && s.bricks.length) bricks = s.bricks;
       boss = s.boss || null;
+      if (s.floaters && s.floaters.length) floaters = s.floaters;
       laserShots = s.laserShots || 0;
       glue = !!s.glue; glueT = s.glueT || 0;
       fireball = s.fireball || 0; freeze = s.freeze || 0;
@@ -1217,6 +1433,7 @@
       kitEl.hidden = true;
       if (won) {
         saveWin();
+        if (levelId === "kostya") cleanChampion();
         burstWin();
         say("ПОБЕДА! " + pickQuote(levelId), 3);
       } else {
@@ -1245,7 +1462,10 @@
       end.innerHTML = html;
       end.hidden = false;
       if (won && next) {
-        end.querySelector(".av-level-next").onclick = function () { startLevel(CHAIN[CHAIN.indexOf(levelId) + 1]); };
+        end.querySelector(".av-level-next").onclick = function () {
+          chainHop = true;
+          startLevel(CHAIN[CHAIN.indexOf(levelId) + 1]);
+        };
       }
       var againBtn = end.querySelector(".av-again");
       if (againBtn) againBtn.onclick = function () { startLevel(levelId); };
@@ -1268,9 +1488,8 @@
     function fireLaser() {
       if (laserShots <= 0) return;
       if (phase !== "play" && phase !== "serve") return;
-      if (levelId === "kostya") return;
       laserShots -= 1;
-      lasers.push({ x: paddle.x, y: paddle.y - 8, vy: -720, t: 0.6 });
+      lasers.push({ x: paddle.x, y: paddle.y - 8, vy: -920, t: 0.85, id: Date.now() + Math.random() });
       beep(980, 0.1, 0.05);
       buzz(20);
       paintHud();
@@ -1282,7 +1501,7 @@
       return { x: clamp(paddle.x - bw / 2, 6, W - bw - 6), y: y, w: bw, h: bh };
     }
     function laserArmed() {
-      return laserShots > 0 && (phase === "play" || phase === "serve") && levelId !== "kostya";
+      return laserShots > 0 && (phase === "play" || phase === "serve");
     }
     function hitLaserBtn(x, y) {
       if (!laserArmed()) return false;
@@ -1344,22 +1563,31 @@
       buzz(18);
     }
 
-    function hitBrick(br) {
+    function hitBrick(br, force) {
       if (!br.alive) return;
-      if (br.gold) {
+      if (br.gold && !force) {
         beep(140, 0.04, 0.03);
         if (!goldTold) {
           goldTold = true;
-          say("Золото не ломается. Ищи щель.");
+          say("Золото не ломается. Ищи щель. Лазер его прошивает.");
         }
         return;
+      }
+      if (br.gold && force) {
+        br.gold = false;
+        br.hp = 1;
       }
       br.hp -= 1;
       addPart(br.x + br.w / 2, br.y + br.h / 2, cfg.bg[2], 5);
       buzz(12);
       if (br.hp <= 0) {
+        var wasLife = !!br.life;
         br.alive = false;
         score += 50;
+        if (wasLife) {
+          lives += 1;
+          say("Таблетка! Ещё жизнь. ×" + lives, 2.4);
+        }
         paintHud();
         facePop = 0.38;
         facePopX = br.x + br.w / 2;
@@ -1369,7 +1597,7 @@
         if (Math.random() < 0.16) {
           var drop = Math.random() < 0.62 ? pick(CAP_BAD) : pick(CAP_GOOD);
           if (cfg.skin === "tolik") drop = Math.random() < 0.45 ? "vodka" : drop;
-          if (cfg.skin === "pharm") drop = Math.random() < 0.4 ? "life" : drop;
+          if (cfg.skin === "pharm") drop = Math.random() < 0.55 ? "life" : drop;
           if (cfg.skin === "fsb") drop = Math.random() < 0.45 ? "bomb" : drop;
           caps.push({
             x: br.x + br.w / 2,
@@ -1378,7 +1606,12 @@
             vy: 140
           });
         }
-        if (levelId !== "boss" && levelId !== "yard" && levelId !== "batya" && levelId !== "kostya" && breakableLeft() <= 0) finish(true);
+        if (levelId === "fsb") {
+          if (floatersLeft() <= 0) finish(true);
+        } else if (levelId !== "boss" && levelId !== "yard" && levelId !== "batya" && levelId !== "kostya" && breakableLeft() <= 0) {
+          if (mustLeft()) say("Лысый ещё летает. Добей его.", 2.6);
+          else finish(true);
+        }
         if (levelId === "yard" && boss && boss.hp <= 0 && breakableLeft() <= 0) finish(true);
       } else beep(300, 0.05, 0.04);
     }
@@ -1466,6 +1699,20 @@
       var i, b, e, cap, L, br, j, nx, ny, h;
       for (i = enemies.length - 1; i >= 0; i--) {
         e = enemies[i];
+        if (e.kind === "bonus") {
+          e.x += (e.vx || 0) * dt;
+          e.y += (e.fall || 160) * dt;
+          if (Math.abs(e.x - paddle.x) < paddle.w * 0.5 + e.r && e.y > paddle.y - 8 && e.y < paddle.y + paddle.h) {
+            enemies.splice(i, 1);
+            score += e.pts || 80;
+            paintHud();
+            say("В копилку +" + (e.pts || 80) + "!");
+            beep(520, 0.06, 0.04);
+            continue;
+          }
+          if (e.y > H + 10) enemies.splice(i, 1);
+          continue;
+        }
         if (e.kind === "egg" || e.kind === "shot" || e.kind === "bottle") {
           e.x += (e.vx || 0) * dt;
           e.y += (e.fall || 210) * dt;
@@ -1484,6 +1731,7 @@
                 say(e.kind === "bottle" ? "ЩИТ! Бутылка в водку." : "ЩИТ! Дробь в водку.");
                 continue;
               }
+              noteDeath();
               lives -= 1;
               paintHud();
               buzz([50, 20, 50], true);
@@ -1505,6 +1753,7 @@
               beep(180, 0.04, 0.03);
               continue;
             }
+            noteDeath();
             lives -= 1;
             paintHud();
             buzz([40, 30, 40], true);
@@ -1630,34 +1879,53 @@
         }
       }
 
+      stepFloaters(dt);
+
       for (i = lasers.length - 1; i >= 0; i--) {
         L = lasers[i];
+        var yFrom = L.y;
         L.y += L.vy * dt;
         L.t -= dt;
-        var hit = false;
+        var yTo = L.y;
+        var yLo = Math.min(yFrom, yTo);
+        var yHi = Math.max(yFrom, yTo);
+        if (!L.hit) L.hit = {};
         for (j = 0; j < bricks.length; j++) {
           br = bricks[j];
           if (!br.alive) continue;
-          if (L.x > br.x && L.x < br.x + br.w && L.y > br.y && L.y < br.y + br.h) {
-            if (br.gold) { hit = true; break; }
-            hitBrick(br);
-            hit = true;
-            break;
+          if (L.hit["b" + j]) continue;
+          if (L.x > br.x && L.x < br.x + br.w && yLo < br.y + br.h && yHi > br.y) {
+            L.hit["b" + j] = 1;
+            hitBrick(br, !!br.gold);
           }
         }
-        if (boss && boss.hp > 0 && Math.hypot(L.x - boss.x, L.y - boss.y) < boss.r) {
-          boss.hp -= 1;
-          addPart(boss.x, boss.y, boss.kind === "ufo" ? "#9b6bff" : "#6a9a52", 10);
-          say((boss.kind === "ufo" ? "В тарелку! " : boss.kind === "batya" ? "В батю! " : boss.kind === "yurec" ? "В Юрца! " : "В ящера! ") + boss.hp);
-          if (boss.hp <= 0) {
-            if (levelId === "yard") {
-              if (breakableLeft() <= 0) finish(true);
-              else say("НЛО сбито! Добей кирпичи.");
-            } else finish(true);
+        if (boss && boss.hp > 0 && !L.hit.boss) {
+          var by = Math.max(yLo, Math.min(yHi, boss.y));
+          if (Math.hypot(L.x - boss.x, by - boss.y) < boss.r + 2) {
+            L.hit.boss = 1;
+            boss.hp -= Math.max(1, Math.ceil((boss.max || boss.hp) / 2));
+            if (boss.hp < 0) boss.hp = 0;
+            addPart(boss.x, boss.y, boss.kind === "ufo" ? "#9b6bff" : "#6a9a52", 10);
+            say((boss.kind === "ufo" ? "В тарелку! " : boss.kind === "batya" ? "В батю! " : boss.kind === "yurec" ? "В Юрца! " : "В ящера! ") + boss.hp);
+            if (boss.hp <= 0) {
+              if (levelId === "yard") {
+                if (breakableLeft() <= 0) finish(true);
+                else say("НЛО сбито! Добей кирпичи.");
+              } else finish(true);
+            }
           }
-          hit = true;
         }
-        if (hit || L.y < 8 || L.t <= 0) lasers.splice(i, 1);
+        var fi, fl, fy;
+        for (fi = 0; fi < floaters.length; fi++) {
+          fl = floaters[fi];
+          if (!fl || fl.hp <= 0 || L.hit["f" + fi]) continue;
+          fy = Math.max(yLo, Math.min(yHi, fl.y));
+          if (Math.hypot(L.x - fl.x, fy - fl.y) < fl.r + 2) {
+            L.hit["f" + fi] = 1;
+            hurtFloater(fl, Math.max(1, Math.ceil((fl.max || fl.hp) / 2)));
+          }
+        }
+        if (L.y < 8 || L.t <= 0) lasers.splice(i, 1);
       }
 
       for (i = caps.length - 1; i >= 0; i--) {
@@ -1738,6 +2006,7 @@
         if (fell) {
           balls.splice(i, 1);
           if (balls.length === 0) {
+            noteDeath();
             lives -= 1;
             paintHud();
             buzz([30, 40, 30], true);
@@ -1809,6 +2078,21 @@
             } else finish(true);
           }
         }
+        var fi2, fl2;
+        for (fi2 = 0; fi2 < floaters.length; fi2++) {
+          fl2 = floaters[fi2];
+          if (!fl2 || fl2.hp <= 0) continue;
+          if (Math.hypot(b.x - fl2.x, b.y - fl2.y) < b.r + fl2.r) {
+            var fa = Math.atan2(b.y - fl2.y, b.x - fl2.x);
+            var fspd = Math.hypot(b.vx, b.vy) || cfg.speed;
+            b.vx = Math.cos(fa) * fspd;
+            b.vy = Math.sin(fa) * fspd;
+            if ((fl2.ballCd || 0) <= 0) {
+              fl2.ballCd = 0.42;
+              hurtFloater(fl2, 1);
+            }
+          }
+        }
       }
 
       for (i = particles.length - 1; i >= 0; i--) {
@@ -1824,6 +2108,7 @@
     var CANDY = ["#ff4d6d", "#ff9f1c", "#ffe14a", "#2ec4b6", "#4d7cff", "#b388ff", "#ff7ab0", "#7cff6b"];
     function brickColor(br) {
       if (br.gold) return "#e8c36a";
+      if (br.life) return "#7cff6b";
       if (br.shell) return br.hp >= 2 ? "#3a6a22" : "#8fba5a";
       if (br.ufo) return "#9b6bff";
       var skin = cfg.skin || levelId;
@@ -1937,6 +2222,11 @@
         ctx.font = "800 9px Manrope, sans-serif";
         ctx.textAlign = "center";
         ctx.fillText("З", br.x + br.w / 2, br.y + br.h / 2 + 3);
+      } else if (br.life) {
+        ctx.fillStyle = "#143018";
+        ctx.font = "800 12px Manrope, sans-serif";
+        ctx.textAlign = "center";
+        ctx.fillText("+", br.x + br.w / 2, br.y + br.h / 2 + 4);
       } else if (br.max > 1) {
         ctx.fillStyle = "rgba(0,0,0,0.55)";
         var t, tw = 4;
@@ -2124,6 +2414,14 @@
           ctx.fillRect(e.x - 2, e.y - 12, 4, 6);
           ctx.fillStyle = "rgba(255,255,255,0.35)";
           ctx.fillRect(e.x - 2, e.y - 4, 3, 6);
+        } else if (e.kind === "bonus") {
+          ctx.fillStyle = "#e8c36a";
+          ctx.beginPath(); ctx.arc(e.x, e.y, e.r, 0, Math.PI * 2); ctx.fill();
+          ctx.fillStyle = "#111";
+          ctx.font = "800 9px Manrope, sans-serif";
+          ctx.textAlign = "center";
+          ctx.textBaseline = "middle";
+          ctx.fillText("+" + (e.pts || 80), e.x, e.y);
         } else {
           ctx.fillStyle = e.kind === "egg" ? "#8fba5a" : "#ff7ab0";
           ctx.beginPath(); ctx.arc(e.x, e.y, e.r, 0, Math.PI * 2); ctx.fill();
@@ -2157,6 +2455,30 @@
         ctx.fillRect(W / 2 - 70, 12, 140, 8);
         ctx.fillStyle = boss.kind === "ufo" ? "#9b6bff" : boss.kind === "batya" ? "#e8c36a" : boss.kind === "yurec" ? "#7ec8e3" : "#c43b6e";
         ctx.fillRect(W / 2 - 70, 12, 140 * (boss.hp / boss.max), 8);
+      }
+      var floImg = { lysy: imgs.lysy, sveta: imgs.svetlana, tolik: imgs.tolik, lyudmila: imgs.lyudmila, leva: imgs.leva, nitka: imgs.nitka, bamsi: imgs.bamsi };
+      var ff, fimg;
+      for (i = 0; i < floaters.length; i++) {
+        ff = floaters[i];
+        if (!ff || ff.hp <= 0) continue;
+        fimg = floImg[ff.kind];
+        ctx.save();
+        ctx.fillStyle = ff.sacred ? "#e8c36a" : ff.bottle ? "#8a909a" : "#c46a3a";
+        ctx.beginPath(); ctx.ellipse(ff.x, ff.y, ff.r * 1.12, ff.r * 0.72, 0, 0, Math.PI * 2); ctx.fill();
+        if (ff.sacred) {
+          ctx.strokeStyle = "#fff6c0";
+          ctx.lineWidth = 2;
+          ctx.stroke();
+        }
+        if (fimg) {
+          ctx.beginPath(); ctx.arc(ff.x, ff.y, ff.r * 0.78, 0, Math.PI * 2); ctx.clip();
+          ctx.drawImage(fimg, ff.x - ff.r, ff.y - ff.r, ff.r * 2, ff.r * 2);
+        }
+        ctx.restore();
+        ctx.fillStyle = "rgba(0,0,0,0.55)";
+        ctx.fillRect(ff.x - 16, ff.y + ff.r * 0.55, 32, 4);
+        ctx.fillStyle = ff.sacred ? "#e8c36a" : "#ff6b4a";
+        ctx.fillRect(ff.x - 16, ff.y + ff.r * 0.55, 32 * (ff.hp / (ff.max || 1)), 4);
       }
       for (i = 0; i < helpers.length; i++) {
         h = helpers[i];
@@ -2292,7 +2614,7 @@
         ctx.restore();
         if (imgs.yurec) drawFaceClip(imgs.yurec, b.x, b.y, b.r * 0.72, b.r * 0.82, 0.14, 0.06, 0.7, 0.6);
       }
-      if (bannerT > 0 && banner) {
+      if (bannerT > 0 && banner && !coachOn) {
         ctx.fillStyle = "rgba(0,0,0,0.72)";
         ctx.fillRect(12, H * 0.38, W - 24, 52);
         ctx.fillStyle = "#f4e4a1";

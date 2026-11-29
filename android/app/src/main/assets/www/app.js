@@ -3327,6 +3327,21 @@ function achQualified(id) {
     } catch (e2) {}
     return false;
   }
+  if (id === "arkurok") {
+    try { return localStorage.getItem("yurec-ark-lesson") === "1"; } catch (e3) { return false; }
+  }
+  if (id === "arkchamp") {
+    try { return localStorage.getItem("yurec-ark-clean") === "1"; } catch (e4) { return false; }
+  }
+  if (id === "avchamp") {
+    try { return localStorage.getItem("yurec-av-clean") === "1"; } catch (e5) { return false; }
+  }
+  if (id.indexOf("pero_") === 0) {
+    try {
+      var feathers = JSON.parse(localStorage.getItem("yurec-svoya-feathers") || "[]");
+      return Array.isArray(feathers) && feathers.indexOf(id.slice(5)) !== -1;
+    } catch (e6) { return false; }
+  }
   return false;
 }
 function getAch(id) {
@@ -6922,6 +6937,7 @@ function svoyaRememberFeather(id) {
   if (cur.indexOf(id) !== -1) return;
   cur.push(id);
   svoyaWrite("yurec-svoya-feathers", cur);
+  try { evaluateAchievements(); } catch (e) {}
 }
 function svoyaRollPrize() {
   var ids = svoyaPrizeIds();

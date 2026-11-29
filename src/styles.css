@@ -1784,6 +1784,20 @@ html[data-wide="1"] .av-diffs {
   box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.18);
 }
 .av-coach { z-index: 7; }
+.ark-coach {
+  z-index: 8;
+  background: #071018;
+  color: #7ee0ff;
+}
+.ark-teach,
+.ark-coach .av-man-foot {
+  margin: 0 0 10px;
+  font-size: 15px;
+  line-height: 1.45;
+  color: #7ee0ff;
+}
+.ark-coach h3 { color: #e8fbff; }
+.ark-coach .av-man-h { color: #9ad7ff; }
 .av-coach-go {
   position: sticky;
   top: 0;

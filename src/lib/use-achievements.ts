@@ -3,7 +3,7 @@ import { ACHIEVEMENTS, type Achievement } from "@/data/achievements";
 import { stories } from "@/data/catalog";
 import { CROSSWORDS } from "@/data/crossword";
 import { AV_CHAIN, ARK_CHAIN } from "@/data/game";
-import { playsCount } from "@/lib/svoya-stats";
+import { playsCount, readFeathers } from "@/lib/svoya-stats";
 import { isYardHoliday } from "@/lib/yard-life";
 
 const KEY = "yurec-achievements";
@@ -472,6 +472,35 @@ function qualified(id: string): boolean {
       } catch {
         return false;
       }
+    case "arkurok":
+      try {
+        return localStorage.getItem("yurec-ark-lesson") === "1";
+      } catch {
+        return false;
+      }
+    case "arkchamp":
+      try {
+        return localStorage.getItem("yurec-ark-clean") === "1";
+      } catch {
+        return false;
+      }
+    case "avchamp":
+      try {
+        return localStorage.getItem("yurec-av-clean") === "1";
+      } catch {
+        return false;
+      }
+    case "pero_yurec":
+    case "pero_gosha":
+    case "pero_tolik":
+    case "pero_shotman":
+    case "pero_nlo":
+    case "pero_sveta":
+    case "pero_zina":
+    case "pero_lysy":
+    case "pero_tsar":
+    case "pero_batya":
+      return readFeathers().some((fid) => fid === id.slice(5));
     default:
       return false;
   }

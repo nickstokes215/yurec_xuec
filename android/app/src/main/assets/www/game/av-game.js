@@ -1127,6 +1127,27 @@
     }
 
     var coachOn = false;
+    var chainHop = false;
+    function avCleanBegin(id) {
+      if (chainHop) { chainHop = false; return; }
+      try {
+        if (id === "povar") localStorage.setItem("yurec-av-clean", "run");
+        else localStorage.setItem("yurec-av-clean", "");
+      } catch (e) {}
+    }
+    function avNoteDeath() {
+      try {
+        if (localStorage.getItem("yurec-av-clean") === "run") localStorage.setItem("yurec-av-clean", "dead");
+      } catch (e) {}
+    }
+    function avCleanChampion() {
+      try {
+        if (localStorage.getItem("yurec-av-clean") === "run") {
+          localStorage.setItem("yurec-av-clean", "1");
+          if (typeof evaluateAchievements === "function") evaluateAchievements();
+        }
+      } catch (e) {}
+    }
     var lesson = null;
     var PILL_LESSON = {
       foil: "Фольга. Кого накрыл шар — тот стоит колом.",
@@ -1209,7 +1230,10 @@
       if (coachEl) coachEl.hidden = true;
     }
     function startMatch(id, keep) {
-      if (!keep) clearSnap();
+      if (!keep) {
+        clearSnap();
+        avCleanBegin(id);
+      }
       unlockAudio();
       diffId = id;
       cfg = Object.assign({}, DIFFS[id]);
@@ -1427,6 +1451,7 @@
       var dur = Math.max(0, Date.now() - (matchAt || Date.now()));
       if (win) {
         saveWin();
+        if (diffId === "kostya") avCleanChampion();
         if (diffId === "yasher") unlockBatya();
         if (diffId === "batya") unlockSveta();
         if (diffId === "sveta") unlockKostya();
@@ -1444,6 +1469,7 @@
       } else {
         s[diffId].l += 1;
         s.streak = 0;
+        avNoteDeath();
       }
       saveStats(s);
       try { window.dispatchEvent(new Event("yurec-av-wins")); } catch (e2) {}
@@ -1494,6 +1520,7 @@
       if (nextBtn) {
         nextBtn.onclick = function () {
           end.hidden = true;
+          chainHop = true;
           startMatch(nextId);
         };
       }
@@ -2110,6 +2137,7 @@
       if (!p || p.dead) return false;
       p.dead = true;
       p.burnT = 0.85;
+      if (kind === "yurec") avNoteDeath();
       addPart(p.x, p.y, "#ff6a22", 8);
       addPart(p.x, p.y, "#3a1a0a", 8);
       if (!reduced) trauma = Math.min(1, trauma + 0.45);

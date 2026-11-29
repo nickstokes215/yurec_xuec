@@ -57,6 +57,9 @@ export function rememberFeather(id: string) {
     /* ignore */
   }
   emitSvoya();
+  import("@/lib/use-achievements")
+    .then((m) => m.evaluateAchievements())
+    .catch(() => {});
 }
 
 export function bestScore(): number {
@@ -78,6 +81,9 @@ export function unlockAllFeathers() {
     /* ignore */
   }
   emitSvoya();
+  import("@/lib/use-achievements")
+    .then((m) => m.evaluateAchievements())
+    .catch(() => {});
 }
 
 export function wipeSvoya() {
