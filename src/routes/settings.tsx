@@ -31,7 +31,6 @@ import {
   Volume2,
   VolumeX,
   Vibrate,
-  Youtube,
   GraduationCap,
   KeyRound,
 } from "lucide-react";
@@ -48,11 +47,13 @@ import {
   type PostcardPrefs,
 } from "@/lib/postcard";
 import { APP_VERSION, GITHUB_APK_URL } from "@/data/catalog";
-import { notesAsk, notesHHMM, notesHint, notesMinutes, notesTest, readNotesPlan, rollMinute, setNotesPlan, type NoteChan, type NotePlan } from "@/lib/notes";
+import { notesAsk, notesHHMM, notesHint, notesMinutes, notesPermText, notesPermission, notesTest, readNotesPlan, rollMinute, setNotesPlan, type NoteChan, type NotePlan } from "@/lib/notes";
 import { useTheme, type ThemeChoice } from "@/lib/use-theme";
 import { FONT_DEFAULT, FONT_FACES, FONT_MAX, FONT_MIN, fontFaceById, setReaderFace, setReaderFont, useReaderFont, type FontSource } from "@/lib/use-font";
 import {
   DEV_CHAT_URL,
+  DESK_URL,
+  SCRIPT_URL,
   STUDIO_URL,
   SUPPORT_MAIL,
   SUPPORT_TG,
@@ -75,6 +76,9 @@ import {
   WIDGET_HOURS,
   useReaderScrub,
   useDeveloper,
+  readHideRub,
+  setHideRub,
+  useHideRub,
   useAppIcon,
   useAppName,
   useVibrate,
@@ -205,12 +209,15 @@ function SettingsPage() {
   const sound = useSound();
   const awake = useKeepAwake();
   const dev = useDeveloper();
+  const rubHidden = useHideRub();
   const { paid } = usePaid();
   const icon = useAppIcon();
   const appName = useAppName();
   const readN = useReadCount();
   const [bugOpen, setBugOpen] = useState(false);
   const [devOpen, setDevOpen] = useState(false);
+  const [adminNote, setAdminNote] = useState("");
+  const [notesPerm, setNotesPerm] = useState("…");
   const [cheatOpen, setCheatOpen] = useState(false);
   const [bookOpen, setBookOpen] = useState(false);
   const [lockOpen, setLockOpen] = useState(false);
@@ -237,6 +244,31 @@ function SettingsPage() {
       /* ignore */
     }
   }, []);
+  useEffect(() => {
+    let stop = false;
+    const tick = () => {
+      const how = notesPermission();
+      if (!stop) setNotesPerm(how);
+    };
+    tick();
+    const id = window.setInterval(tick, 1500);
+    const onVis = () => {
+      if (document.visibilityState === "visible") tick();
+    };
+    document.addEventListener("visibilitychange", onVis);
+    let status: PermissionStatus | null = null;
+    const nav = navigator as Navigator & { permissions?: { query: (d: { name: string }) => Promise<PermissionStatus> } };
+    nav.permissions?.query({ name: "notifications" }).then((s) => {
+      status = s;
+      s.onchange = tick;
+    }).catch(() => {});
+    return () => {
+      stop = true;
+      window.clearInterval(id);
+      document.removeEventListener("visibilitychange", onVis);
+      if (status) status.onchange = null;
+    };
+  }, []);
   const navigate = useNavigate();
 
   useLayoutEffect(() => {
@@ -250,6 +282,22 @@ function SettingsPage() {
       el.hidden = parts.length > 0 && parts.some((part) => !text.includes(part));
     });
   });
+
+  function openDevOnly(url: string) {
+    if (dev.on) {
+      setAdminNote("");
+      window.open(url, "_blank");
+      return;
+    }
+    if (paid) {
+      const line = "Эта функция предназначена для разработчика.";
+      setAdminNote(line);
+      const native = (window as Window & { YurecNative?: { toast?: (t: string) => void } }).YurecNative;
+      try { native?.toast?.(line); } catch { /* нет тоста */ }
+      return;
+    }
+    setDevOpen(true);
+  }
 
   return (
     <main ref={mainRef} className="px-4 pt-4 pb-10">
@@ -279,19 +327,21 @@ function SettingsPage() {
           Тема оформления
         </p>
         <p className="mt-1 text-center text-[13px] leading-relaxed text-subtle">
-          Светлая — бумага. Тёмная — сумерки. Чёрная — OLED. Сепия — коричневый двор. «Как в системе» слушает телефон.
+          Светлая — бумага. Тёмная — сумерки. Чёрная — OLED. Сепия — коричневый двор. Негатив — цвета наизнанку. E-ink — бумага электронной книги. «Как в системе» слушает телефон.
         </p>
         <div className="mt-3 grid grid-cols-2 gap-2">
           <ThemeBtn id="light" label="Светлая" active={theme.choice === "light"} onClick={() => theme.set("light")} />
           <ThemeBtn id="dark" label="Тёмная" active={theme.choice === "dark"} onClick={() => theme.set("dark")} />
           <ThemeBtn id="black" label="Чёрная" active={theme.choice === "black"} onClick={() => theme.set("black")} />
           <ThemeBtn id="sepia" label="Сепия" active={theme.choice === "sepia"} onClick={() => theme.set("sepia")} />
+          <ThemeBtn id="negative" label="Негатив" active={theme.choice === "negative"} onClick={() => theme.set("negative")} />
+          <ThemeBtn id="eink" label="E-ink" active={theme.choice === "eink"} onClick={() => theme.set("eink")} />
         </div>
         <button
           type="button"
           onClick={() => theme.set("system")}
           className={cn(
-            "mt-2 flex h-11 w-full items-center justify-center rounded-xl text-sm font-medium",
+            "mt-4 flex h-11 w-full items-center justify-center rounded-xl text-sm font-medium",
             theme.choice === "system" ? "bg-accent text-accent-fg" : "bg-elevated text-fg",
           )}
         >
@@ -883,23 +933,22 @@ function SettingsPage() {
         {bakErr ? <p className="mt-2 text-center text-[12px] text-danger">{bakErr}</p> : null}
       </section>
 
-      <SettingsCard
-        tone="tg"
-        icon={<Bug className="size-4" />}
-        title="Поддержка"
-        titleIcon={<Bug className="size-3.5" />}
-        text="Нашли дыру? Опишите, что сломалось, на каком экране, и по возможности приложите скриншот или запись экрана. Автор получит это в Telegram или на электронную почту."
-        action="Сообщить о баге"
-        onClick={() => setBugOpen(true)}
-      />
       <section className="mt-3 rounded-2xl bg-surface px-4 py-4 shadow-[0_0_0_1px_rgba(255,255,255,0.06)]">
         <p className="flex items-center justify-center gap-1.5 text-[11px] font-medium tracking-[0.14em] text-muted uppercase">
           <Bell className="size-3.5" />
           Уведомления
         </p>
         <p className="mt-1 text-center text-[13px] leading-relaxed text-subtle">
-          Три канала, у каждого свой час. Двор стучит раз в сутки. Разработка — только с лицензией разработчика. Обновления сами смотрят GitHub и пишут, если сборку можно скачать с официального источника автора.
+          Три канала, у каждого свой час. Двор стучит раз в сутки. Разработка — только с лицензией разработчика. Обновления смотрят GitHub при открытии сборника и раз в сутки.
         </p>
+        <button
+          type="button"
+          onClick={() => void notesAsk().then((how) => setNotesMsg(notesHint(how)))}
+          className="notes-ask mt-3 flex h-11 w-full items-center justify-center rounded-xl bg-elevated px-4 text-sm font-medium"
+        >
+          Разрешить уведомления
+        </button>
+        <p className="mt-2 text-center text-[13px] text-subtle">{notesPermText(notesPerm)}</p>
         <NoteLane
           title="Двор"
           text="Один стук: то про сборник, то про игру. Выключишь своё время — стук через сутки после прошлого."
@@ -911,13 +960,6 @@ function SettingsPage() {
           }}
           onTest={() => void notesTest("day").then((how) => setNotesMsg(notesHint(how)))}
         />
-        <button
-          type="button"
-          onClick={() => void notesAsk().then((how) => setNotesMsg(notesHint(how)))}
-          className="notes-ask mt-5 flex h-11 w-full items-center justify-center rounded-xl bg-elevated px-4 text-sm font-medium"
-        >
-          Разрешить уведомления
-        </button>
         {dev.on ? (
           <NoteLane
             title="Разработка"
@@ -1004,7 +1046,7 @@ function SettingsPage() {
           to="/apk"
           className="mt-2 flex h-11 w-full items-center justify-center rounded-xl bg-elevated px-4 text-sm font-medium"
         >
-          Как поставить: Android, iPhone, Windows, Ubuntu
+          Инструкция по установке
         </Link>
       </section>
 
@@ -1019,16 +1061,47 @@ function SettingsPage() {
       <p className="mt-2 text-center text-[13px] leading-relaxed text-subtle" data-set-find>
         Предназначено исключительно для разработчика приложения. Здесь быстрые ссылки автора — чужой аккаунт сюда не пустят.
       </p>
+      {adminNote ? <p className="mt-2 text-center text-[12px] text-gold">{adminNote}</p> : null}
 
-      <SettingsCard
-        tone="yt"
-        icon={<Youtube className="size-4" />}
-        title="Творческая студия"
-        titleIcon={<Tv className="size-3.5" />}
-        text="Панель управления каналом на YouTube: комментарии, статистика, загрузка."
-        action="Открыть студию"
-        onClick={() => (dev.on ? window.open(STUDIO_URL, "_blank") : setDevOpen(true))}
-      />
+      <section className="mt-3 rounded-2xl bg-surface px-4 py-4 shadow-[0_0_0_1px_rgba(255,255,255,0.06)]">
+        <p className="flex items-center justify-center gap-1.5 text-[11px] font-medium tracking-[0.14em] text-muted uppercase">
+          <BookOpen className="size-3.5" />
+          Письменный стол
+        </p>
+        <p className="mt-1 text-center text-[13px] leading-relaxed text-subtle">
+          Чат, где сначала придумали истории про Юрца. Истории пишутся здесь, сценарий канала — ниже, в студии.
+        </p>
+        <button
+          type="button"
+          onClick={() => openDevOnly(DESK_URL)}
+          className="mt-3 flex h-11 w-full items-center justify-center rounded-xl bg-[#3d2a5c] px-4 text-sm font-medium text-white"
+        >
+          Открыть стол
+        </button>
+      </section>
+      <section className="mt-3 rounded-2xl bg-surface px-4 py-4 shadow-[0_0_0_1px_rgba(255,255,255,0.06)]">
+        <p className="flex items-center justify-center gap-1.5 text-[11px] font-medium tracking-[0.14em] text-muted uppercase">
+          <Tv className="size-3.5" />
+          Творческая студия
+        </p>
+        <p className="mt-1 text-center text-[13px] leading-relaxed text-subtle">
+          Панель канала на YouTube и чат, где лежит полный сценарий. Истории — на письменном столе выше.
+        </p>
+        <button
+          type="button"
+          onClick={() => openDevOnly(STUDIO_URL)}
+          className="mt-3 flex h-11 w-full items-center justify-center rounded-xl bg-yt px-4 text-sm font-medium text-yt-fg"
+        >
+          Открыть студию
+        </button>
+        <button
+          type="button"
+          onClick={() => openDevOnly(SCRIPT_URL)}
+          className="mt-2 flex h-11 w-full items-center justify-center rounded-xl bg-[#3d2a5c] px-4 text-sm font-medium text-white"
+        >
+          Открыть сценарий
+        </button>
+      </section>
       <SettingsCard
         tone="code"
         icon={<Code2 className="size-4" />}
@@ -1036,7 +1109,7 @@ function SettingsPage() {
         titleIcon={<Code2 className="size-3.5" />}
         text="Быстрый вход в облачный чат с Grok, где собирается это приложение."
         action="Открыть разработку"
-        onClick={() => (dev.on ? window.open(DEV_CHAT_URL, "_blank") : setDevOpen(true))}
+        onClick={() => openDevOnly(DEV_CHAT_URL)}
       />
       <SettingsCard
         tone="call"
@@ -1045,7 +1118,13 @@ function SettingsPage() {
         titleIcon={<Phone className="size-3.5" />}
         text="Позвонить помойному королю. Короткий набор, как его зовут. Живой номер в приложении не лежит."
         action="Позвонить"
-        onClick={() => (dev.on ? openKingDial() : setDevOpen(true))}
+        onClick={() => {
+          if (dev.on) openKingDial();
+          else if (paid) {
+            const line = "Эта функция предназначена для разработчика.";
+            setAdminNote(line);
+          } else setDevOpen(true);
+        }}
       />
       {dev.on ? (
       <section className="mt-3 rounded-2xl bg-surface px-4 py-4 shadow-[0_0_0_1px_rgba(255,255,255,0.06)]">
@@ -1066,12 +1145,46 @@ function SettingsPage() {
         <button
           type="button"
           onClick={() => setBookOpen(true)}
-          className="mt-2 flex h-11 w-full items-center justify-center rounded-xl bg-elevated px-4 text-sm font-medium"
+          className="mt-2 flex h-11 w-full items-center justify-center rounded-xl bg-[#6d4ad4] px-4 text-sm font-medium text-[#f6f0ff]"
         >
           Коды доступа
         </button>
       </section>
       ) : null}
+
+      <section className={cn("mt-3 rounded-2xl bg-surface px-4 py-4 shadow-[0_0_0_1px_rgba(255,255,255,0.06)]", !dev.on && "opacity-40 grayscale")}>
+        <button
+          type="button"
+          onClick={() => {
+            if (!dev.on) {
+              setDevOpen(true);
+              return;
+            }
+            setHideRub(!readHideRub());
+          }}
+          className="flex h-12 w-full items-center justify-between rounded-xl bg-elevated px-4 text-sm font-medium"
+        >
+          <span>Спрятать ₽ в шапке</span>
+          <span className={cn("rounded-full px-3 py-1 text-xs", rubHidden ? "bg-accent text-accent-fg" : "bg-surface")}>
+            {rubHidden ? "спрятана" : "на месте"}
+          </span>
+        </button>
+        <p className="mt-2 text-center text-[12px] leading-relaxed text-subtle">
+          {dev.on
+            ? "Кнопка рубля пропадёт из шапки. Снимешь лицензию разработчика — вернётся сама."
+            : "Только с лицензией разработчика. Нажми — спросит код."}
+        </p>
+      </section>
+
+      <SettingsCard
+        tone="tg"
+        icon={<Bug className="size-4" />}
+        title="Поддержка"
+        titleIcon={<Bug className="size-3.5" />}
+        text="Нашли дыру? Опишите, что сломалось, на каком экране, и по возможности приложите скриншот или запись экрана. Автор получит это в Telegram или на электронную почту."
+        action="Сообщить о баге"
+        onClick={() => setBugOpen(true)}
+      />
 
       <p className="mt-8 text-center text-[12px] text-subtle">
         Версия {APP_VERSION}
@@ -1438,11 +1551,20 @@ function ThemeBtn({
         id === "dark" && "bg-[#141416] text-[#eceae4]",
         id === "black" && "bg-black text-[#c9a227]",
         id === "sepia" && "bg-[#3a291c] text-[#f0e2c8]",
+        id === "negative" && "bg-[#f4f4f3] text-[#13151b] shadow-[inset_0_0_0_1px_#111]",
+        id === "eink" && "bg-[#f7f4ec] text-[#111] shadow-[inset_0_0_0_1px_#111]",
         active && "shadow-[0_0_0_2px_var(--color-accent)]",
       )}
     >
       {id === "light" ? (
         <Sun className="mb-1 size-4" />
+      ) : id === "negative" ? (
+        <span className="mb-1 size-4 overflow-hidden rounded-full border border-black">
+          <span className="block h-1/2 bg-white" />
+          <span className="block h-1/2 bg-black" />
+        </span>
+      ) : id === "eink" ? (
+        <span className="mb-1 size-4 rounded-sm border border-black bg-[#f7f4ec]" />
       ) : id === "sepia" ? (
         <span className="mb-1 size-4 rounded-full bg-[#c4a574] shadow-[inset_0_0_0_2px_#3a2a1c]" />
       ) : (

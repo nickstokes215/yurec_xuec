@@ -75,6 +75,9 @@ copy_dir covers .jpg
 copy_dir donate .jpg
 copy_dir achievements .jpg
 copy_dir press .jpg
+copy_dir postcards .jpg
+mkdir -p "$WWW/fonts"
+cp -f public/fonts/*.ttf "$WWW/fonts/" 2>/dev/null || true
 mkdir -p "$WWW/game"
 cp -f public/game/*.jpg "$WWW/game/"
 cp -f public/game/av-game.js "$WWW/game/av-game.js"

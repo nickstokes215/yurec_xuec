@@ -324,6 +324,7 @@ export function paintPostcard(
   speaker: string,
   prefs: PostcardPrefs,
   seed: number,
+  scene?: HTMLImageElement | null,
 ) {
   const rng = rngOf(seed);
   const pool = prefs.paper === "random" ? PAPERS : PAPERS.filter((p) => p.id === prefs.paper);
@@ -337,6 +338,17 @@ export function paintPostcard(
   g.addColorStop(1, paper.b);
   ctx.fillStyle = g;
   ctx.fillRect(0, 0, 1080, 1440);
+  if (scene) {
+    ctx.save();
+    ctx.globalAlpha = 0.42;
+    cover(ctx, scene, 0, 0, 1080, 1440);
+    ctx.restore();
+    ctx.save();
+    ctx.globalAlpha = 0.5;
+    ctx.fillStyle = paper.a;
+    ctx.fillRect(0, 0, 1080, 1440);
+    ctx.restore();
+  }
   paintPattern(ctx, pattern, paper.ink, rng);
   const vig = ctx.createRadialGradient(540, 700, 380, 540, 720, 980);
   vig.addColorStop(0, "rgba(0,0,0,0)");
@@ -373,26 +385,6 @@ export function paintPostcard(
     ctx.stroke();
   }
 
-  const stampK = (prefs.stamp || 100) / 100;
-  ctx.save();
-  ctx.translate(hasImg ? Math.min(980, photoX + photoW - 20) : 880, hasImg ? photoY + 62 : 250);
-  ctx.rotate(-0.18 + rng() * 0.28);
-  ctx.beginPath();
-  ctx.arc(0, 0, 78 * stampK, 0, Math.PI * 2);
-  ctx.strokeStyle = paper.stamp;
-  ctx.lineWidth = Math.max(2, 6 * stampK);
-  ctx.stroke();
-  ctx.beginPath();
-  ctx.arc(0, 0, 64 * stampK, 0, Math.PI * 2);
-  ctx.stroke();
-  ctx.fillStyle = paper.stamp;
-  ctx.textAlign = "center";
-  ctx.font = `700 ${Math.round(22 * stampK)}px Manrope, sans-serif`;
-  ctx.fillText("ШОТМАН", 0, Math.round(4 * stampK));
-  ctx.font = `600 ${Math.round(13 * stampK)}px Manrope, sans-serif`;
-  ctx.fillText(one(["НЕВСКИЙ", "ДВОР", "ОРЁТ", "147", String(new Date().getFullYear())], rng), 0, Math.round(24 * stampK));
-  ctx.restore();
-
   const zoneTop = hasImg ? photoY + photoH + 36 : 280;
   const zoneH = Math.max(220, 1380 - zoneTop);
   const maxW = Math.min(900, Math.round(840 * Math.max(0.7, photoK)));
@@ -424,7 +416,7 @@ export function paintPostcard(
   ctx.stroke();
   ctx.globalAlpha = 1;
 
-  const authorPx = Math.max(12, Math.round(26 * ((prefs.author || 100) / 100)));
+  const authorPx = Math.max(16, Math.round(36 * ((prefs.author || 100) / 100)));
   ctx.save();
   roundRect(ctx, plateX, plateY, plateW, plateH, 28);
   ctx.clip();
@@ -445,11 +437,41 @@ export function paintPostcard(
   });
   ctx.restore();
 
-  const capPx = Math.max(10, Math.round(22 * ((prefs.caption || 100) / 100)));
+  const stampK = (prefs.stamp || 100) / 100;
+  const spots: Array<[number, number]> = [
+    [210, 220],
+    [870, 200],
+    [180, 640],
+    [900, 660],
+    [230, 1160],
+    [850, 1180],
+    [540, 210],
+  ];
+  const spot = spots[Math.floor(rng() * spots.length)] || spots[0]!;
+  ctx.save();
+  ctx.translate(spot[0], spot[1]);
+  ctx.rotate(-0.7 + rng() * 1.4);
+  ctx.beginPath();
+  ctx.arc(0, 0, 118 * stampK, 0, Math.PI * 2);
+  ctx.strokeStyle = paper.stamp;
+  ctx.lineWidth = Math.max(3, 8 * stampK);
+  ctx.stroke();
+  ctx.beginPath();
+  ctx.arc(0, 0, 96 * stampK, 0, Math.PI * 2);
+  ctx.stroke();
+  ctx.fillStyle = paper.stamp;
+  ctx.textAlign = "center";
+  ctx.font = `700 ${Math.round(28 * stampK)}px Manrope, sans-serif`;
+  ctx.fillText("ШОТМАН", 0, Math.round(6 * stampK));
+  ctx.font = `600 ${Math.round(16 * stampK)}px Manrope, sans-serif`;
+  ctx.fillText(one(["НЕВСКИЙ", "ДВОР", "ОРЁТ", "147", String(new Date().getFullYear())], rng), 0, Math.round(32 * stampK));
+  ctx.restore();
+
+  const capPx = Math.max(16, Math.round(42 * ((prefs.caption || 100) / 100)));
   ctx.fillStyle = paper.mute;
-  ctx.font = `600 ${capPx}px Manrope, sans-serif`;
-  ctx.textAlign = "left";
-  ctx.fillText("Жизнь Юрца", inset + 28, 1440 - inset - Math.round(capPx * 0.4));
+  ctx.font = `700 ${capPx}px Manrope, sans-serif`;
+  ctx.textAlign = "right";
+  ctx.fillText("Жизнь Юрца", 1080 - inset - 28, 1440 - inset - Math.round(capPx * 0.32));
 }
 
 function loadImg(src: string | null) {
@@ -465,11 +487,21 @@ function loadImg(src: string | null) {
   });
 }
 
+export function yurecFaceSrc(roll: number) {
+  const n = Math.abs(Number(roll) || 1) % 7;
+  if (n === 0) return getCharacter("yurec")?.photo || "/characters/yurec.jpg";
+  return `/postcards/face-${n}.jpg`;
+}
+
+export function postcardSceneSrc(seed: number) {
+  return `/postcards/scene-${(Math.abs(seed) % 4) + 1}.jpg`;
+}
+
 export function postcardImageSrc(prefs: PostcardPrefs, speakerId: string) {
   if (prefs.image === "none") return null;
   if (prefs.image === "custom") return prefs.customImage || null;
-  if (prefs.image === "yurec") return getCharacter("yurec")?.photo || null;
-  return getCharacter(speakerId)?.photo || getCharacter("yurec")?.photo || null;
+  if (prefs.image === "yurec" || speakerId === "yurec") return yurecFaceSrc(prefs.roll);
+  return getCharacter(speakerId)?.photo || yurecFaceSrc(prefs.roll);
 }
 
 export function postcardBody(prefs: PostcardPrefs, dayText: string) {
@@ -503,8 +535,10 @@ export async function drawPostcardPreview(canvas: HTMLCanvasElement, prefs: Post
   canvas.height = 1440;
   const ctx = canvas.getContext("2d");
   if (!ctx) return;
+  const seed = (prefs.roll * 10007 + 3) >>> 0;
   const img = await loadImg(postcardImageSrc(prefs, sample.speakerId));
-  paintPostcard(ctx, img, postcardBody(prefs, sample.text), sample.speaker, prefs, prefs.roll * 10007 + 3);
+  const scene = await loadImg(postcardSceneSrc(seed));
+  paintPostcard(ctx, img, postcardBody(prefs, sample.text), sample.speaker, prefs, seed, scene);
 }
 
 export async function sharePostcard(opts: { text: string; speaker: string; speakerId: string }) {
@@ -516,8 +550,10 @@ export async function sharePostcard(opts: { text: string; speaker: string; speak
   const ctx = canvas.getContext("2d");
   if (!ctx) throw new Error("Нет холста");
   const body = postcardBody(prefs, opts.text);
+  const seed = (Date.now() ^ (prefs.roll * 997)) >>> 0;
   const img = await loadImg(postcardImageSrc(prefs, opts.speakerId));
-  paintPostcard(ctx, img, body, opts.speaker, prefs, (Date.now() ^ (prefs.roll * 997)) >>> 0);
+  const scene = await loadImg(postcardSceneSrc(seed));
+  paintPostcard(ctx, img, body, opts.speaker, prefs, seed, scene);
   const mime = prefs.format === "png" ? "image/png" : "image/jpeg";
   const ext = prefs.format === "png" ? "png" : "jpg";
   const blob = await new Promise<Blob | null>((resolve) => canvas.toBlob(resolve, mime, prefs.format === "png" ? undefined : 0.92));

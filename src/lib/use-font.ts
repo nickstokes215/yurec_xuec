@@ -21,6 +21,8 @@ export const FONT_FACES = [
   { id: "trebuchet", label: "Trebuchet", stack: '"Trebuchet MS", sans-serif' },
   { id: "courier", label: "Courier", stack: '"Courier New", Courier, monospace' },
   { id: "palatino", label: "Palatino", stack: 'Palatino, "Palatino Linotype", "Book Antiqua", serif' },
+  { id: "ubuntu", label: "Ubuntu", stack: '"Yurec Ubuntu", Ubuntu, sans-serif' },
+  { id: "comic", label: "Comic", stack: '"Comic Sans MS", "Yurec Comic", "Comic Sans", cursive' },
 ] as const;
 
 export type FontFaceId = (typeof FONT_FACES)[number]["id"];

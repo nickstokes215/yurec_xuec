@@ -205,6 +205,49 @@ function show(line: Line, tag: string) {
   };
 }
 
+const PEEK_AT = "yurec-notes-peek";
+let peekWatch = false;
+
+export function notesPermission(): string {
+  const native = bridge() as (ReturnType<typeof bridge> & { notesPerm?: () => string }) | null;
+  if (native && typeof native.notesPerm === "function") {
+    try {
+      return String(native.notesPerm() || "нет");
+    } catch {
+      return "нет";
+    }
+  }
+  if (typeof Notification === "undefined") return "нет";
+  return Notification.permission;
+}
+
+export function notesPermText(how: string) {
+  return how === "granted" ? "Сейчас разрешены. Система пускает." : "Сейчас нет. Система не пускает.";
+}
+
+export function peekUpdate() {
+  if (bridge()?.notesPlan) return;
+  if (typeof Notification === "undefined" || Notification.permission !== "granted") return;
+  if (!readNotesPlan().upd.on) return;
+  const last = Number(localStorage.getItem(PEEK_AT) || "0");
+  if (Date.now() - last < 10 * 60 * 1000) return;
+  try {
+    localStorage.setItem(PEEK_AT, String(Date.now()));
+  } catch {
+    /* память закрыта */
+  }
+  void checkUpdateWeb();
+}
+
+function watchPeek() {
+  if (peekWatch || typeof document === "undefined") return;
+  if (bridge()?.notesPlan) return;
+  peekWatch = true;
+  document.addEventListener("visibilitychange", () => {
+    if (document.visibilityState === "visible") peekUpdate();
+  });
+}
+
 function cmpVer(a: string, b: string) {
   const as = a.split(".");
   const bs = b.split(".");
@@ -291,6 +334,7 @@ function armChan(id: "day" | "dev" | "upd", chan: NoteChan, forceNextDay: boolea
 }
 
 export async function notesBoot() {
+  watchPeek();
   syncNativeDev();
   const plan = readNotesPlan();
   const native = bridge();
@@ -321,7 +365,10 @@ export async function notesBoot() {
   if (typeof Notification === "undefined") return;
   try {
     if (localStorage.getItem(ASKED) === "1") {
-      if (Notification.permission === "granted") armWeb(false);
+      if (Notification.permission === "granted") {
+        armWeb(false);
+        peekUpdate();
+      }
       return;
     }
     localStorage.setItem(ASKED, "1");
@@ -329,6 +376,7 @@ export async function notesBoot() {
     if (perm === "granted") {
       localStorage.setItem(AT, String(Date.now()));
       armWeb(false);
+      peekUpdate();
     }
   } catch {
     /* браузер не дал */
@@ -351,6 +399,7 @@ export async function notesAsk(): Promise<string> {
     if (perm === "granted") {
       if (!localStorage.getItem(AT)) localStorage.setItem(AT, String(Date.now()));
       armWeb(false);
+      peekUpdate();
       return "ok";
     }
     return "denied";

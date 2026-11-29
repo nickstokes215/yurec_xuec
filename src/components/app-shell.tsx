@@ -34,6 +34,7 @@ import { OfflinePlayer } from "@/components/offline-player";
 import { openZoom } from "@/lib/zoom";
 import { cn, rememberReturn } from "@/lib/utils";
 import { useTheme } from "@/lib/use-theme";
+import { useHideRub } from "@/lib/use-settings";
 import { noteVisit } from "@/lib/use-achievements";
 import { useBookmarksNav, useInfoNav, useZashNav, useAiNav, useAiTop, useCitatsNav, applyStoredIcon, useAppIcon, APP_ICONS, applyKeepAwake } from "@/lib/use-settings";
 
@@ -202,6 +203,7 @@ export function AppShell({ children }: { children: ReactNode }) {
   const { show: showAi } = useAiNav();
   const { show: showAiTop } = useAiTop();
   const licensed = useLicensed();
+  const hideRub = useHideRub();
   const icon = useAppIcon();
   const iconMeta = APP_ICONS.find((x) => x.id === icon.id) || APP_ICONS[0];
   useEffect(() => {
@@ -429,6 +431,23 @@ export function AppShell({ children }: { children: ReactNode }) {
               </Link>
             </div>
             <div className="ml-auto flex shrink-0 items-center">
+              {hideRub ? null : licensed ? (
+                <span
+                  className="grid size-11 place-items-center rounded-md text-lg font-extrabold opacity-35"
+                  aria-disabled="true"
+                  title="Лицензия уже есть"
+                >
+                  ₽
+                </span>
+              ) : (
+                <Link
+                  to="/donate"
+                  aria-label="Пожертвование"
+                  className="grid size-11 place-items-center rounded-md text-lg font-extrabold"
+                >
+                  ₽
+                </Link>
+              )}
               {showAiTop ? (
                 <Link
                   to="/chat"
@@ -446,23 +465,6 @@ export function AppShell({ children }: { children: ReactNode }) {
               >
                 {resolved === "light" ? <Moon className="size-5" /> : <Sun className="size-5" />}
               </button>
-              {licensed ? (
-                <span
-                  className="grid size-11 place-items-center rounded-md text-lg font-extrabold opacity-35"
-                  aria-disabled="true"
-                  title="Лицензия уже есть"
-                >
-                  ₽
-                </span>
-              ) : (
-                <Link
-                  to="/donate"
-                  aria-label="Пожертвование"
-                  className="grid size-11 place-items-center rounded-md text-lg font-extrabold"
-                >
-                  ₽
-                </Link>
-              )}
               <Link
                 to="/settings"
                 aria-label="Настройки"

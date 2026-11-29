@@ -476,6 +476,7 @@ public class MainActivity extends Activity {
             offline.flushBackup();
             offline.reapplyImmersive();
         }
+        YurecNotes.onForeground(this);
     }
 
     @Override

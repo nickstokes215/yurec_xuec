@@ -953,6 +953,11 @@ public class YurecOffline {
     }
 
     @JavascriptInterface
+    public String notesPerm() {
+        return YurecNotes.perm(ctx);
+    }
+
+    @JavascriptInterface
     public String notesTest() {
         return YurecNotes.test(ctx);
     }

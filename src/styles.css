@@ -96,6 +96,81 @@ html[data-theme="sepia"] {
   --color-gold: #e0b15a;
   --color-gold-fg: #2a1d14;
 }
+html[data-theme="negative"] {
+  --color-void: #f7f7f6;
+  --color-bg: #f4f4f3;
+  --color-surface: #ebebe9;
+  --color-elevated: #e3e3df;
+  --color-fg: #13151b;
+  --color-muted: #3a3c42;
+  --color-subtle: #55575d;
+  --color-border: #c8c8c2;
+  --color-accent: #2a241c;
+  --color-accent-fg: #f4f4f3;
+  --color-paper: #f4f4f3;
+  --color-ink: #13151b;
+  --color-yt: #29e0d9;
+  --color-yt-fg: #04110f;
+  --color-gold: #365dd8;
+  --color-gold-fg: #f4f7ff;
+  --color-tg: #dd6126;
+  --color-tg-fg: #1a0c06;
+  --color-off: #d070b1;
+  --color-off-fg: #1a0814;
+}
+html[data-theme="eink"] {
+  --color-void: #e4e0d4;
+  --color-bg: #f7f4ec;
+  --color-surface: #fffdf6;
+  --color-elevated: #fffdf6;
+  --color-fg: #111111;
+  --color-muted: #333333;
+  --color-subtle: #4a4a4a;
+  --color-border: #111111;
+  --color-accent: #111111;
+  --color-accent-fg: #f7f4ec;
+  --color-paper: #f7f4ec;
+  --color-ink: #111111;
+  --color-ink-muted: #333333;
+  --color-yt: #222222;
+  --color-yt-fg: #f7f4ec;
+  --color-dl: #222222;
+  --color-dl-fg: #f7f4ec;
+  --color-off: #222222;
+  --color-off-fg: #f7f4ec;
+  --color-tg: #333333;
+  --color-tg-fg: #f7f4ec;
+  --color-hero: #222222;
+  --color-hero-fg: #f7f4ec;
+  --color-gold: #111111;
+  --color-gold-fg: #f7f4ec;
+  --color-danger: #222222;
+  --color-danger-fg: #f7f4ec;
+  --color-log: #444444;
+  --color-log-fg: #f7f4ec;
+}
+html[data-theme="negative"] img {
+  filter: invert(1) hue-rotate(180deg);
+}
+html[data-theme="eink"] img,
+html[data-theme="eink"] video {
+  filter: grayscale(1) contrast(1.08);
+}
+
+@font-face {
+  font-family: "Yurec Ubuntu";
+  src: url("/fonts/Ubuntu-Regular.ttf") format("truetype");
+  font-weight: 400;
+  font-style: normal;
+  font-display: swap;
+}
+@font-face {
+  font-family: "Yurec Comic";
+  src: url("/fonts/ComicNeue-Regular.ttf") format("truetype");
+  font-weight: 400;
+  font-style: normal;
+  font-display: swap;
+}
 
 @media (min-width: 600px) {
   :root { --app-max: min(100%, 920px); }

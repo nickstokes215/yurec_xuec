@@ -21,6 +21,8 @@ const ICON_KEY = "yurec-app-icon";
 const NAME_KEY = "yurec-app-name";
 export const STUDIO_URL = "https://studio.youtube.com/channel/UCUe2h3bjoip1jAD2eX1stIA";
 export const DEV_CHAT_URL = "https://grok.com/c/bd6138f0-50b2-46ff-ad22-78e3151fb58f";
+export const DESK_URL = "https://grok.com/share/bGVnYWN5LWNvcHk_f8559791-88c4-465c-a7c7-f717219976a5";
+export const SCRIPT_URL = "https://grok.com/share/bGVnYWN5LWNvcHk_c2ca5a79-4195-4a40-b4ae-2ed73aad6aa6";
 export const UPDATE_URL = "https://github.com/nickstokes215/yurec_xuec/releases";
 export const TG_UPDATE_URL = "https://t.me/yurec_xuec/479";
 export const SUPPORT_TG = "https://t.me/nick_stokes";
@@ -617,6 +619,42 @@ export function useAppName() {
 
 export function isDeveloper() {
   return readDev();
+}
+
+const HIDE_RUB_KEY = "yurec-hide-rub";
+const hideRubListeners = new Set<() => void>();
+
+export function readHideRub() {
+  try {
+    return localStorage.getItem(DEV_KEY) === "1" && localStorage.getItem(HIDE_RUB_KEY) === "1";
+  } catch {
+    return false;
+  }
+}
+
+export function setHideRub(on: boolean) {
+  try {
+    localStorage.setItem(HIDE_RUB_KEY, on ? "1" : "0");
+  } catch {
+    /* память закрыта */
+  }
+  for (const fn of hideRubListeners) fn();
+}
+
+export function useHideRub() {
+  return useSyncExternalStore(
+    (fn) => {
+      hideRubListeners.add(fn);
+      const bump = () => fn();
+      window.addEventListener("yurec-license-changed", bump);
+      return () => {
+        hideRubListeners.delete(fn);
+        window.removeEventListener("yurec-license-changed", bump);
+      };
+    },
+    readHideRub,
+    () => false,
+  );
 }
 
 export function useBookmarksNav() {

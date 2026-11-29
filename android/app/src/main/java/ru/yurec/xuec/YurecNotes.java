@@ -86,6 +86,7 @@ public class YurecNotes {
         ensureChannels(activity);
         if (canPost(activity)) {
             arm(activity);
+            prefs(activity).edit().putLong("peek", System.currentTimeMillis()).apply();
             checkUpdate(activity);
             return "ok";
         }
@@ -179,6 +180,29 @@ public class YurecNotes {
         }
         if (canPost(ctx)) arm(ctx);
         return state(ctx);
+    }
+
+    public static void onForeground(Context ctx) {
+        if (ctx == null) return;
+        long now = System.currentTimeMillis();
+        long last = prefs(ctx).getLong("peek", 0L);
+        if (now - last < 10L * 60L * 1000L) return;
+        prefs(ctx).edit().putLong("peek", now).apply();
+        checkUpdate(ctx);
+    }
+
+    public static String perm(Context ctx) {
+        if (ctx == null) return "нет";
+        try {
+            NotificationManager nm = (NotificationManager) ctx.getSystemService(Context.NOTIFICATION_SERVICE);
+            if (nm != null && Build.VERSION.SDK_INT >= 24 && !nm.areNotificationsEnabled()) return "denied";
+        } catch (Exception ignored) {
+        }
+        if (Build.VERSION.SDK_INT >= 33
+                && ctx.checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED) {
+            return "denied";
+        }
+        return "granted";
     }
 
     public static String state(Context ctx) {
@@ -299,8 +323,8 @@ public class YurecNotes {
             @Override
             public void run() {
                 try {
-                    if (!canPost(ctx)) return;
-                if (!chanOn(ctx, "upd", true)) return;
+                    if (!"granted".equals(perm(ctx))) return;
+                    if (!chanOn(ctx, "upd", true)) return;
                     String tag = latestTag();
                     if (tag == null || tag.length() == 0) return;
                     String mine = versionName(ctx);

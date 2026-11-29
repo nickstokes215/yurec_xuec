@@ -2,8 +2,8 @@ import { useCallback, useEffect, useSyncExternalStore } from "react";
 
 import { noteFlag, noteRedo } from "@/lib/use-achievements";
 
-export type ThemeChoice = "light" | "dark" | "black" | "sepia" | "system";
-export type ThemeResolved = "light" | "dark" | "black" | "sepia";
+export type ThemeChoice = "light" | "dark" | "black" | "sepia" | "negative" | "eink" | "system";
+export type ThemeResolved = "light" | "dark" | "black" | "sepia" | "negative" | "eink";
 
 const KEY = "yurec-theme";
 const listeners = new Set<() => void>();
@@ -17,7 +17,7 @@ function readChoice(): ThemeChoice {
   if (cache) return cache;
   try {
     const v = localStorage.getItem(KEY);
-    if (v === "light" || v === "dark" || v === "black" || v === "sepia" || v === "system") cache = v;
+    if (v === "light" || v === "dark" || v === "black" || v === "sepia" || v === "negative" || v === "eink" || v === "system") cache = v;
     else cache = "dark";
   } catch {
     cache = "dark";
@@ -40,13 +40,17 @@ export function applyTheme(choice?: ThemeChoice) {
   const resolved = resolveTheme(choice ?? readChoice());
   const root = document.documentElement;
   root.setAttribute("data-theme", resolved);
-  root.style.colorScheme = resolved === "light" ? "light" : "dark";
+  root.style.colorScheme = resolved === "dark" || resolved === "black" || resolved === "sepia" ? "dark" : "light";
   const meta = document.querySelector('meta[name="theme-color"]');
   if (meta) {
-    meta.setAttribute(
-      "content",
-      resolved === "light" ? "#e7dfd0" : resolved === "black" ? "#000000" : resolved === "sepia" ? "#2a1d14" : "#0b0b0c",
-    );
+    const color =
+      resolved === "light" ? "#e7dfd0" :
+      resolved === "black" ? "#000000" :
+      resolved === "sepia" ? "#2a1d14" :
+      resolved === "negative" ? "#f4f4f3" :
+      resolved === "eink" ? "#f7f4ec" :
+      "#0b0b0c";
+    meta.setAttribute("content", color);
   }
 }
 
