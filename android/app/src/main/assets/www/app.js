@@ -741,7 +741,7 @@ function applyKeepAwake() {
     }).catch(function () {});
   } catch (e) {}
 }
-var GAME_FACTORY = ["quest", "crosswords", "av", "ark", "svoya", "yt"];
+var GAME_FACTORY = ["quest", "crosswords", "av", "ark", "svoya", "yt", "sto"];
 function readGameOrder() {
   try {
     var raw = localStorage.getItem(GAME_ORDER_KEY);
@@ -1463,7 +1463,7 @@ function takeShout() {
 }
 function maybeShout() {
   var r = route();
-  if (r.indexOf("/game/av") === 0 || r.indexOf("/game/ark") === 0 || r.indexOf("/game/yt") === 0) return;
+  if (r.indexOf("/game/av") === 0 || r.indexOf("/game/ark") === 0 || r.indexOf("/game/yt") === 0 || r.indexOf("/game/sto") === 0) return;
   if (document.getElementById("shout-pop")) return;
   var text = takeShout();
   if (!text) return;
@@ -4427,7 +4427,7 @@ function renderSettings() {
     "</section>" +
     '<section class="set-card">' +
       '<p class="set-head">' + setIco('<line x1="6" x2="10" y1="12" y2="12"/><line x1="8" x2="8" y1="10" y2="14"/><line x1="15" x2="15.01" y1="13" y2="13"/><line x1="18" x2="18.01" y1="11" y2="11"/><rect width="20" height="12" x="2" y="6" rx="2"/>') + "Игры</p>" +
-      '<p class="subtle">Вернёт карточки во вкладке «Игры» к заводскому порядку: квест, кроссворды, Помойкобол, Алконоид, Юртрис, Юрца игра.</p>' +
+      '<p class="subtle">Вернёт карточки во вкладке «Игры» к заводскому порядку: квест, кроссворды, Помойкобол, Алконоид, Юрца игра, Юртрис, 100 к 1 бутылке.</p>' +
       '<button type="button" class="btn wide danger" id="wipe-games">' +
         (wipeGamesAsk ? "Точно сбросить всё?" : "Сбросить порядок игр") +
       "</button>" +
@@ -6401,6 +6401,17 @@ function avBeatenCount() {
     return n;
   } catch (e) { return 0; }
 }
+function stoProgress() {
+  var best = 0, n = 0;
+  try {
+    var hall = JSON.parse(localStorage.getItem("yurec_100to1_records_v6") || "[]");
+    var i;
+    if (hall && hall.length) for (i = 0; i < hall.length; i++) if ((hall[i].score || 0) > best) best = hall[i].score || 0;
+    var bar = JSON.parse(localStorage.getItem("yurec_100to1_bar_v6") || "[]");
+    n = bar && bar.length ? bar.length : 0;
+  } catch (e) {}
+  return { n: n, best: best };
+}
 function ytProgress() {
   try {
     var c = JSON.parse(localStorage.getItem("yurec-yt-clears") || "{}");
@@ -6426,12 +6437,13 @@ function renderGamesHub() {
     av: { id: "av", href: "#/game/av", cover: "game/av.jpg", title: "Помойкобол", score: "отбито: " + avBeatenCount() + " / 6", blurb: "Юрец снизу, колобок сверху. Пилюли с помойки, лазер и просрочка. Кто взял яд — сам сдох. Двор орёт с каждого гола." },
     ark: { id: "ark", href: "#/game/ark", cover: "game/ark.jpg", title: "Алконоид", score: "разбито: " + arkBeatenCount() + " / 10", blurb: "Харя Юрца — ракетка. Десять дворов: от квартиры до Кости. Батя с дробовиком, аптека, камера. Юрец всё равно легенда." },
     yt: { id: "yt", href: "#/game/yt", cover: "game/yt.jpg", title: "Юртрис", score: "пройдено: " + ytProgress().n + " / 10<br>рекорд: " + ytProgress().best, blurb: "Ламповый тетрис девяностых. Фигурки — цвета героев Шотмана. Десять уровней: сначала скорость, потом мусор снизу." },
+    sto: { id: "sto", href: "#/game/sto", cover: "game/sto.jpg", title: "100 к 1 бутылке", score: "бутылки: " + stoProgress().n + " / 5<br>рекорд: " + stoProgress().best, blurb: "Телешоу двора. Шесть ответов на табло, три промаха, финал на время. Приз — бутылка в бар." },
     svoya: { id: "svoya", href: "#/game/svoya", cover: "game/svoya.jpg", title: "Юрца игра", score: "перья: " + svoyaFeatherIds().length + " / 10<br>рекорд: " + svoyaBest(), blurb: "Своя игра Шотмана. Три раунда, спрятанные коты и аукционы, финал. Десять перьев, выбираешь сам." }
   };
   var ids = orderedGameIds();
   var html = '<p class="kicker">Игры</p>' +
     '<h2 style="font-size:28px;margin-top:6px">Игры двора</h2>' +
-    '<p class="muted" style="font-family:var(--serif);font-size:16px;line-height:1.6;margin-top:8px">Шесть игр. На телефоне столбик, на планшете — два ряда. Зажми карточку — перетащи любимую наверх.</p>' +
+    '<p class="muted" style="font-family:var(--serif);font-size:16px;line-height:1.6;margin-top:8px">Семь игр. На телефоне столбик, на планшете — два ряда. Зажми карточку — перетащи любимую наверх.</p>' +
     '<a class="card pass-hub" href="#/passport" data-tour="game-pass"><div class="pass-hub-body">' +
       '<div class="kicker">Справка</div><h2>Паспорт двора</h2>' +
       '<p class="subtle" style="margin-top:4px">Что уже прочитано, отбито и разгадано.</p></div>' +
@@ -6665,6 +6677,24 @@ function bindYt() {
   var el = document.getElementById("yt-root");
   if (!el || !window.YurecYt) return;
   ytHandle = window.YurecYt.mount(el);
+}
+var stoHandle = null;
+function stopSto() {
+  if (stoHandle && stoHandle.destroy) {
+    try { stoHandle.destroy(); } catch (e) {}
+  }
+  stoHandle = null;
+}
+function renderSto() {
+  var html = '<a class="back av-back" href="#/game">← Игры</a>' +
+    '<div id="sto-root" class="av-host"></div>';
+  return shell(html, "game", null, { hideDock: true }).replace('<div class="page">', '<div class="page av-fill">');
+}
+function bindSto() {
+  stopSto();
+  var el = document.getElementById("sto-root");
+  if (!el || !window.YurecSto) return;
+  stoHandle = window.YurecSto.mount(el);
 }
 
 var svoyaUi = { screen: "hub", qid: null, picked: null, name: "", wipe: false, anew: false, named: false, bet: 0, fx: false, fameRead: "" };
@@ -9078,6 +9108,7 @@ function yxEdgeBind() {
     if (r === "/game/av" || r.indexOf("/game/av/") === 0) return true;
     if (r === "/game/ark" || r.indexOf("/game/ark/") === 0) return true;
     if (r === "/game/yt" || r.indexOf("/game/yt/") === 0) return true;
+    if (r === "/game/sto" || r.indexOf("/game/sto/") === 0) return true;
     if (zOpen) return true;
     return false;
   }
@@ -9200,11 +9231,12 @@ function paint() {
   var avNow = r === "/game/av" || r.indexOf("/game/av") === 0;
   var arkNow = r === "/game/ark" || r.indexOf("/game/ark") === 0;
   var ytNow = r === "/game/yt" || r.indexOf("/game/yt") === 0;
+  var stoNow = r === "/game/sto" || r.indexOf("/game/sto") === 0;
   var svoyaNow = r === "/game/svoya" || r.indexOf("/game/svoya") === 0;
   var worldNow = !!document.getElementById("yw-overlay");
-  if (!(avNow || arkNow || ytNow)) window._yurecMatch = false;
+  if (!(avNow || arkNow || ytNow || stoNow)) window._yurecMatch = false;
   var svoyaLive = svoyaNow && svoyaUi && ["board", "q", "gap", "bet", "auc"].indexOf(svoyaUi.screen) >= 0;
-  var playNow = (!!(avNow || arkNow || ytNow) && !!window._yurecMatch) || svoyaLive;
+  var playNow = (!!(avNow || arkNow || ytNow || stoNow) && !!window._yurecMatch) || svoyaLive;
   try {
     document.documentElement.classList.toggle("av-nodock", playNow || svoyaNow || worldNow);
     document.body.classList.toggle("av-nodock", playNow || svoyaNow || worldNow);
@@ -9215,11 +9247,13 @@ function paint() {
   if (!avNow) stopAv();
   if (!arkNow) stopArk();
   if (!ytNow) stopYt();
+  if (!stoNow) stopSto();
   if (r.indexOf("/game") === 0) {
     var lastGame = "/game";
     if (r === "/game/av" || r.indexOf("/game/av") === 0) lastGame = "/game/av";
     else if (r === "/game/ark" || r.indexOf("/game/ark") === 0) lastGame = "/game/ark";
     else if (r === "/game/yt" || r.indexOf("/game/yt") === 0) lastGame = "/game/yt";
+    else if (r === "/game/sto" || r.indexOf("/game/sto") === 0) lastGame = "/game/sto";
     else if (r === "/game/svoya" || r.indexOf("/game/svoya") === 0) lastGame = "/game/svoya";
     else if (r.indexOf("/game/crossword") === 0) lastGame = "/game/crosswords";
     else if (r.indexOf("/game/") === 0) lastGame = "/game/quest";
@@ -9312,6 +9346,11 @@ function paint() {
     if (!same || !document.getElementById("yt-root")) {
       yxPut(root, renderYt(), same);
       bindYt();
+    }
+  } else if (r === "/game/sto" || r === "/game/sto/") {
+    if (!same || !document.getElementById("sto-root")) {
+      yxPut(root, renderSto(), same);
+      bindSto();
     }
   } else if (r === "/game/svoya" || r === "/game/svoya/") {
     yxPut(root, renderSvoya(), same);
