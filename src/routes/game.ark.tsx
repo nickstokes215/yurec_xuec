@@ -16,6 +16,10 @@ type ArkApi = {
       lyudmila: string;
       batya: string;
       kostya: string;
+      leva: string;
+      nitka: string;
+      bamsi: string;
+      nlo: string;
     },
   ) => { destroy: () => void };
 };
@@ -45,6 +49,10 @@ function ArkPage() {
       lyudmila: "/characters/lyudmila.jpg",
       batya: "/characters/batya.jpg",
       kostya: "/characters/kostya.jpg",
+      leva: "/characters/leva.jpg",
+      nitka: "/characters/nitka.jpg",
+      bamsi: "/characters/bamsi.jpg",
+      nlo: "/characters/nlo.jpg",
     };
 
     function boot() {

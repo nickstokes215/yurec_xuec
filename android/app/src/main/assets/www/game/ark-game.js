@@ -462,19 +462,26 @@
 
   function mount(host, opts) {
     opts = opts || {};
+    function beside(sample, file) {
+      var src = sample || opts.yurec || "characters/yurec.jpg";
+      var cut = src.lastIndexOf("/");
+      if (cut >= 0) return src.slice(0, cut + 1) + file;
+      return file;
+    }
+    var faceRoot = opts.yurec || "characters/yurec.jpg";
     var FACE = {
-      yurec: opts.yurec || "/characters/yurec.jpg",
-      lysy: opts.lysy || "/characters/lysy.jpg",
-      zinaida: opts.zinaida || "/characters/zinaida.jpg",
-      svetlana: opts.svetlana || "/characters/svetlana.jpg",
-      tolik: opts.tolik || "/characters/tolik.jpg",
-      lyudmila: opts.lyudmila || "/characters/lyudmila.jpg",
-      batya: opts.batya || "/characters/batya.jpg",
-      kostya: opts.kostya || "/characters/kostya.jpg",
-      leva: opts.leva || "/characters/leva.jpg",
-      nitka: opts.nitka || "/characters/nitka.jpg",
-      bamsi: opts.bamsi || "/characters/bamsi.jpg",
-      nlo: opts.nlo || "/characters/nlo.jpg"
+      yurec: opts.yurec || beside(faceRoot, "yurec.jpg"),
+      lysy: opts.lysy || beside(faceRoot, "lysy.jpg"),
+      zinaida: opts.zinaida || beside(faceRoot, "zinaida.jpg"),
+      svetlana: opts.svetlana || beside(faceRoot, "svetlana.jpg"),
+      tolik: opts.tolik || beside(faceRoot, "tolik.jpg"),
+      lyudmila: opts.lyudmila || beside(faceRoot, "lyudmila.jpg"),
+      batya: opts.batya || beside(faceRoot, "batya.jpg"),
+      kostya: opts.kostya || beside(faceRoot, "kostya.jpg"),
+      leva: opts.leva || beside(faceRoot, "leva.jpg"),
+      nitka: opts.nitka || beside(faceRoot, "nitka.jpg"),
+      bamsi: opts.bamsi || beside(faceRoot, "bamsi.jpg"),
+      nlo: opts.nlo || beside(faceRoot, "nlo.jpg")
     };
     host.innerHTML = "";
     host.classList.add("av-shell");
@@ -543,6 +550,7 @@
       b.addEventListener("click", function (e) {
         e.preventDefault(); e.stopPropagation();
         unlockAudio();
+        if (coachOn || phase === "boom") return;
         if (phase !== "play" && phase !== "serve") return;
         if (k.kind === "laser") { laserShots += 1; fireLaser(); paintHud(); }
         else catchCap(k.kind);
@@ -876,6 +884,10 @@
     var missRun = 0;
     var ufoDropWin = false;
     var loseCause = "";
+    var boomT = 0;
+    var boomQueue = [];
+    var boomX = W / 2;
+    var boomY = H / 2;
     var rainN = -1;
     var goldTold = false;
     var pointerX = W / 2;
@@ -943,14 +955,14 @@
       hud.querySelector(".av-score-y").textContent = String(score);
       shotBtn.hidden = true;
     }
-    function addPart(x, y, col, n) {
+    function addPart(x, y, col, n, life) {
       var i;
       for (i = 0; i < (n || 6); i++) {
         particles.push({
           x: x, y: y,
-          vx: (Math.random() - 0.5) * 180,
-          vy: (Math.random() - 0.8) * 180,
-          t: 0, col: col, r: 2 + Math.random() * 3
+          vx: (Math.random() - 0.5) * (life ? 260 : 180),
+          vy: (Math.random() - 0.85) * (life ? 280 : 180),
+          t: 0, life: life || 0.45, col: col, r: 2 + Math.random() * (life ? 5 : 3)
         });
       }
     }
@@ -1196,6 +1208,7 @@
         matchAt = Date.now();
         if (boss) boss.t = 0;
         syncPause();
+        syncKit();
         draw();
       });
     }
@@ -1216,15 +1229,32 @@
       }
     }
     function boomField(x, y) {
-      var i, br;
-      for (i = 0; i < bricks.length; i++) {
-        br = bricks[i];
-        if (!br.alive) continue;
-        addPart(br.x + br.w / 2, br.y + br.h / 2, "#ff4d6d", 5);
-        br.alive = false;
-      }
-      addPart(x, y, "#ffe14a", 26);
-      addPart(x, y, "#ff2a6a", 18);
+      boomX = x;
+      boomY = y;
+      addPart(x, y, "#ffe14a", 30, 1.8);
+      addPart(x, y, "#ff2a6a", 24, 1.6);
+      addPart(x, y, "#ff9a3a", 16, 1.4);
+    }
+    function syncKit() {
+      var live = levelId === "kostya" && !coachOn && (phase === "play" || phase === "serve");
+      kitEl.hidden = !live;
+    }
+    function armSvetaBoom(x, y) {
+      if (phase === "boom" || phase === "over") return;
+      loseCause = "sveta";
+      phase = "boom";
+      boomT = 3;
+      boomX = x;
+      boomY = y;
+      boomQueue = [];
+      var i;
+      for (i = 0; i < bricks.length; i++) if (bricks[i].alive) boomQueue.push(bricks[i]);
+      boomField(x, y);
+      say("Светлана мертва. Поле взрывается.", 3.2);
+      beep(70, 0.22, 0.08);
+      kitEl.hidden = true;
+      paused = false;
+      last = 0;
     }
     function onBossDead() {
       if (!boss || boss._dead) return;
@@ -1255,11 +1285,7 @@
       var nm = FLO_NAME[f.kind] || "Босс";
       if (f.hp <= 0) {
         if (f.sacred) {
-          loseCause = "sveta";
-          boomField(f.x, f.y);
-          say("Светлана мертва. Поле взорвалось. Максидом не прощает.", 3.6);
-          beep(70, 0.2, 0.07);
-          finish(false);
+          armSvetaBoom(f.x, f.y);
           return;
         }
         if (f.kind === "tolik") {
@@ -1399,7 +1425,8 @@
         boss.hp = boss.max;
       }
       spawnFloaters(id);
-      kitEl.hidden = id !== "kostya";
+      boomT = 0;
+      boomQueue = [];
       matchAt = Date.now();
       quipT = 8;
       menu.hidden = true;
@@ -1418,6 +1445,7 @@
         saveSnap();
         openCoach(id);
       }
+      syncKit();
       if (!raf) loop(0);
     }
     function resumeSnap(s) {
@@ -1526,7 +1554,7 @@
       hud.hidden = true;
       syncPause();
       shotBtn.hidden = true;
-      kitEl.hidden = true;
+      syncKit();
       paintDiffs();
     }
 
@@ -1536,7 +1564,7 @@
       clearSnap();
       syncPause();
       shotBtn.hidden = true;
-      kitEl.hidden = true;
+      syncKit();
       if (won) {
         saveWin();
         if (levelId === "kostya") cleanChampion();
@@ -1558,8 +1586,10 @@
       var html = "<h3>" + (won ? winTitle : "Проиграл двор") + "</h3>";
       html += '<p class="av-lead">' + (won ? winLead : loseLead) + " Очки: " + score + ".</p>";
       if (dirty) html += '<p class="av-fair">Этот заход нечестный. Щит включали руками. На победы и рекорды это не влияет.</p>';
-      if (!won && hallFits(score)) {
-        html += '<form class="av-hall-ask"><p class="av-lead">В таблицу. Как подписать?</p>' +
+      var offerHall = hallFits(score) || !!won;
+      if (offerHall) {
+        var hallAsk = (won && !next) ? "Финал. Как тебя записать?" : "В таблицу. Как подписать?";
+        html += '<form class="av-hall-ask"><p class="av-lead">' + hallAsk + '</p>' +
           '<input class="av-cheat-in av-hall-name" maxlength="16" value="' + hallEsc(hallNick()) + '" />' +
           '<button type="submit" class="av-next">Вписать</button></form>';
       }
@@ -1597,8 +1627,15 @@
         hallForm.onsubmit = function (e) {
           e.preventDefault();
           var inp = hallForm.querySelector(".av-hall-name");
-          hallPush(inp && inp.value, pts, line);
-          hallForm.outerHTML = '<p class="av-lead">Записано. Смотри в таблице с меню.</p>';
+          var nick = inp && inp.value;
+          if (hallFits(pts)) {
+            hallPush(nick, pts, line);
+            hallForm.outerHTML = '<p class="av-lead">Записано. Смотри в таблице с меню.</p>';
+          } else {
+            var remembered = String(nick || "Юрец").replace(/^\s+|\s+$/g, "").slice(0, 16) || "Юрец";
+            try { localStorage.setItem("yurec-hall-name", remembered); } catch (e2) {}
+            hallForm.outerHTML = '<p class="av-lead">Имя запомнил: ' + hallEsc(remembered) + '. Для десятки очков мало.</p>';
+          }
         };
       }
     }
@@ -1786,6 +1823,35 @@
 
     function step(dt) {
       if (phase === "over" || phase === "menu") return;
+      if (phase === "boom") {
+        boomT -= dt;
+        var burst = 0;
+        var room = Math.max(0.25, boomT);
+        var per = Math.max(2, Math.ceil((boomQueue.length || 1) * dt / room));
+        var brk;
+        while (boomQueue.length && burst < per) {
+          brk = boomQueue.pop();
+          burst += 1;
+          if (!brk || !brk.alive) continue;
+          brk.alive = false;
+          addPart(brk.x + brk.w / 2, brk.y + brk.h / 2, brickColor(brk), 8, 1.35);
+          addPart(brk.x + brk.w / 2, brk.y + brk.h / 2, "#ffe14a", 3, 1.1);
+        }
+        if (boomT > 0.05) {
+          addPart(boomX + (Math.random() - 0.5) * 200, boomY + (Math.random() - 0.5) * 90, Math.random() < 0.5 ? "#ff4d6d" : "#ffe14a", 4, 1.25);
+        }
+        var pi, pp;
+        for (pi = particles.length - 1; pi >= 0; pi--) {
+          pp = particles[pi];
+          pp.t += dt;
+          pp.x += pp.vx * dt;
+          pp.y += pp.vy * dt;
+          pp.vy += 180 * dt;
+          if (pp.t > (pp.life || 0.45)) particles.splice(pi, 1);
+        }
+        if (boomT <= 0) finish(false);
+        return;
+      }
       if (bannerT > 0) bannerT -= dt;
       if (phase === "play") {
         dryT += dt;
@@ -2247,7 +2313,7 @@
         p.x += p.vx * dt;
         p.y += p.vy * dt;
         p.vy += 220 * dt;
-        if (p.t > 0.45) particles.splice(i, 1);
+        if (p.t > (p.life || 0.45)) particles.splice(i, 1);
       }
       if (ufoDropWin && phase !== "over") {
         var vodkaLeft = false, ui;
@@ -2638,8 +2704,15 @@
           ctx.stroke();
         }
         if (fimg) {
-          ctx.beginPath(); ctx.arc(ff.x, ff.y, ff.r * 0.78, 0, Math.PI * 2); ctx.clip();
+          ctx.beginPath(); ctx.arc(ff.x, ff.y, ff.r * 0.86, 0, Math.PI * 2); ctx.clip();
           ctx.drawImage(fimg, ff.x - ff.r, ff.y - ff.r, ff.r * 2, ff.r * 2);
+        } else {
+          ctx.fillStyle = "#111";
+          ctx.font = "800 16px Manrope, sans-serif";
+          ctx.textAlign = "center";
+          ctx.textBaseline = "middle";
+          ctx.fillText((FLO_NAME[ff.kind] || "?").slice(0, 1), ff.x, ff.y + 1);
+          ctx.textBaseline = "alphabetic";
         }
         ctx.restore();
         ctx.fillStyle = "#fff6c0";
@@ -2715,7 +2788,7 @@
       }
       for (i = 0; i < particles.length; i++) {
         p = particles[i];
-        ctx.globalAlpha = Math.max(0, 1 - p.t / 0.45);
+        ctx.globalAlpha = Math.max(0, 1 - p.t / (p.life || 0.45));
         ctx.fillStyle = p.col;
         ctx.beginPath(); ctx.arc(p.x, p.y, p.r, 0, Math.PI * 2); ctx.fill();
       }
