@@ -99,6 +99,7 @@ cp -f public/easter-horror.jpg "$WWW/easter-horror.jpg"
 cp -f public/favicon.svg "$WWW/favicon.svg"
 cp -f public/yurec-icon.jpg "$WWW/yurec-icon.jpg"
 cp -f src/data/characters.json "$WWW/characters.json"
+cp -f src/data/citats.json "$WWW/citats.json"
 
 test -f "$WWW/index.html"
 test -f "$WWW/data.js"

@@ -11,7 +11,7 @@ export type Citat = {
 export const CITATS: Citat[] = citatsJson as Citat[];
 export const CITATS_COVER = "/covers/citats.jpg?v=1.53.8";
 export const CITATS_PITCH =
-  "Сто пятьдесят зашкварных фраз двора. Ранние серии, поздние, песни. Нажми цитату — откроется рассказ, откуда ор.";
+  "Триста три зашкварные фразы двора. Ранние серии, поздние, песни. Нажми цитату — откроется рассказ, откуда ор.";
 
 let sessionCitat: Citat | null = null;
 
