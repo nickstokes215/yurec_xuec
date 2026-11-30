@@ -478,10 +478,10 @@
       lyudmila: opts.lyudmila || beside(faceRoot, "lyudmila.jpg"),
       batya: opts.batya || beside(faceRoot, "batya.jpg"),
       kostya: opts.kostya || beside(faceRoot, "kostya.jpg"),
-      leva: opts.leva || beside(faceRoot, "leva.jpg"),
-      nitka: opts.nitka || beside(faceRoot, "nitka.jpg"),
-      bamsi: opts.bamsi || beside(faceRoot, "bamsi.jpg"),
-      nlo: opts.nlo || beside(faceRoot, "nlo.jpg")
+      leva: opts.leva || beside(faceRoot, "face-leva.jpg"),
+      nitka: opts.nitka || beside(faceRoot, "face-nitka.jpg"),
+      bamsi: opts.bamsi || beside(faceRoot, "face-bamsi.jpg"),
+      nlo: opts.nlo || beside(faceRoot, "face-nlo.jpg")
     };
     host.innerHTML = "";
     host.classList.add("av-shell");
@@ -2659,12 +2659,12 @@
           ctx.fillStyle = "#c8b0ff";
           ctx.beginPath(); ctx.ellipse(boss.x, boss.y, 34, 12, 0, 0, Math.PI * 2); ctx.fill();
           ctx.fillStyle = "#fff";
-          ctx.beginPath(); ctx.ellipse(boss.x, boss.y - 8, 16, 11, 0, 0, Math.PI * 2); ctx.fill();
+          ctx.beginPath(); ctx.ellipse(boss.x, boss.y - 11, 18, 13, 0, 0, Math.PI * 2); ctx.fill();
           if (imgs.nlo || imgs.zinaida) {
             var uimg = imgs.nlo || imgs.zinaida;
             ctx.save();
-            ctx.beginPath(); ctx.arc(boss.x, boss.y - 8, 10, 0, Math.PI * 2); ctx.clip();
-            ctx.drawImage(uimg, boss.x - 12, boss.y - 20, 24, 24);
+            ctx.beginPath(); ctx.arc(boss.x, boss.y - 11, 12, 0, Math.PI * 2); ctx.clip();
+            ctx.drawImage(uimg, boss.x - 14, boss.y - 25, 28, 28);
             ctx.restore();
           }
         } else {

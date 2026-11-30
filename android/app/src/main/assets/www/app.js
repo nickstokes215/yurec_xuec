@@ -7023,10 +7023,10 @@ function bindArk() {
     lyudmila: "characters/lyudmila.jpg",
     batya: "characters/batya.jpg",
     kostya: "characters/kostya.jpg",
-    leva: "characters/leva.jpg",
-    nitka: "characters/nitka.jpg",
-    bamsi: "characters/bamsi.jpg",
-    nlo: "characters/nlo.jpg"
+    leva: "characters/face-leva.jpg",
+    nitka: "characters/face-nitka.jpg",
+    bamsi: "characters/face-bamsi.jpg",
+    nlo: "characters/face-nlo.jpg"
   });
 }
 
