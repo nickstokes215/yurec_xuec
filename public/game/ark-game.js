@@ -207,7 +207,7 @@
     yard: {
       id: "yard",
       label: "Двор на Шотмана",
-      sub: "НЛО кидает красные гранаты. Их обходят, а не ловят.",
+      sub: "НЛО кидает красные гранаты раз в 3–4 секунды. Их обходят, а не ловят.",
       bg: ["#0a1020", "#243060", "#7ec8e3"],
       speed: 385,
       lives: 3,
@@ -389,15 +389,15 @@
     pillRow("#ff9a3a", "Тройня · сейчас", "Три шарика. Двор орёт.") +
     pillRow("#c8c8d0", "Фольга · 6 с", "Враги встают колом.") +
     pillRow("#ffe14a", "Добить · сейчас", "Падает с неба, когда осталось мало кирпичей. Лови — доест остаток. Золото не берёт.") +
-    '<p class="av-man-p">Золотые стойки не ломаются. Это рикошет. Палочки на кирпиче — сколько ударов осталось.</p>' +
+    '<p class="av-man-p">Золотой слиток не ломается. Букв на нём нет: блестит и рикошетит. Палочки на обычном кирпиче — сколько ударов осталось.</p>' +
     '<p class="av-man-p">Подача: пунктир — куда полетит. Ракетка слева — бьёт влево-вверх, справа — вправо. Без рандома. Кромкой отбиваешь — угол такой же, как нарисован.</p>' +
     '<p class="av-man-p">Осталось 3 кирпича — каждые 20 секунд с неба плюшка. Два — 15 секунд. Один — 10. Двор не даёт мурыжить вечность.</p>' +
     '<p class="av-man-p">Клей и лазер парой с неба падают только если тридцать секунд не попадаешь в обычный кирпич. Золото это время не сбрасывает: можно долбить его хоть вечность. Двор пишет, что шлёт дары. За уровень так бывает не больше двух раз.</p>' +
     '<p class="av-man-h">Десять уровней · спойлеры</p>' +
     lvlRow("1", "Квартира", "Стены комнат. Шарик уже злой. Здесь учатся бить и ловить кубики.") +
     lvlRow("2", "Олимпик", "Лысый летает и не стреляет. Сбил его — пять жизней. Пока он жив, смена не закрыта.") +
-    lvlRow("3", "Максидом", "Светлана толще прежнего. Водка и щит руками её берегут. Убил богиню — поле взрывается, уровень проигран.") +
-    lvlRow("4", "Двор", "НЛО кидает красные гранаты. Уворачивайся. Поймал — минус жизнь. Мимо — ничего. Сбил тарелку — с неё водка.") +
+    lvlRow("3", "Максидом", "Светлана толще прежнего. Водка и щит руками её берегут. Подобрал водку — богиня в стеклянном куполе, пока щит горит. Убил её — поле взрывается, уровень проигран.") +
+    lvlRow("4", "Двор", "НЛО кидает красные гранаты раз в 3–4 секунды. Уворачивайся. Поймал — минус жизнь и звёздочки на 5 секунд. Мимо — ничего. Сбил тарелку — с неё водка.") +
     lvlRow("5", "Бабка-ящер", "Бей в морду. Панцирь отрастает. Яйца лови: каждое мимо — минус жизнь.") +
     lvlRow("6", "Толик", "Плюётся очками от 10 до 200. Сбил — водка до конца уровня, таймер не тикает.") +
     lvlRow("7", "Аптека", "Людмила сыпет очки от 10 до 200. Сбил её — пять жизней.") +
@@ -517,7 +517,7 @@
 
     var hud = document.createElement("div");
     hud.className = "av-hud ark-hud";
-    hud.innerHTML = '<span class="av-score av-score-z">R1</span><span class="av-score av-score-y">×3</span>';
+    hud.innerHTML = '<span class="av-score av-score-z">「1」</span><span class="av-score av-score-y">×3</span>';
 
     var shotBtn = document.createElement("button");
     shotBtn.type = "button";
@@ -866,6 +866,7 @@
     var freeze = 0;
     var vodkaT = 0;
     var vodkaEver = false;
+    var mercyT = 0;
     var magnet = 0;
     var facePop = 0;
     var facePopX = W / 2;
@@ -953,7 +954,7 @@
       var hi;
       for (hi = 0; hi < Math.max(0, lives); hi++) hearts += "♥";
       if (!hearts) hearts = "×0";
-      hud.querySelector(".av-score-z").textContent = "R" + (CHAIN.indexOf(levelId) + 1) + "  " + hearts;
+      hud.querySelector(".av-score-z").textContent = "「" + (CHAIN.indexOf(levelId) + 1) + "」  " + hearts;
       hud.querySelector(".av-score-y").textContent = String(score);
       shotBtn.hidden = true;
     }
@@ -1054,7 +1055,7 @@
           return { x: f.x, y: f.y, vx: f.vx, r: f.r, hp: f.hp, max: f.max, t: f.t || 0, kind: f.kind, spitEvery: f.spitEvery || 0, must: !!f.must, sacred: !!f.sacred, gift: f.gift || "", bottle: !!f.bottle };
         }),
         laserShots: laserShots, glue: !!glue, glueT: glueT, fireball: fireball, freeze: freeze, vodkaT: vodkaT, vodkaEver: !!vodkaEver, magnet: magnet,
-        serveStuck: !!serveStuck, helpFlags: helpFlags, matchAt: matchAt, dirty: !!dirty, dryT: dryT, skyAidN: skyAidN
+        serveStuck: !!serveStuck, helpFlags: helpFlags, matchAt: matchAt, dirty: !!dirty, dryT: dryT, skyAidN: skyAidN, mercyT: mercyT
       };
       try { localStorage.setItem(SNAP, JSON.stringify(s)); } catch (e) {}
     }
@@ -1167,8 +1168,8 @@
       var spec = {
         flat: "Квартира на Шотмана. Стен нет, есть кирпичи. Здесь учатся бить и ловить кубики. Босса нет. Юрец орёт сам, пока не вынесешь всю кладку.",
         olimp: "Лысый летает сверху и ничего не кидает. Не стреляет и не плюётся. Пока он жив, смена не закрыта: выбей отделы и его самого. Сбил Лысого — из него падают пять жизней.",
-        maxi: "Светлана летает сверху. Это богиня Максидома, и здоровья у неё втрое больше. Водка и щит руками держат её, пока щит горит. Шар в богиню — она кричит, что Юрец будет наказан. Убьёшь её — всё поле взрывается, и уровень проигран.",
-        yard: "НЛО кидает красные гранаты, не яйца. Граната в ракетку — минус жизнь. Пролетела мимо — ничего, жизнь цела. Уворачивайся, не лови. Сбил тарелку — из неё падает водка на обычные пятнадцать секунд.",
+        maxi: "Светлана летает сверху. Это богиня Максидома, и здоровья у неё втрое больше. Водка и щит руками держат её, пока щит горит. Подобрал водку — она садится в стеклянный купол, как пилот, и сидит там, пока водка не кончилась. Шар в богиню — она кричит, что Юрец будет наказан. Убьёшь её — всё поле взрывается, и уровень проигран.",
+        yard: "НЛО кидает красные гранаты раз в 3–4 секунды, не чаще. Граната в ракетку — взрыв, минус жизнь и звёздочки в глазах на 5 секунд: следующий такой удар не берёт. Пролетела мимо — ничего, жизнь цела. Уворачивайся, не лови. Сбил тарелку — из неё падает водка на обычные пятнадцать секунд.",
         boss: "Ящер плюётся яйцами в цветы Зинаиды. Яйцо надо поймать: каждое мимо она считает за оскорбление, и бак забирает жизнь. Панцирь отрастает. Бей в морду.",
         tolik: "Толик сверху плюётся очками. Каждый плевок от 10 до 200, каждый раз по-разному. Поднял ракеткой — очки в копилку. Мимо — ничего страшного. Сбил Толика — водка включается до конца уровня и больше не кончается.",
         pharm: "Людмила Ивановна сыпет бумажки с очками, тоже от 10 до 200. Пользы в них нет, только счёт выше. В кубах спрятаны жизни — копи их перед камерой. Сбил её — бумажки кончатся, и из неё выпадут пять жизней.",
@@ -1180,8 +1181,8 @@
         (spec[id] || d.sub) + "</p></div>";
       var rules = '<div class="ark-rules"><p class="av-man-h">Как играть</p>' +
         '<p class="ark-teach">Снизу харя — это ракетка. Палец водит её по низу поля. На подаче шарик прилип к харе. Тычок по полю, не по морде, запускает его. Жёлтые точки показывают, куда он полетит.</p>' +
-        '<p class="ark-teach">Кирпич с полосками бьётся несколько раз. Золотой с буквой «З» шаром не берётся: это промах, не разбитие. Жизнь висит справа сверху. Шарик улетел вниз — минус жизнь. Ноль жизней — уровень с начала.</p>' +
-        '<p class="ark-teach">Кубики падают из кирпичей. Хорошие: тормоза, шире харя, жизнь, лазер, огонь, водка, фольга. Плохие: газ, карлик, клей, двойня. Лазер — кнопка «Огонь». Луч прошивает всё на пути, даже золото, и снимает у босса половину здоровья.</p>' +
+        '<p class="ark-teach">Кирпич с полосками бьётся несколько раз. Золотой слиток шаром не берётся: блестит, букв на нём нет, это промах, не разбитие. Жизнь висит справа сверху, номер уровня — в квадратных кавычках слева. Шарик улетел вниз — минус жизнь. Ноль жизней — уровень с начала.</p>' +
+        '<p class="ark-teach">Кубики падают из кирпичей. Хорошие: тормоза, шире харя, жизнь, лазер, огонь, водка, фольга. Плохие: газ, карлик, клей, двойня. Лазер — кнопка «Огонь». Луч прошивает всё на пути, даже золото, и снимает у босса половину здоровья. Граната, дробь и бутылка в ракетку — взрыв и минус жизнь. Если ещё жив, пять секунд звёздочки в глазах: такой удар не берёт. Шарик вниз это не закрывает.</p>' +
         '<p class="ark-teach">Если тридцать секунд шарик не попадает в обычный кирпич, с неба один раз падают клей и лазер, и двор говорит, что шлёт дары. Золото время не обнуляет. За уровень таких даров не больше двух. «Пауза» справа. Кнопка «Назад» сначала ставит паузу.</p></div>';
       return '<p class="av-dos">C:\\SHOTMAN> урок</p>' +
         "<h3>" + d.label + "</h3>" +
@@ -1383,6 +1384,7 @@
       vodkaT = (!keep && pendingVodka) ? 15 : (keep ? vodkaT : 0);
       if (!keep) pendingVodka = false;
       if (!keep) vodkaEver = false;
+      mercyT = keep ? mercyT : 0;
       dryT = keep ? dryT : 0;
       skyAidN = keep ? skyAidN : 0;
       if (!keep) { giftT = 0; giftLine = ""; }
@@ -1411,7 +1413,7 @@
         enemies.push({ x: 260, y: 340, vx: -80, r: 12, kind: "bat" });
       }
       if (id === "yard") {
-        boss = { x: W / 2, y: 50, vx: 130, r: 28, hp: 12, max: 12, t: 0, kind: "ufo", spit: 1.8 };
+        boss = { x: W / 2, y: 50, vx: 130, r: 28, hp: 12, max: 12, t: 0, kind: "ufo", spit: 3 + Math.random() };
       }
       if (id === "boss") {
         boss = { x: W / 2, y: 62, vx: 150, r: 36, hp: 22, max: 22, t: 0, kind: "lizard", spit: 2.0, regen: 0 };
@@ -1442,7 +1444,9 @@
       paused = false;
       syncPause();
       if (!keep) {
-        var openLine = vodkaT > 0 ? ("ВОДКА! Щит " + Math.round(vodkaT) + " с. Мяч не падает.") : cfg.label;
+        var openLine = cfg.label;
+        if (vodkaT > 0 && id === "maxi") openLine = "ВОДКА! Светлана в куполе. Щит " + Math.round(vodkaT) + " с.";
+        else if (vodkaT > 0) openLine = "ВОДКА! Щит " + Math.round(vodkaT) + " с. Мяч не падает.";
         if (pitied) openLine = "Двор сжалился. Шарик чуть тише, ракетка чуть шире. " + openLine;
         say(openLine, pitied || vodkaT > 0 ? 4.6 : 2.4);
         saveSnap();
@@ -1472,6 +1476,7 @@
       glue = !!s.glue; glueT = s.glueT || 0;
       fireball = s.fireball || 0; freeze = s.freeze || 0;
       vodkaT = s.vodkaT || 0; vodkaEver = !!s.vodkaEver; magnet = s.magnet || 0;
+      mercyT = s.mercyT || 0;
       dryT = s.dryT || 0; skyAidN = s.skyAidN || 0;
       serveStuck = !!s.serveStuck;
       if (s.helpFlags) helpFlags = s.helpFlags;
@@ -1704,7 +1709,11 @@
           if (br.alive && !br.gold && br.r === targetY) { br.hp = 1; hitBrick(br); }
         });
         say("ГРАНАТА! Ряд снёс, как стену в хрущёвке.");
-      } else if (kind === "vodka") { vodkaT = dur || 15; say("ВОДКА! Щит " + Math.round(vodkaT) + " с. Мяч не падает."); }
+      } else if (kind === "vodka") {
+        vodkaT = dur || 15;
+        if (levelId === "maxi") say("ВОДКА! Светлана в куполе. Щит " + Math.round(vodkaT) + " с.");
+        else say("ВОДКА! Щит " + Math.round(vodkaT) + " с. Мяч не падает.");
+      }
       else if (kind === "triple") {
         var src = balls[0] || makeBall(paddle.x, paddle.y - 14, 0, -cfg.speed);
         balls.push(makeBall(src.x, src.y, -180, -Math.abs(src.vy || cfg.speed)));
@@ -1737,7 +1746,7 @@
         beep(140, 0.04, 0.03);
         if (!goldTold && giftT <= 0) {
           goldTold = true;
-          say("Золото не ломается. Ищи щель. Лазер его прошивает.");
+          say("Золотой слиток не ломается. Ищи щель. Лазер его прошивает.");
         }
         return;
       }
@@ -1858,6 +1867,7 @@
       if (fireball > 0) fireball = Math.max(0, fireball - dt);
       if (freeze > 0) freeze = Math.max(0, freeze - dt);
       if (vodkaT > 0 && !vodkaEver) vodkaT = Math.max(0, vodkaT - dt);
+      if (mercyT > 0) mercyT = Math.max(0, mercyT - dt);
       if (facePop > 0) facePop = Math.max(0, facePop - dt);
       if (glueT > 0) {
         glueT -= dt;
@@ -1938,14 +1948,27 @@
                 say(e.kind === "grenade" ? "ЩИТ! Граната в водку." : (e.kind === "bottle" ? "ЩИТ! Бутылка в водку." : "ЩИТ! Дробь в водку."));
                 continue;
               }
+              if (mercyT > 0) {
+                addPart(paddle.x, paddle.y - 6, "#fff6c0", 6, 0.35);
+                beep(320, 0.04, 0.03);
+                if (bannerT < 0.35) say("Звёздочки держат. Ещё " + Math.ceil(mercyT) + " с.");
+                continue;
+              }
               noteDeath();
               lives -= 1;
               paintHud();
               buzz([50, 20, 50], true);
-              if (e.kind === "grenade") say("Граната в харю! ×" + lives);
-              else if (e.kind === "bottle") say((levelId === "kostya" ? "Бутылка в Костю! ×" : "Бутылка в Юрца! ×") + lives);
-              else say(e.from === "lysy" ? ("Лысый вмазал! ×" + lives) : ("ДРОБЬ! Батя попал. ×" + lives));
-              if (lives <= 0) { finish(false); return; }
+              addPart(paddle.x, paddle.y, "#ffe14a", 18, 0.75);
+              addPart(paddle.x, paddle.y, "#ff2a2a", 14, 0.7);
+              addPart(paddle.x, paddle.y - 4, "#fff", 8, 0.45);
+              var wound = e.kind === "grenade" ? "Граната в харю" : (e.kind === "bottle" ? (levelId === "kostya" ? "Бутылка в Костю" : "Бутылка в Юрца") : (e.from === "lysy" ? "Лысый вмазал" : "Дробь"));
+              if (lives <= 0) {
+                say(wound + "! Всё.");
+                finish(false);
+                return;
+              }
+              mercyT = 5;
+              say(wound + "! ×" + lives + ". Звёздочки 5 с. Передышка.");
               continue;
             }
             if (e.y > H + 8) { enemies.splice(i, 1); continue; }
@@ -2010,6 +2033,7 @@
             buzz(18, true);
           } else if (boss.kind === "ufo") {
             enemies.push({ x: boss.x, y: boss.y + boss.r, vx: (Math.random() - 0.5) * 70, fall: 230 + Math.random() * 50, r: 8, kind: "grenade" });
+            boss.spit = 3 + Math.random();
             say("НЛО кидает гранату! Увернись!");
           } else {
             enemies.push({ x: boss.x, y: boss.y + boss.r, vx: 0, fall: 200 + Math.random() * 80, r: 9, kind: "egg" });
@@ -2319,7 +2343,7 @@
 
     var CANDY = ["#ff4d6d", "#ff9f1c", "#ffe14a", "#2ec4b6", "#4d7cff", "#b388ff", "#ff7ab0", "#7cff6b"];
     function brickColor(br) {
-      if (br.gold) return "#e8c36a";
+      if (br.gold) return "#ffd24a";
       if (br.life) return "#7cff6b";
       if (br.shell) return br.hp >= 2 ? "#3a6a22" : "#8fba5a";
       if (br.ufo) return "#9b6bff";
@@ -2424,16 +2448,32 @@
       rr(br.x + 0.5, br.y + 0.5, br.w - 1, br.h - 1, 5);
       ctx.stroke();
       if (br.gold) {
+        var gx = br.x + 3, gy = br.y + 3, gw = br.w - 6, gh = br.h - 6;
+        var ing = ctx.createLinearGradient(gx, gy, gx + gw, gy + gh);
+        ing.addColorStop(0, "#fff6c0");
+        ing.addColorStop(0.28, "#ffe14a");
+        ing.addColorStop(0.62, "#e0a018");
+        ing.addColorStop(1, "#7a4e08");
+        ctx.fillStyle = ing;
+        ctx.beginPath();
+        ctx.moveTo(gx + gw * 0.14, gy);
+        ctx.lineTo(gx + gw * 0.86, gy);
+        ctx.lineTo(gx + gw, gy + gh);
+        ctx.lineTo(gx, gy + gh);
+        ctx.closePath();
+        ctx.fill();
+        ctx.fillStyle = "rgba(255,255,255,0.62)";
+        ctx.fillRect(gx + gw * 0.22, gy + 2, Math.max(3, gw * 0.16), Math.max(2, gh * 0.32));
         ctx.strokeStyle = "#fff6c0";
         ctx.lineWidth = 2;
-        rr(br.x + 2, br.y + 2, br.w - 4, br.h - 4, 3);
+        rr(br.x + 1, br.y + 1, br.w - 2, br.h - 2, 4);
         ctx.stroke();
-        ctx.fillStyle = "#5a3208";
-        ctx.font = "800 10px Manrope, sans-serif";
-        ctx.textAlign = "center";
-        ctx.textBaseline = "middle";
-        ctx.fillText("З", br.x + br.w / 2, br.y + br.h / 2);
-        ctx.textBaseline = "alphabetic";
+        ctx.globalAlpha = 0.4 + 0.6 * Math.abs(Math.sin((last || 0) * 0.007 + br.c + br.r));
+        ctx.fillStyle = "#fff";
+        ctx.beginPath();
+        ctx.arc(br.x + br.w * 0.72, br.y + br.h * 0.38, 1.5, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.globalAlpha = 1;
       } else if (br.life) {
         ctx.fillStyle = "#143018";
         ctx.font = "800 11px Manrope, sans-serif";
@@ -2691,23 +2731,48 @@
         if (!ff || ff.hp <= 0) continue;
         fimg = floImg[ff.kind];
         ctx.save();
-        ctx.fillStyle = ff.sacred ? "#e8c36a" : ff.bottle ? "#8a909a" : "#c46a3a";
-        ctx.beginPath(); ctx.ellipse(ff.x, ff.y, ff.r * 1.12, ff.r * 0.72, 0, 0, Math.PI * 2); ctx.fill();
-        if (ff.sacred) {
+        if (ff.sacred && (vodkaT > 0 || vodkaEver)) {
+          ctx.fillStyle = "#e8c36a";
+          ctx.beginPath();
+          ctx.ellipse(ff.x, ff.y + 8, ff.r * 1.2, ff.r * 0.38, 0, 0, Math.PI * 2);
+          ctx.fill();
           ctx.strokeStyle = "#fff6c0";
           ctx.lineWidth = 2;
           ctx.stroke();
-        }
-        if (fimg) {
-          ctx.beginPath(); ctx.arc(ff.x, ff.y, ff.r * 0.86, 0, Math.PI * 2); ctx.clip();
-          ctx.drawImage(fimg, ff.x - ff.r, ff.y - ff.r, ff.r * 2, ff.r * 2);
+          ctx.fillStyle = "rgba(220,245,255,0.92)";
+          ctx.beginPath();
+          ctx.ellipse(ff.x, ff.y - 6, ff.r * 0.78, ff.r * 0.58, 0, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.strokeStyle = "rgba(120,210,255,0.95)";
+          ctx.lineWidth = 2;
+          ctx.stroke();
+          if (fimg) {
+            ctx.save();
+            ctx.beginPath();
+            ctx.arc(ff.x, ff.y - 6, ff.r * 0.5, 0, Math.PI * 2);
+            ctx.clip();
+            ctx.drawImage(fimg, ff.x - ff.r * 0.55, ff.y - 6 - ff.r * 0.55, ff.r * 1.1, ff.r * 1.1);
+            ctx.restore();
+          }
         } else {
-          ctx.fillStyle = "#111";
-          ctx.font = "800 16px Manrope, sans-serif";
-          ctx.textAlign = "center";
-          ctx.textBaseline = "middle";
-          ctx.fillText((FLO_NAME[ff.kind] || "?").slice(0, 1), ff.x, ff.y + 1);
-          ctx.textBaseline = "alphabetic";
+          ctx.fillStyle = ff.sacred ? "#e8c36a" : ff.bottle ? "#8a909a" : "#c46a3a";
+          ctx.beginPath(); ctx.ellipse(ff.x, ff.y, ff.r * 1.12, ff.r * 0.72, 0, 0, Math.PI * 2); ctx.fill();
+          if (ff.sacred) {
+            ctx.strokeStyle = "#fff6c0";
+            ctx.lineWidth = 2;
+            ctx.stroke();
+          }
+          if (fimg) {
+            ctx.beginPath(); ctx.arc(ff.x, ff.y, ff.r * 0.86, 0, 0, Math.PI * 2); ctx.clip();
+            ctx.drawImage(fimg, ff.x - ff.r, ff.y - ff.r, ff.r * 2, ff.r * 2);
+          } else {
+            ctx.fillStyle = "#111";
+            ctx.font = "800 16px Manrope, sans-serif";
+            ctx.textAlign = "center";
+            ctx.textBaseline = "middle";
+            ctx.fillText((FLO_NAME[ff.kind] || "?").slice(0, 1), ff.x, ff.y + 1);
+            ctx.textBaseline = "alphabetic";
+          }
         }
         ctx.restore();
         ctx.fillStyle = "#fff6c0";
@@ -2790,6 +2855,35 @@
       ctx.globalAlpha = 1;
       if (phase === "serve") drawAim();
       drawPaddle();
+      if (mercyT > 0) {
+        var spin = (last || 0) * 0.006;
+        var si, sa, sx, sy;
+        var scx = paddle.x;
+        var scy = paddle.y + paddle.h * 0.28;
+        ctx.save();
+        for (si = 0; si < 4; si++) {
+          sa = spin + si * Math.PI / 2;
+          sx = scx + Math.cos(sa) * 28;
+          sy = scy + Math.sin(sa) * 12;
+          ctx.save();
+          ctx.translate(sx, sy);
+          ctx.rotate(sa);
+          ctx.fillStyle = si % 2 ? "#fff" : "#ffe14a";
+          ctx.beginPath();
+          ctx.moveTo(0, -5);
+          ctx.lineTo(1.6, -1.6);
+          ctx.lineTo(5, 0);
+          ctx.lineTo(1.6, 1.6);
+          ctx.lineTo(0, 5);
+          ctx.lineTo(-1.6, 1.6);
+          ctx.lineTo(-5, 0);
+          ctx.lineTo(-1.6, -1.6);
+          ctx.closePath();
+          ctx.fill();
+          ctx.restore();
+        }
+        ctx.restore();
+      }
       drawLaserHud();
       if (vodkaT > 0) {
         var pulse = 0.28 + 0.12 * Math.sin((last || 0) * 0.01);
@@ -2827,6 +2921,11 @@
       if (vodkaT > 0) {
         ctx.fillStyle = "rgba(232,195,106,0.95)";
         ctx.fillText(vodkaEver ? "водка до конца" : ("водка " + Math.ceil(vodkaT) + "с"), 12, fxY);
+        fxY += 13;
+      }
+      if (mercyT > 0) {
+        ctx.fillStyle = "rgba(255,246,192,0.95)";
+        ctx.fillText("звёзды " + Math.ceil(mercyT) + "с", 12, fxY);
         fxY += 13;
       }
       if (freeze > 0) {
