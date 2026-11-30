@@ -2773,6 +2773,28 @@ html.av-nodock [data-app-dock] {
 }
 .av-score-z { background: #6a9a52; color: #12200e; }
 .av-score-y { background: #c46a3a; color: #fff; }
+.av-lvl-row { display: inline-flex; align-items: center; gap: 5px; white-space: nowrap; }
+.av-lvl-q {
+  position: relative;
+  display: inline-block;
+  min-width: 1.15em;
+  padding: 0 7px;
+  font-weight: 800;
+  line-height: 1.2;
+  text-align: center;
+}
+.av-lvl-q::before,
+.av-lvl-q::after {
+  content: "";
+  position: absolute;
+  width: 5px;
+  height: 8px;
+  border-color: currentColor;
+  border-style: solid;
+  pointer-events: none;
+}
+.av-lvl-q::before { left: 0; top: 0; border-width: 2px 0 0 2px; }
+.av-lvl-q::after { right: 0; bottom: 0; border-width: 0 2px 2px 0; }
 .av-menu,
 .av-end {
   position: absolute;

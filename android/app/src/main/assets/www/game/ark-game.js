@@ -517,7 +517,7 @@
 
     var hud = document.createElement("div");
     hud.className = "av-hud ark-hud";
-    hud.innerHTML = '<span class="av-score av-score-z">「1」</span><span class="av-score av-score-y">×3</span>';
+    hud.innerHTML = '<span class="av-score av-score-z"><span class="av-lvl-row"><span class="av-lvl-q">1</span></span></span><span class="av-score av-score-y">×3</span>';
 
     var shotBtn = document.createElement("button");
     shotBtn.type = "button";
@@ -954,7 +954,9 @@
       var hi;
       for (hi = 0; hi < Math.max(0, lives); hi++) hearts += "♥";
       if (!hearts) hearts = "×0";
-      hud.querySelector(".av-score-z").textContent = "「" + (CHAIN.indexOf(levelId) + 1) + "」  " + hearts;
+      var lvlN = CHAIN.indexOf(levelId) + 1;
+      if (lvlN < 1) lvlN = 1;
+      hud.querySelector(".av-score-z").innerHTML = '<span class="av-lvl-row"><span class="av-lvl-q">' + lvlN + '</span> ' + hearts + '</span>';
       hud.querySelector(".av-score-y").textContent = String(score);
       shotBtn.hidden = true;
     }
