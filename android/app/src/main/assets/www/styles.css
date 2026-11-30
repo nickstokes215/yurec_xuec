@@ -2349,15 +2349,7 @@ html.av-nodock [data-app-dock] {
   overflow: hidden !important;
 }
 .page.av-fill .av-back { margin-bottom: 0; }
-.page.sto-fill > a.av-back {
-  position: fixed;
-  top: calc(62px + env(safe-area-inset-top, 0px));
-  left: max(8px, env(safe-area-inset-left, 0px));
-  z-index: 90;
-  background: rgba(11, 11, 12, 0.92);
-  border-radius: 999px;
-  box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.08);
-}
+.page.sto-fill > a.av-back[hidden] { display: none !important; }
 #av-root, .av-host {
   flex: 1;
   min-height: 0;

@@ -188,7 +188,8 @@
       text-shadow: 0 0 10px rgba(255, 212, 82, 0.7);
       min-width: 44px;
       text-align: right;
-    }#sto-root .bank-led.is-bump{
+    }#sto-root .bank-led[hidden]{ display: none !important; }
+    #sto-root .bank-led.is-bump{
       animation: bankBump 0.45s ease;
     }
 
@@ -824,9 +825,10 @@
   -webkit-overflow-scrolling: touch;
   max-width: none;
   margin: 0;
-  padding: 42px 10px 12px;
+  padding: 8px 10px 12px;
   background: transparent;
 }
+#sto-root.is-menu .studio-shell { padding-top: 40px; }
 #sto-root .studio-spotlights { display: none; }
 #sto-root .tv-header { background: var(--surface); border-color: var(--gold); box-shadow: none; }
 #sto-root .tv-stage { background: transparent; border: 0; box-shadow: none; padding: 8px 2px 12px; }
