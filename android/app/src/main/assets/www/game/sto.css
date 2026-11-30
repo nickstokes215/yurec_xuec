@@ -190,6 +190,7 @@
       min-width: 44px;
       text-align: right;
     }#sto-root .bank-led[hidden]{ display: none !important; }
+    #sto-root .tv-header[hidden] { display: none !important; }
     #sto-root .bank-led.is-bump{
       animation: bankBump 0.45s ease;
     }

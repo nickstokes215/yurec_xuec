@@ -2349,7 +2349,15 @@ html.av-nodock [data-app-dock] {
   overflow: hidden !important;
 }
 .page.av-fill .av-back { margin-bottom: 0; }
-.page.sto-fill > a.sto-back {
+.page.sto-fill > .sto-top {
+  display: flex;
+  align-items: center;
+  flex: 0 0 auto;
+  height: 40px;
+  margin: 0 0 4px;
+  gap: 8px;
+}
+.page.sto-fill > .sto-top > a.sto-back {
   position: relative;
   top: auto;
   left: auto;
@@ -2358,7 +2366,7 @@ html.av-nodock [data-app-dock] {
   align-items: center;
   flex: 0 0 auto;
   height: 40px;
-  margin: 0 0 4px;
+  margin: 0;
   padding: 0;
   font-size: 15px;
   font-weight: 650;
@@ -2366,6 +2374,28 @@ html.av-nodock [data-app-dock] {
   text-transform: none;
   color: var(--muted);
 }
+.sto-top-controls {
+  margin-left: auto;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex: 0 0 auto;
+}
+.sto-top-btn {
+  width: 34px;
+  height: 34px;
+  padding: 0;
+  border-radius: 8px;
+  border: 1px solid var(--line, rgba(255, 255, 255, 0.16));
+  background: transparent;
+  color: var(--muted);
+  font-size: 16px;
+  line-height: 1;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+.sto-top-btn.is-off { opacity: 0.38; }
 #av-root, .av-host {
   flex: 1;
   min-height: 0;

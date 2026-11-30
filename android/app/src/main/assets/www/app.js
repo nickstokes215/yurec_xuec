@@ -6996,7 +6996,13 @@ function stopSto() {
   stoHandle = null;
 }
 function renderSto() {
-  var html = '<a class="back sto-back" href="#/game">← Игры</a>' +
+  var html = '<div class="sto-top">' +
+      '<a class="back sto-back" href="#/game">← Игры</a>' +
+      '<div class="sto-top-controls">' +
+        '<button type="button" class="sto-top-btn" id="btnSound" title="Звук" aria-label="Звук">🔊</button>' +
+        '<button type="button" class="sto-top-btn" id="btnVibe" title="Вибрация" aria-label="Вибрация">📳</button>' +
+      '</div>' +
+    '</div>' +
     '<div id="sto-root" class="av-host"></div>';
   return shell(html, "game", null, { hideDock: true }).replace('<div class="page">', '<div class="page av-fill sto-fill">');
 }
