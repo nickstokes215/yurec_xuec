@@ -489,6 +489,7 @@
     var titleTaps = 0;
     var titleTapAt = 0;
     var pendingVodka = false;
+    var dirty = false;
 
     var wrap = document.createElement("div");
     wrap.className = "av-stage";
@@ -743,6 +744,7 @@
       unlockAudio();
       if (phase === "play" || phase === "serve") {
         catchCap("vodka");
+        dirty = true;
       } else {
         pendingVodka = true;
         cheatMsg.hidden = false;
@@ -862,6 +864,7 @@
     var helpers = [];
     var helpFlags = { lysy: false, ufo: false, batya: false };
     var rainT = 0;
+    var dryT = 0;
     var rainN = -1;
     var goldTold = false;
     var pointerX = W / 2;
@@ -1026,7 +1029,7 @@
           return { x: f.x, y: f.y, vx: f.vx, r: f.r, hp: f.hp, max: f.max, t: f.t || 0, kind: f.kind, spitEvery: f.spitEvery || 0, must: !!f.must, sacred: !!f.sacred, gift: f.gift || "", bottle: !!f.bottle };
         }),
         laserShots: laserShots, glue: !!glue, glueT: glueT, fireball: fireball, freeze: freeze, vodkaT: vodkaT, magnet: magnet,
-        serveStuck: !!serveStuck, helpFlags: helpFlags, matchAt: matchAt
+        serveStuck: !!serveStuck, helpFlags: helpFlags, matchAt: matchAt, dirty: !!dirty
       };
       try { localStorage.setItem(SNAP, JSON.stringify(s)); } catch (e) {}
     }
@@ -1248,10 +1251,20 @@
       if (!keep) {
         clearSnap();
         cleanBegin(id);
+        dirty = !!pendingVodka;
       }
       unlockAudio();
       levelId = id;
-      cfg = LEVELS[id];
+      cfg = Object.assign({}, LEVELS[id]);
+      var pitied = false;
+      try {
+        var slipBag = JSON.parse(localStorage.getItem("yurec-ark-stats") || "{}") || {};
+        if ((slipBag[id] && slipBag[id].slip) >= 3) {
+          pitied = true;
+          cfg.speed = Math.round((cfg.speed || 320) * 0.88);
+          cfg.paddleW = Math.round((cfg.paddleW || 88) * 1.12);
+        }
+      } catch (ePity) {}
       lives = (id === "boss" || id === "batya" || id === "kostya") ? Math.max(1, lives || 3) : (cfg.lives || 3);
       if ((id === "boss" || id === "batya" || id === "kostya") && lives < 1) lives = 3;
       score = score || 0;
@@ -1260,8 +1273,9 @@
       glueT = 0;
       fireball = 0;
       freeze = 0;
-      vodkaT = pendingVodka ? 15 : 0;
-      pendingVodka = false;
+      vodkaT = (!keep && pendingVodka) ? 15 : (keep ? vodkaT : 0);
+      if (!keep) pendingVodka = false;
+      dryT = keep ? dryT : 0;
       facePop = 0;
       rainT = 0;
       rainN = -1;
@@ -1296,6 +1310,10 @@
       if (id === "kostya") {
         boss = { x: W / 2, y: 56, vx: 110, r: 36, hp: 16, max: 16, t: 0, kind: "yurec", spit: 2.2 + Math.random() * 1.2 };
       }
+      if (pitied && boss) {
+        boss.max = Math.max(4, Math.round((boss.max || boss.hp) * 0.9));
+        boss.hp = boss.max;
+      }
       spawnFloaters(id);
       kitEl.hidden = id !== "kostya";
       matchAt = Date.now();
@@ -1309,10 +1327,10 @@
       phase = "serve";
       paused = false;
       syncPause();
-      if (vodkaT > 0) say("ВОДКА! Щит " + Math.round(vodkaT) + " с. Мяч не падает.", 3.2);
-      else say(cfg.label);
-      if (!raf) loop(0);
       if (!keep) {
+        var openLine = vodkaT > 0 ? ("ВОДКА! Щит " + Math.round(vodkaT) + " с. Мяч не падает.") : cfg.label;
+        if (pitied) openLine = "Двор сжалился. Шарик чуть тише, ракетка чуть шире. " + openLine;
+        say(openLine, pitied || vodkaT > 0 ? 4.6 : 2.4);
         saveSnap();
         openCoach(id);
       }
@@ -1344,6 +1362,7 @@
       matchAt = s.matchAt || Date.now();
       phase = s.phase === "serve" ? "serve" : "play";
       paused = true;
+      if (s.dirty) dirty = true;
       paintHud();
       syncPause();
       last = 0;
@@ -1360,6 +1379,7 @@
         var st = JSON.parse(localStorage.getItem("yurec-ark-stats") || "{}");
         var row = st[levelId] || emptyRow();
         row.w = (row.w || 0) + 1;
+        row.slip = 0;
         var took = Date.now() - matchAt;
         if (row.best == null || took < row.best) row.best = took;
         if (row.hi == null || score > row.hi) row.hi = score;
@@ -1373,6 +1393,7 @@
         var st = JSON.parse(localStorage.getItem("yurec-ark-stats") || "{}");
         var row = st[levelId] || emptyRow();
         row.l = (row.l || 0) + 1;
+        row.slip = (row.slip || 0) + 1;
         if (row.hi == null || score > row.hi) row.hi = score;
         st[levelId] = row;
         localStorage.setItem("yurec-ark-stats", JSON.stringify(st));
@@ -1448,14 +1469,21 @@
       if (levelId === "kostya") { winTitle = "Юрец — легенда!"; winLead = "Костя — читер. Лысый, НЛО и Батя прикрывали. Тщетно. Юрец всё равно легенда Шотмана."; }
       var html = "<h3>" + (won ? winTitle : "Проиграл двор") + "</h3>";
       html += '<p class="av-lead">' + (won ? winLead : "Ракетки кончились. Совок победил на этот раз.") + " Очки: " + score + ".</p>";
+      if (dirty) html += '<p class="av-fair">Этот заход нечестный. Щит включали руками. На победы и рекорды это не влияет.</p>';
       if (!won && hallFits(score)) {
         html += '<form class="av-hall-ask"><p class="av-lead">В таблицу. Как подписать?</p>' +
           '<input class="av-cheat-in av-hall-name" maxlength="16" value="' + hallEsc(hallNick()) + '" />' +
           '<button type="submit" class="av-next">Вписать</button></form>';
       }
       html += '<div class="ark-end-btns">';
-      if (won && next) html += '<button type="button" class="av-next av-level-next">Следующий уровень</button>';
-      if (!won) html += '<button type="button" class="av-again">Сыграть ещё раз</button>';
+      if (dirty) {
+        html += '<button type="button" class="av-again">Переиграть уровень</button>';
+        if (won && next) html += '<button type="button" class="av-next av-level-next">Продолжить</button>';
+        else html += '<button type="button" class="av-next av-fair-go">Продолжить</button>';
+      } else {
+        if (won && next) html += '<button type="button" class="av-next av-level-next">Следующий уровень</button>';
+        if (!won) html += '<button type="button" class="av-again">Сыграть ещё раз</button>';
+      }
       html += '<button type="button" class="av-info av-hall-end">Таблица рекордов</button>';
       html += '<button type="button" class="av-menu-btn">Выйти из игры</button>';
       html += "</div>";
@@ -1469,6 +1497,8 @@
       }
       var againBtn = end.querySelector(".av-again");
       if (againBtn) againBtn.onclick = function () { startLevel(levelId); };
+      var fairGo = end.querySelector(".av-fair-go");
+      if (fairGo) fairGo.onclick = function () { goMenu(); };
       end.querySelector(".av-menu-btn").onclick = function () { goMenu(); };
       var hallEnd = end.querySelector(".av-hall-end");
       if (hallEnd) hallEnd.onclick = function () { openHall(); };
@@ -1565,6 +1595,7 @@
 
     function hitBrick(br, force) {
       if (!br.alive) return;
+      dryT = 0;
       if (br.gold && !force) {
         beep(140, 0.04, 0.03);
         if (!goldTold) {
@@ -1640,6 +1671,15 @@
     function step(dt) {
       if (phase === "over" || phase === "menu") return;
       if (bannerT > 0) bannerT -= dt;
+      if (phase === "play") {
+        dryT += dt;
+        if (dryT >= 20) {
+          dryT = 0;
+          caps.push({ x: W * 0.34, y: 36, kind: "glue", vy: 105 });
+          caps.push({ x: W * 0.66, y: 36, kind: "laser", vy: 105 });
+          say("Долго без кирпича. С неба клей и лазер.", 3.8);
+        }
+      }
       if (phase === "play" || phase === "serve") {
         quipT -= dt;
         if (quipT <= 0) {

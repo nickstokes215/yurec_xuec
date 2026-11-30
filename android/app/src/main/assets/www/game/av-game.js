@@ -728,6 +728,7 @@
     });
     var stickyMode = false;
     var pendingImmune = false;
+    var dirty = false;
     var titleTaps = 0;
     var titleTapAt = 0;
     function tapPomoyka() {
@@ -741,9 +742,14 @@
           pendingImmune = true;
           cheatMsg.hidden = false;
           cheatMsg.textContent = "Чит: иммунитет, как после водки. Юрец не берётся.";
-        } else vodkaY = 15;
-        say("Чит: иммунитет, как после водки. Юрец не берётся.");
-        beep(880, 0.12, 0.05);
+          say("Чит: иммунитет, как после водки. Юрец не берётся.");
+          beep(880, 0.12, 0.05);
+        } else if (phase === "play" || phase === "serve") {
+          vodkaY = 15;
+          dirty = true;
+          say("Чит: иммунитет, как после водки. Юрец не берётся.");
+          beep(880, 0.12, 0.05);
+        }
       }
     }
     head.querySelector(".av-title").addEventListener("click", tapPomoyka);
@@ -1091,7 +1097,7 @@
         shotY: shotY, shotZ: shotZ, laserY: laserY, laserZ: laserZ,
         rallyT: rallyT,
         bonus: { live: !!bonus.live, x: bonus.x, y: bonus.y, kind: bonus.kind, wait: bonus.wait, t: bonus.t },
-        matchAt: matchAt
+        matchAt: matchAt, dirty: !!dirty
       };
       try { localStorage.setItem(SNAP, JSON.stringify(s)); } catch (e) {}
     }
@@ -1260,6 +1266,17 @@
       laughT = 0;
       batyaGunT = 14;
       svetaDumpT = 10;
+      if (!keep) dirty = !!pendingImmune;
+      var pitied = false;
+      if ((loadStats()[id] || {}).slip >= 3) {
+        pitied = true;
+        cfg.ai = Math.round((cfg.ai || 200) * 0.84);
+        cfg.ball = Math.round((cfg.ball || 300) * 0.9);
+        cfg.max = Math.round((cfg.max || 500) * 0.92);
+        if (cfg.accel) cfg.accel = Math.max(1.012, cfg.accel - 0.008);
+        cfg.err = Math.round((cfg.err || 20) * 1.28);
+        cfg.playerR = (cfg.playerR || 50) + 6;
+      }
       vodkaY = pendingImmune ? 15 : 0;
       pendingImmune = false;
       vodkaZ = 0;
@@ -1302,6 +1319,12 @@
       syncPause();
       paintHud();
       resetBall("yurec");
+      if (!keep) {
+        var pityLine = [];
+        if (pitied) pityLine.push("Двор сжалился. Этот заход чуть легче, пока уровень не взят.");
+        if (vodkaY > 0) pityLine.push("Щит включён руками. В конце об этом напомнят.");
+        if (pityLine.length) say(pityLine.join(" "), 4.6);
+      }
       last = 0;
       lesson = null;
       if (!keep && !coachSeen()[id]) beginLesson(id);
@@ -1311,6 +1334,7 @@
     function resumeSnap(s) {
       if (!s) return;
       startMatch(s.id, true);
+      if (s.dirty) dirty = true;
       scoreY = s.scoreY || 0;
       scoreZ = s.scoreZ || 0;
       yurec.x = s.yx || W / 2;
@@ -1463,11 +1487,13 @@
       if (!s[diffId]) s[diffId] = emptyRow();
       if (win) {
         s[diffId].w += 1;
+        s[diffId].slip = 0;
         if (s[diffId].best == null || dur < s[diffId].best) s[diffId].best = dur;
         s.streak += 1;
         if (s.streak > s.bestStreak) s.bestStreak = s.streak;
       } else {
         s[diffId].l += 1;
+        s[diffId].slip = (s[diffId].slip || 0) + 1;
         s.streak = 0;
         avNoteDeath();
       }
@@ -1502,13 +1528,18 @@
         (s.pf || s.pa ? " · очки " + s.pf + " : " + s.pa : "") +
         "</span>" +
         "</p>" +
+        (dirty ? '<p class="av-fair">Этот заход нечестный. Щит включали руками. На победы и рекорды это не влияет.</p>' : "") +
         (!win && hallFits(matchPoints(win))
           ? '<form class="av-hall-ask"><p class="av-lead">В таблицу. Очки ' + matchPoints(win) + ". Как подписать?</p>" +
             '<input class="av-cheat-in av-hall-name" maxlength="16" value="' + hallEsc(hallNick()) + '" />' +
             '<button type="submit" class="av-next">Вписать</button></form>'
           : "") +
-        (!win ? '<button type="button" class="av-again">Сыграть ещё раз</button>' : "") +
-        (nextId ? '<button type="button" class="av-next av-level-next">Следующий уровень</button>' : "") +
+        ((dirty || !win) ? '<button type="button" class="av-again">' + (dirty ? "Переиграть уровень" : "Сыграть ещё раз") + "</button>" : "") +
+        (dirty
+          ? (win && nextId
+            ? '<button type="button" class="av-next av-level-next">Продолжить</button>'
+            : '<button type="button" class="av-next av-fair-go">Продолжить</button>')
+          : (nextId ? '<button type="button" class="av-next av-level-next">Следующий уровень</button>' : "")) +
         '<button type="button" class="av-info av-hall-end">Таблица рекордов</button>' +
         '<button type="button" class="av-menu-btn">Выйти из игры</button>';
       var againBtn = end.querySelector(".av-again");
@@ -1525,6 +1556,8 @@
         };
       }
       end.querySelector(".av-menu-btn").onclick = function () { goMenu(); };
+      var fairGo = end.querySelector(".av-fair-go");
+      if (fairGo) fairGo.onclick = function () { goMenu(); };
       var hallEnd = end.querySelector(".av-hall-end");
       if (hallEnd) hallEnd.onclick = function () { openHall(); };
       var hallForm = end.querySelector(".av-hall-ask");

@@ -11,6 +11,7 @@
   var TUT_KEY = "yurec-yt-seen-tut";
   var COACH_KEY = "yurec-yt-coach";
   var CLEARS_KEY = "yurec-yt-clears";
+  var ROWS_KEY = "yurec-yt-rows";
   var SNAP_KEY = "yurec-yt-snap";
   var LINE_SCORES = [0, 100, 300, 500, 900];
 
@@ -55,11 +56,16 @@
     { id: "first-line", img: "yt-prize-line.jpg", title: "Порядок в трёшке", desc: "Первый полный ряд. Линолеум лёг ровно, Юрец орёт, что так и задумал." },
     { id: "yurtris-quad", img: "yt-prize-quad.jpg", title: "Четыре этажа", desc: "Четыре ряда одним падением. Это и есть Юртрис, не спорь с двором." },
     { id: "level-3", img: "yt-prize-kiosk.jpg", title: "Свой в киоске", desc: "Третий уровень, вечерний Шотман. В ларьке уже кивают." },
+    { id: "level-4", img: "yt-prize-disc.jpg", title: "Диск «Радуги»", desc: "Четвёртый уровень. Диск крутится, двор уже не спит." },
     { id: "combo-streak", img: "yt-prize-combo.jpg", title: "Холодная голова", desc: "Три уборки подряд, без пустой постановки. Редкость для этого двора." },
     { id: "hall-of-fame", img: "yt-prize-hall.jpg", title: "Легенда двора", desc: "Пять тысяч очков за одну партию. Корона кривая, но своя." },
     { id: "champion-5", img: "yt-prize-ladle.jpg", title: "Золотой половник", desc: "Пятый уровень снят. Зинаида это не признает, половник признает." },
     { id: "night-shift", img: "yt-prize-night.jpg", title: "Ночная смена", desc: "Шестой уровень: снизу полез мусор. Помойка не спит." },
-    { id: "champion-10", img: "yt-prize-emperor.jpg", title: "Императорский стакан", desc: "Десятый уровень пройден. Стакан пустой, корона бумажная, двор помнит." }
+    { id: "level-7", img: "yt-prize-dawn.jpg", title: "Киоск до утра", desc: "Седьмой уровень. Газета кончилась, мел нет." },
+    { id: "level-8", img: "yt-prize-granny.jpg", title: "Бабка не спит", desc: "Восьмой уровень. Мусор снизу, половник сверху." },
+    { id: "level-9", img: "yt-prize-pass.jpg", title: "Смена Лысого", desc: "Девятый уровень. Пропуск не спросили, стакан спросили." },
+    { id: "champion-10", img: "yt-prize-emperor.jpg", title: "Императорский стакан", desc: "Десятый уровень пройден. Стакан пустой, корона бумажная, двор помнит." },
+    { id: "ten-k", img: "yt-prize-ten.jpg", title: "Десять тысяч", desc: "Десять тысяч за одну партию. Калькулятор кивает, корона кривая." }
   ];
   var BARKS = [
     "Жизнь без шавермы — пустая хрень. Жизнь без ряда — тоже.",
@@ -242,6 +248,7 @@
     var holdTimer = 0;
     var barkI = Math.floor(Math.random() * BARKS.length);
     var barkAcc = 0;
+    var barkWait = 17000;
     function markMatch(on) {
       try {
         root._yurecMatch = !!on;
@@ -263,6 +270,28 @@
       if (n <= 1) return true;
       var c = clears();
       return !!(c[n - 1] || c[String(n - 1)]);
+    }
+    function levelRows() {
+      var raw = readJson(ROWS_KEY, {});
+      return raw && typeof raw === "object" ? raw : {};
+    }
+    function levelRow(n) {
+      var row = levelRows()[String(n)] || {};
+      return { w: row.w || 0, l: row.l || 0, best: row.best || 0 };
+    }
+    function noteLevel(won, points) {
+      var rows = levelRows();
+      var key = String(level().level);
+      var row = rows[key] || { w: 0, l: 0, best: 0 };
+      if (won) row.w = (row.w || 0) + 1;
+      else row.l = (row.l || 0) + 1;
+      if (points > (row.best || 0)) row.best = points;
+      rows[key] = row;
+      writeJson(ROWS_KEY, rows);
+    }
+    function rowLine(n) {
+      var row = levelRow(n);
+      return "выиграл " + row.w + " · проиграл " + row.l + " · рекорд " + (row.best ? row.best : "нет");
     }
     function markClear(n) {
       var c = clears();
@@ -299,6 +328,7 @@
       barkI = (barkI + 1) % BARKS.length;
       bark.textContent = BARKS[barkI];
       barkAcc = 0;
+      barkWait = 15000 + Math.random() * 5000;
     }
     function pull() {
       if (!bag.length) {
@@ -520,7 +550,7 @@
         b.disabled = !open;
         var sub = !open ? "закрыто · сначала предыдущий"
           : (done ? "пройден · " : "открыт · ") + lv.speed + " · цель " + lv.target + (lv.junk ? " · мусор" : "");
-        b.innerHTML = '<span class="av-diff-txt"><b>' + lv.level + ". " + lv.title + "</b><span>" + sub + "</span></span>";
+        b.innerHTML = '<span class="av-diff-txt"><b>' + lv.level + ". " + lv.title + "</b><span>" + sub + '</span><span class="yt-row-stat">' + rowLine(lv.level) + "</span></span>";
         if (open) b.addEventListener("click", function () { startLevel(lv.level, false); });
         box.appendChild(b);
       });
@@ -551,6 +581,7 @@
         localStorage.removeItem(SCORES_KEY);
         localStorage.removeItem(PRIZES_KEY);
         localStorage.removeItem(CLEARS_KEY);
+        localStorage.removeItem(ROWS_KEY);
         localStorage.removeItem(SNAP_KEY);
         localStorage.removeItem(COACH_KEY);
       } catch (e) {}
@@ -602,14 +633,34 @@
       for (i = 0; i < PRIZES.length; i++) {
         on = got.indexOf(PRIZES[i].id) >= 0;
         html += '<article class="yt-prize' + (on ? "" : " is-off") + '">' +
-          '<img src="game/' + esc(PRIZES[i].img) + '" alt="" />' +
+          '<button type="button" class="yt-zoom" data-src="game/' + esc(PRIZES[i].img) + '" data-title="' + esc(PRIZES[i].title) + '">' +
+          '<img src="game/' + esc(PRIZES[i].img) + '" alt="" /></button>' +
           "<div><b>" + esc(PRIZES[i].title) + "</b><span>" + esc(PRIZES[i].desc) + (on ? " · есть" : " · ещё нет") + "</span></div></article>";
       }
       html += '<button type="button" class="av-menu-btn" id="yt-back">Назад</button>';
       sheet.innerHTML = html;
       sheet.hidden = false;
       menu.hidden = true;
+      var pics = sheet.querySelectorAll(".yt-zoom");
+      var pi;
+      for (pi = 0; pi < pics.length; pi++) {
+        pics[pi].onclick = function () { openPrizePic(this.getAttribute("data-src"), this.getAttribute("data-title")); };
+      }
       sheet.querySelector("#yt-back").onclick = closeSheet;
+    }
+    function openPrizePic(src, title) {
+      var oldBox = document.getElementById("yt-light");
+      if (oldBox && oldBox.parentNode) oldBox.parentNode.removeChild(oldBox);
+      var box = document.createElement("div");
+      box.id = "yt-light";
+      box.className = "yt-lightbox";
+      box.innerHTML = '<img src="' + src + '" alt="" /><b>' + esc(title || "") + '</b><button type="button">Закрыть</button>';
+      box.addEventListener("click", function (e) {
+        if (e.target === box || (e.target && e.target.tagName === "BUTTON")) {
+          if (box.parentNode) box.parentNode.removeChild(box);
+        }
+      });
+      document.body.appendChild(box);
     }
     function closeSheet() {
       sheet.hidden = true;
@@ -691,6 +742,10 @@
       lastT = performance.now();
       dropAcc = 0;
       if (level().startJunk) addGarbage(level().startJunk, true);
+      bark.hidden = false;
+      bark.textContent = "Уровень " + level().level + ". " + rowLine(level().level) + ".";
+      barkAcc = 0;
+      barkWait = 17000;
       spawn();
       paintHold();
       paintHud();
@@ -703,20 +758,26 @@
       paused = false;
       active = null;
       clearSnap();
+      noteLevel(!!won, score);
       if (won) {
         markClear(level().level);
         beep(392, 90, "triangle", 0.05);
         beep(523, 90, "triangle", 0.05, 80);
         beep(659, 110, "triangle", 0.05, 160);
         if (level().level >= 3) unlock("level-3");
+        if (level().level >= 4) unlock("level-4");
         if (level().level >= 5) unlock("champion-5");
         if (level().level >= 6) unlock("night-shift");
+        if (level().level >= 7) unlock("level-7");
+        if (level().level >= 8) unlock("level-8");
+        if (level().level >= 9) unlock("level-9");
         if (level().level >= 10) unlock("champion-10");
       } else {
         beep(311, 140, "sawtooth", 0.04);
         beep(233, 160, "sawtooth", 0.035, 110);
       }
       if (score >= 5000) unlock("hall-of-fame");
+      if (score >= 10000) unlock("ten-k");
       var next = won && level().level < LEVELS.length ? level().level + 1 : 0;
       var askName = score > 0;
       end.innerHTML =
@@ -901,6 +962,7 @@
         if (cleared < 4) sayBark(true);
       } else combo = 0;
       if (score >= 5000) unlock("hall-of-fame");
+      if (score >= 10000) unlock("ten-k");
       paintHud();
       if (score >= level().target) {
         finish(true, "Цель взята. Двор кивает.");
@@ -1056,7 +1118,7 @@
       lastT = t;
       if (phase === "play" && !paused && active) {
         barkAcc += dt;
-        if (barkAcc > 9000) sayBark(true);
+        if (barkAcc > barkWait) sayBark(true);
         dropAcc += dt;
         var step = (slowUntil && t < slowUntil) ? BASE_DROP : level().drop;
         var metaSlow = document.getElementById("yt-next-meta");

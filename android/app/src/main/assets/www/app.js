@@ -7497,11 +7497,11 @@ function renderSvoya() {
       html += '<button type="button" class="svoya-fame' + (on ? "" : " is-dim") + '"' + (on ? ' data-fame-id="' + ids[fi] + '"' : " disabled") + "><img src=\"" + meta.file + '" alt="" /><span>' + esc(on ? meta.title : "ещё в серванте") + "</span></button>";
     }
     html += "</div>";
+    html += '<button type="button" class="svoya-btn gold" id="svoya-back">Назад</button></div>';
     if (svoyaUi.fameRead && got.indexOf(svoyaUi.fameRead) !== -1) {
       var readMeta = svoyaPrizeMeta(svoyaUi.fameRead);
-      html += '<div class="svoya-fame-read"><img src="' + readMeta.file + '" alt="" /><h3>' + esc(readMeta.title) + "</h3><p>" + esc(readMeta.line) + '</p><button type="button" class="svoya-btn gold" id="svoya-fame-close">Закрыть</button></div>';
+      html += '<div class="svoya-fame-pop" id="svoya-fame-pop" role="dialog"><div class="svoya-fame-read"><img src="' + readMeta.file + '" alt="" /><h3>' + esc(readMeta.title) + "</h3><p>" + esc(readMeta.line) + '</p><button type="button" class="svoya-btn gold" id="svoya-fame-close">Закрыть</button></div></div>';
     }
-    html += '<button type="button" class="svoya-btn gold" id="svoya-back">Назад</button></div>';
   }
   if (svoyaUi.spice) {
     html += '<div class="svoya-spice ' + svoyaUi.spice + '" role="status"><b>' +
@@ -7564,7 +7564,14 @@ function bindSvoya() {
       paint();
     });
   }
-  on($("#svoya-fame-close"), "click", function () { svoyaUi.fameRead = ""; paint(); });
+  on($("#svoya-fame-pop"), "click", function (e) {
+    var t = e && e.target;
+    if (!t) return;
+    if (t.id === "svoya-fame-pop" || t.id === "svoya-fame-close") {
+      svoyaUi.fameRead = "";
+      paint();
+    }
+  });
   on($("#svoya-rules"), "click", function () { svoyaUi.screen = "rules"; paint(); });
   on($("#svoya-wipe"), "click", function () {
     if (!svoyaUi.wipe) { svoyaUi.wipe = true; paint(); return; }

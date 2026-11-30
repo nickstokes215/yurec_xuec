@@ -2885,6 +2885,7 @@ html[data-wide="1"] .av-diffs {
   text-overflow: ellipsis;
   color: var(--muted);
 }
+.av-diff .yt-row-stat { white-space: normal; }
 .av-diff-easy { background: #b85a32; color: #fff4ea; }
 .av-diff-easy span { color: rgba(255, 244, 234, 0.8); }
 .av-diff-mid { background: #c9a227; color: #1a1408; }
@@ -3354,6 +3355,53 @@ html[data-wide="1"] .av-diffs {
 .yt-prize b { display: block; font-size: 15px; line-height: 1.2; }
 .yt-prize span { display: block; margin-top: 4px; font-size: 13px; line-height: 1.35; color: var(--muted); }
 .yt-prize.is-off { opacity: 0.42; }
+.yt-prize .yt-zoom {
+  padding: 0;
+  border: 0;
+  background: none;
+  cursor: pointer;
+  flex-shrink: 0;
+  border-radius: 12px;
+}
+.yt-prize .yt-zoom img { display: block; }
+.yt-lightbox {
+  position: fixed;
+  inset: 0;
+  z-index: 90;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  padding: 16px;
+  background: rgba(8, 8, 10, 0.88);
+  text-align: center;
+}
+.yt-lightbox img {
+  max-width: 92vw;
+  max-height: 70vh;
+  border-radius: 16px;
+  object-fit: contain;
+}
+.yt-lightbox b { font-size: 18px; color: #f4e4a1; }
+.yt-lightbox button {
+  padding: 10px 18px;
+  border: 0;
+  border-radius: 12px;
+  background: #1d6b66;
+  color: #e7fffb;
+  font-weight: 650;
+  font-size: 16px;
+}
+.av-fair {
+  margin: 0 0 12px;
+  padding: 10px 12px;
+  border-radius: 12px;
+  background: rgba(161, 45, 45, 0.28);
+  color: #f3d2c4;
+  font-size: 14px;
+  line-height: 1.4;
+}
 .yt-bark {
   margin: 0 12px 6px;
   text-align: center;
@@ -3768,6 +3816,21 @@ a.svoya-back {
 }
 .svoya-fame-read h3 { margin: 0 0 6px; font-size: 18px; }
 .svoya-fame-read p { margin: 0 0 10px; font-size: 14px; line-height: 1.4; color: var(--muted); }
+.svoya-fame-pop {
+  position: fixed;
+  inset: 0;
+  z-index: 90;
+  display: grid;
+  place-items: center;
+  padding: 16px;
+  background: rgba(8, 8, 10, 0.82);
+}
+.svoya-fame-pop .svoya-fame-read {
+  margin: 0;
+  width: min(22rem, 100%);
+  background: #1c1c1f;
+  box-shadow: 0 16px 40px rgba(0, 0, 0, 0.45);
+}
 .svoya-spice {
   position: fixed; inset: 0; z-index: 80;
   display: grid; place-content: center; gap: 8px;

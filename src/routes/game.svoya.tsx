@@ -713,6 +713,7 @@ function SvoyaPage() {
       ) : null}
 
       {screen === "fame" ? (
+        <>
         <div className="svoya-hub">
           <p className="svoya-kicker">{master ? "Магистр" : "Сервант"}</p>
           <h2>Зал славы</h2>
@@ -738,8 +739,13 @@ function SvoyaPage() {
               );
             })}
           </div>
-          {fameRead ? (
-            <div className="svoya-fame-read">
+          <button type="button" className="svoya-btn gold" onClick={() => { setFameRead(null); setScreen("hub"); }}>
+            Назад
+          </button>
+        </div>
+        {fameRead ? (
+          <div className="svoya-fame-pop" role="dialog" aria-modal="true" onClick={() => setFameRead(null)}>
+            <div className="svoya-fame-read" onClick={(e) => e.stopPropagation()}>
               <img src={svoyaPrizeSrc(fameRead as SvoyaPrizeId)} alt="" />
               <h3>{SVOYA_PRIZES.find((x) => x.id === fameRead)?.title}</h3>
               <p>{SVOYA_PRIZES.find((x) => x.id === fameRead)?.line}</p>
@@ -747,11 +753,9 @@ function SvoyaPage() {
                 Закрыть
               </button>
             </div>
-          ) : null}
-          <button type="button" className="svoya-btn gold" onClick={() => { setFameRead(null); setScreen("hub"); }}>
-            Назад
-          </button>
-        </div>
+          </div>
+        ) : null}
+      </>
       ) : null}
 
       {spice ? (
