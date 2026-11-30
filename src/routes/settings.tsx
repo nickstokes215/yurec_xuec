@@ -486,10 +486,9 @@ function SettingsPage() {
         <p className="flex items-center justify-center gap-1.5 text-[11px] font-medium tracking-[0.14em] text-muted uppercase">
           <Sparkles className="size-3.5" />
           Юрец AI
-          <span className="rounded-full bg-elevated px-2 py-0.5 text-[10px] font-semibold tracking-[0.08em] text-muted uppercase">бета</span>
         </p>
         <p className="mt-1 text-center text-[13px] leading-relaxed text-subtle">
-          Импровизация: пишешь Юрцу, он отвечает как в рассказах или как школьник из смс. По умолчанию кнопка стоит и внизу, и сверху рядом с темой. Можно оставить одну или убрать обе.
+          Локальный ИИ, сеть не нужна. Знает сагу, на один вопрос отвечает по-разному и иногда несёт зашквар просто так. Кнопка по умолчанию и внизу, и сверху рядом с темой. Можно оставить одну или убрать обе.
         </p>
         <button
           type="button"

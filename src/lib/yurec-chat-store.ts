@@ -13,6 +13,7 @@ export const CHAT_CHIPS = [
   "Что на помойке дали?",
   "Нашёл работу в газете?",
   "НЛО водку спёрло?",
+  "Неси бред",
 ];
 
 export const CHAT_STARTERS = [

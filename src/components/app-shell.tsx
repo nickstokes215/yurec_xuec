@@ -658,7 +658,6 @@ export function AppShell({ children }: { children: ReactNode }) {
                         )}
                       >
                         <Icon className="size-5" strokeWidth={active ? 2.2 : 1.7} />
-                        {item.to === "/chat" ? <span className="nav-beta">бета</span> : null}
                       </span>
                       {item.label}
                     </Link>

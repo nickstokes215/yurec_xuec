@@ -1400,7 +1400,7 @@ function shell(inner, active, mediaCat, flags) {
   nav += '<a href="#/videos" data-tour="nav:/videos" class="' + onNav("videos") + '">' + navIco('<rect x="3" y="6" width="18" height="14" rx="2"/><path d="M3 10h18M8 6V4M16 6V4"/>') + "<span>Медиа</span></a>" +
     '<a href="#/game" data-tour="nav:/game" class="' + onNav("game") + '"><span class="navico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="8" height="8" rx="1.5"/><rect x="13" y="13" width="8" height="8" rx="1.5"/><circle cx="7" cy="7" r=".9" fill="currentColor" stroke="none"/><circle cx="17" cy="17" r=".9" fill="currentColor" stroke="none"/></svg></span><span>Игры</span></a>';
   if (aiOn) {
-    nav += '<a href="#/chat" data-tour="nav:/chat" class="' + onNav("chat") + '"><span class="navico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M11.017 2.814a1 1 0 0 1 1.966 0l1.051 5.558a2 2 0 0 0 1.594 1.594l5.558 1.051a1 1 0 0 1 0 1.966l-5.558 1.051a2 2 0 0 0-1.594 1.594l-1.051 5.558a1 1 0 0 1-1.966 0l-1.051-5.558a2 2 0 0 0-1.594-1.594l-5.558-1.051a1 1 0 0 1 0-1.966l5.558-1.051a2 2 0 0 0 1.594-1.594z"/><path d="M20 2v4"/><path d="M22 4h-4"/><circle cx="4" cy="20" r="2"/></svg><span class="beta">бета</span></span><span>Юрец AI</span></a>';
+    nav += '<a href="#/chat" data-tour="nav:/chat" class="' + onNav("chat") + '"><span class="navico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M11.017 2.814a1 1 0 0 1 1.966 0l1.051 5.558a2 2 0 0 0 1.594 1.594l5.558 1.051a1 1 0 0 1 0 1.966l-5.558 1.051a2 2 0 0 0-1.594 1.594l-1.051 5.558a1 1 0 0 1-1.966 0l-1.051-5.558a2 2 0 0 0-1.594-1.594l-5.558-1.051a1 1 0 0 1 0-1.966l5.558-1.051a2 2 0 0 0 1.594-1.594z"/><path d="M20 2v4"/><path d="M22 4h-4"/><circle cx="4" cy="20" r="2"/></svg></span><span>Юрец AI</span></a>';
   }
   nav += '<a href="#/characters" data-tour="nav:/characters" class="' + onNav("chars") + '">' + navIco('<path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/>') + "<span>Герои</span></a>";
   if (booksOn) {
@@ -3747,9 +3747,12 @@ function renderCitats() {
 }
 
 function chatWelcome(mode) {
+  try {
+    if (window.YurecBrain && window.YurecBrain.welcomeLine) return window.YurecBrain.welcomeLine(mode);
+  } catch (e) {}
   return mode === "sms"
-    ? "прив это юрец пиши чо хош я тута бета кароч не ругайся если туплю"
-    : "Алё. Юрец на проводе. Бета, Fly может залагать. Говори по делу — я не лектор.";
+    ? "прив это юрец пиши чо хош я тута локально кароч"
+    : "Алё. Юрец на проводе. Локально, без вышки. Говори — я импровизирую.";
 }
 function readChatMode() {
   try { return localStorage.getItem("yurec-ai-mode") === "sms" ? "sms" : "yurec"; } catch (e) { return "yurec"; }
@@ -3871,121 +3874,13 @@ function pinChatShortcut() {
   } catch (e) {}
   return "web";
 }
-function chatHas(t, keys) {
-  var i;
-  for (i = 0; i < keys.length; i++) if (t.indexOf(keys[i]) !== -1) return true;
-  return false;
-}
-function chatPick(arr) {
-  return arr[Math.floor(Math.random() * arr.length)];
-}
-function localChatReply(mode, userText) {
-  var t = fold(userText);
-  var topic = "default";
-  if (chatHas(t, ["привет", "здравств", "ало", "але", "здаров", "хай"])) topic = "hi";
-  else if (chatHas(t, ["как дела", "как ты", "че как", "чё как", "как жизнь"])) topic = "how";
-  else if (chatHas(t, ["пока", "бывай", "свидан", "отбой"])) topic = "bye";
-  else if (chatHas(t, ["водк", "бух", "пить", "алкаш", "путинк", "рюм"])) topic = "vodka";
-  else if (chatHas(t, ["шаверм", "лаваш"])) topic = "shawarma";
-  else if (chatHas(t, ["светк", "светлан"])) topic = "sveta";
-  else if (chatHas(t, ["костя", "кастян", "костян"])) topic = "kostya";
-  else if (chatHas(t, ["зин", "ящер", "половник"])) topic = "zina";
-  else if (chatHas(t, ["гош", "ворон", "ревэл", "ревел"])) topic = "gosha";
-  else if (chatHas(t, ["бат", "фсб", "дробов"])) topic = "batya";
-  else if (chatHas(t, ["людмил", "аптек"])) topic = "lyuda";
-  else if (chatHas(t, ["олимп", "лыс", "линол"])) topic = "olymp";
-  else if (chatHas(t, ["максидом"])) topic = "maxim";
-  else if (chatHas(t, ["гранат", "тротил"])) topic = "grenade";
-  else if (chatHas(t, ["fly", "флай", "телефон", "кнопочн"])) topic = "fly";
-  else if (chatHas(t, ["нло", "тарелк"])) topic = "nlo";
-  else if (chatHas(t, ["трешк", "квартир", "хата", "шотман"])) topic = "home";
-  else if (chatHas(t, ["работ", "госуслуг", "резюме"])) topic = "work";
-  else if (chatHas(t, ["деньг", "бабк", "коммунал"])) topic = "money";
-  else if (chatHas(t, ["мент", "мусор", "полиц"])) topic = "cop";
-  else if (chatHas(t, ["алис", "яндекс"])) topic = "alice";
-  else if (chatHas(t, ["ты кто", "кто ты"])) topic = "who";
-  else if (chatHas(t, ["помойкобол", "алконоид", "квест", "кроссворд"])) topic = "game";
-  else if (chatHas(t, ["газет", "ваканс"])) topic = "paper";
-  else if (chatHas(t, ["помойк", "просроч"])) topic = "dumpster";
-  else if (chatHas(t, ["ларек", "ларёк", "толян", "в долг"])) topic = "kiosk";
-  else if (chatHas(t, ["ссыт", "бак", "мусоропровод"])) topic = "chute";
-  else if (chatHas(t, ["ссср", "совок", "музей"])) topic = "soviet";
-  else if (chatHas(t, ["сенсор", "смартфон"])) topic = "sensor";
-  else if (chatHas(t, ["анекдот", "боян"])) topic = "joke";
-  else if (chatHas(t, ["лох", "дурак", "дебил", "нахуй"])) topic = "insult";
-  else if (chatHas(t, ["молодец", "крутой", "легенд", "царь"])) topic = "nice";
-  var Y = {
-    hi: ["Алё. Это Юрец. Царь Шотмана на проводе. Говори, лох, только коротко — шаверма стынет.", "Ну здарова. Я, бля, легенда, а ты кто? Пиши, не мямли."],
-    how: ["Нормально. Тушёнка, макароны, пол-литра «Путинки». Живу, как царь, только без скидки.", "Гоша орёт «РЕВЭЛ», Зина стучит половником, Светка не берёт трубку. Классика."],
-    vodka: ["Водка — это не бухло, это инвестиция в легенду! «Путинка» — моя нефть.", "Без пол-литра я не царь, я просто Юра из трёшки."],
-    shawarma: ["ШАВЕРМУ В ЛАВАШЕ, ЛОХИ! Без огурцов, или гриль улетит в Харьков!", "Жизнь без шавермы — пустая хрень."],
-    sveta: ["Светка… богиня Максидома. Целую портрет на серванте, потом швыряю огурец. Любовь, бля.", "Она говорит «Юр, ну ты даёшь» и вешает трубку. Канон."],
-    kostya: ["Кастян жрёт икру, а я ему с Fly орy, что менты у ног валялись. Он: «не вздумай». Я вздумаю."],
-    zina: ["Зинаида Петровна. Половник. Ящер. В бак ссышь — она орёт. Я орy громче.", "Зина, вали нахуй, я бог!"],
-    gosha: ["Гоша — ворон без хвоста. Орёт «РЕВЭЛ». Лучший советник на Шотмана."],
-    batya: ["Батя из ФСБ. Дробовик. «Сынок, ты дебил!» — и вытаскивает из мусарни."],
-    lyuda: ["Людмила Ивановна сказала «приятного дня» — я решил, она запала. Притащил «Мишку». Она: «я занята»."],
-    olymp: ["«Олимпик» — это моё! Выперли за дичь. Лысый хер орёт «вали» — а я царь линолеума."],
-    maxim: ["Максидом. Светка там дрели продаёт. Я туда как на свидание — с перегаром."],
-    grenade: ["Граната — мой талисман, тротил — мой кореш. Дед с войны принёс."],
-    fly: ["Кнопочный Fly — мой космический шаттл. Смартфон — говно для ботанов."],
-    nlo: ["НЛО спиздило водку и улетело на Луну. Без меня."],
-    home: ["Трёшка на Шотмана. Тушёнка спорит с «Путинкой». Я ОДИН В ТРЁШКЕ, АХАХА!"],
-    work: ["ГосУслуги — код ящеров. Резюме — пережиток капитализма. Я царь."],
-    money: ["Коммуналку не плачу, я царь. Пельмени, кабачки, Гоша орёт."],
-    cop: ["Не сажайте меня, я просто хотел шаверму! Батя вытаскивает. Цирк."],
-    alice: ["ДА ТЫ ОХУЕЛА, АЛИСА ЕБАНАЯ! Колонка думает, что умная. Я умнее. Я с куполами."],
-    dumpster: ["На помойке меня знают. Просрочку дают бесплатно, как царю."],
-    kiosk: ["Толян в ларьке наливает в долг. Я их главный спонсор."],
-    chute: ["В мусоропровод ссышь — Зина уже с половником. А куда ещё."],
-    paper: ["Газету «Работа» с помойки взял. Вакансия: ключник. Это я."],
-    soviet: ["Дома музей СССР плюс помойка. Совок не умер — он на кухне."],
-    sensor: ["Сенсорный тычу — сам в Китай звонит. Fly меня понимает."],
-    joke: ["Боян про Вовочку. Смешно мне и Гоше."],
-    who: ["Юрец. Царь Шотмана. Выперли из «Олимпика», люблю Светку."],
-    game: ["Помойкобол, Алконоид, квест — это я в кнопки свою жизнь запихал. Кроссворды шотманские тоже мои."],
-    insult: ["Сам лох. Я — бля, легенда, а ты таракан без скидки."],
-    nice: ["Ну хоть кто-то в курсе. Я, бля, легенда. Передай Светке."],
-    bye: ["Ладно, вали. Тушёнка стынет, Гоша гадит, Зина стучит. Пиши, как напьёшься."],
-    default: ["Ну ты даёшь, конечно. Кастян такое не поймёт. Дальше конкретней, лох.", "Fly трещит, мозг как миксер с кирпичом. Повтори короче."]
-  };
-  var S = {
-    hi: ["прив это юрец ваще пиши чо хош я тута", "алооо это я юрец из шотмана лол ну здарова"],
-    how: ["норм всм тушенка макароны пол литра классика лол", "голова боле блин вчера перебрал но я ж легенда"],
-    vodka: ["ааа водка канеш путинка это ваще база без неё никак"],
-    shawarma: ["ШАВЕРМУ БЕЗ ОГУРЦОВ БЛИН жизнь без шавермы хрень"],
-    sveta: ["светкаааа она в максидоме дрели продаёт а я думал овощи лол"],
-    kostya: ["кастян он богатый икру жрёт а я ему с флай ору он ржёт"],
-    zina: ["зина бабка ящер блин стучит половником орёт алкаш открой"],
-    gosha: ["гоша ворон мой он ревэл орёт без хвоста на шкафу живёт топ"],
-    batya: ["батя фсбшник с дробовиком сынок ты дебил класика"],
-    lyuda: ["людмила из аптеки приятного дня сказала я подумал она влюбилась лол"],
-    olymp: ["олимпик меня выперли лысый хер орёт вали а я царь линолеума"],
-    maxim: ["максидом это светка там я к ней хожу как на свидание с перегаром лол"],
-    grenade: ["граната под подушкой дед с войны принёс это не моё честно"],
-    fly: ["флай кнопочный заряд раз в неделю и хватает смартфон для лохов"],
-    nlo: ["нло водку спёрло и на луну улетело без меня ваще обидно"],
-    home: ["трёшка на шотмана я один ахаха гоша на шкафу тушенка воняет"],
-    work: ["работу ищу но госуслуги это код ящеров да пошли они"],
-    money: ["коммуналку не плачу я царь пельмени кабачки гоша орёт"],
-    cop: ["менты пришли склад нашли ржут не сажайте я шаверму хотел"],
-    alice: ["алиса ебаная колонка тупая я ей про рептилоидов она мне погоду"],
-    dumpster: ["на помойке меня знают просрочку дают как царю"],
-    kiosk: ["толян в долг наливает я спонсор ларька"],
-    chute: ["в бак ссышь зина орёт класика"],
-    paper: ["газету с помойки взял вакансия ключник это я"],
-    soviet: ["совок у меня на кухне сервант радуга"],
-    sensor: ["сенсор сам звонит кнопочный меня понимает"],
-    joke: ["боян про вовочку гоша ржёт"],
-    who: ["я юрец царь шотмана кто не пон перечитай пилот"],
-    game: ["помойкобол алконоид квест это ваще я в этом живу"],
-    insult: ["сам лох я легенда а ты таракан блин"],
-    nice: ["ооо спасибо кароч я ж легенда передай светке"],
-    bye: ["пока лох тушенка стынет гоша гадит пиши как напьёшься"],
-    default: ["хз кароч повтори короче флай тормозит", "ну ты даёшь я б это в шаверме рассказал да повар орёт вали"]
-  };
-  var pool = (mode === "sms" ? S : Y)[topic] || (mode === "sms" ? S.default : Y.default);
-  return chatPick(pool);
+function localChatReply(mode, userText, history) {
+  try {
+    if (window.YurecBrain && window.YurecBrain.localYurecReply) {
+      return window.YurecBrain.localYurecReply(mode, userText, history || []);
+    }
+  } catch (e) {}
+  return mode === "sms" ? "флай залагал повтори кароч" : "Fly залагал. Повтори, царь на проводе.";
 }
 function renderChat() {
   chatMode = readChatMode();
@@ -4002,12 +3897,12 @@ function renderChat() {
       chatSelecting = false;
     }
   } catch (e0) {}
-  var chips = ["Как там Светка?", "Батя звонил?", "Гошу покормил?", "Что на помойке дали?", "Нашёл работу в газете?", "НЛО водку спёрло?"];
+  var chips = ["Как там Светка?", "Батя звонил?", "Гошу покормил?", "Что на помойке дали?", "Нашёл работу в газете?", "НЛО водку спёрло?", "Неси бред"];
   var html = '<div class="chat-page">' +
     '<div class="chat-sticky">' +
     '<div class="chat-head">' +
       '<img src="covers/chat.jpg" alt="" class="chat-cover" />' +
-      '<div style="flex:1;min-width:0"><p class="kicker">Бета</p><h2>Чат с Юрцом</h2></div>' +
+      '<div style="flex:1;min-width:0"><p class="kicker">Локальный</p><h2>Чат с Юрцом</h2></div>' +
       '<button type="button" class="iconbtn" id="chat-share-btn" aria-label="Поделиться">' +
         '<svg class="i" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><path d="M8.6 13.5l6.8 4M15.4 6.5l-6.8 4"/></svg>' +
       "</button>" +
@@ -4182,7 +4077,7 @@ function sendChat() {
   flyBeep();
   paint();
   window.setTimeout(function () {
-    var reply = localChatReply(chatMode, text);
+    var reply = localChatReply(chatMode, text, chatLog);
     chatLog.push({ role: "yurec", text: reply });
     chatBusy = false;
     saveChatLog();
@@ -4613,8 +4508,8 @@ function renderSettings() {
         "<span>Инфо</span><span class=\"pill" + (infoOn ? " on" : "") + '">' + (infoOn ? "включено" : "отключено") + "</span></button>" +
     "</section>" +
     '<section class="set-card">' +
-      '<p class="set-head">' + setIco('<path d="M11.017 2.814a1 1 0 0 1 1.966 0l1.051 5.558a2 2 0 0 0 1.594 1.594l5.558 1.051a1 1 0 0 1 0 1.966l-5.558 1.051a2 2 0 0 0-1.594 1.594l-1.051 5.558a1 1 0 0 1-1.966 0l-1.051-5.558a2 2 0 0 0-1.594-1.594l-5.558-1.051a1 1 0 0 1 0-1.966l5.558-1.051a2 2 0 0 0 1.594-1.594z"/><path d="M20 2v4"/><path d="M22 4h-4"/><circle cx="4" cy="20" r="2"/>') + "Юрец AI · бета</p>" +
-      '<p class="subtle">Импровизация: пишешь Юрцу. По умолчанию кнопка стоит и внизу, и сверху рядом с темой. Можно оставить одну или убрать обе.</p>' +
+      '<p class="set-head">' + setIco('<path d="M11.017 2.814a1 1 0 0 1 1.966 0l1.051 5.558a2 2 0 0 0 1.594 1.594l5.558 1.051a1 1 0 0 1 0 1.966l-5.558 1.051a2 2 0 0 0-1.594 1.594l-1.051 5.558a1 1 0 0 1-1.966 0l-1.051-5.558a2 2 0 0 0-1.594-1.594l-5.558-1.051a1 1 0 0 1 0-1.966l5.558-1.051a2 2 0 0 0 1.594-1.594z"/><path d="M20 2v4"/><path d="M22 4h-4"/><circle cx="4" cy="20" r="2"/>') + "Юрец AI</p>" +
+      '<p class="subtle">Локальный ИИ, сеть не нужна. Знает сагу, на один вопрос отвечает по-разному и иногда несёт зашквар просто так. По умолчанию кнопка стоит и внизу, и сверху рядом с темой. Можно оставить одну или убрать обе.</p>' +
       '<button type="button" class="set-switch" id="ai-nav" role="switch" aria-checked="' + (aiOn ? "true" : "false") + '">' +
         "<span>Кнопка в нижнем меню</span><span class=\"pill" + (aiOn ? " on" : "") + '">' + (aiOn ? "включена" : "отключена") + "</span></button>" +
       '<button type="button" class="set-switch" id="ai-top" role="switch" aria-checked="' + (showAiTop() ? "true" : "false") + '">' +

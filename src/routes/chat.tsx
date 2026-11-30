@@ -2,8 +2,7 @@ import { createFileRoute } from "@tanstack/react-router";
 import { Eraser, Send, Share2, Sparkles } from "lucide-react";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { APP_VERSION } from "@/data/catalog";
-import { askYurec, type ChatMode, type ChatMsg } from "@/lib/yurec-chat";
-import { detectMood, localYurecReply, welcomeLine } from "@/lib/yurec-brain";
+import { detectMood, localYurecReply, welcomeLine, type ChatMode, type ChatMsg } from "@/lib/yurec-brain";
 import { isSoundOn, isVibrateOn } from "@/lib/use-settings";
 import {
   AI_PICK_KEY,
@@ -153,22 +152,18 @@ function ChatPage() {
     }
     if (isSoundOn()) flyBeep();
     window.setTimeout(() => input.current?.focus(), 40);
-    let reply = "";
-    try {
-      const raced = Promise.race([
-        askYurec({ data: { mode, messages: next } }),
-        new Promise<{ ok: false; error: string }>((resolve) => {
-          window.setTimeout(() => resolve({ ok: false, error: "timeout" }), 12000);
-        }),
-      ]);
-      const res = await raced;
-      if (res && "ok" in res && res.ok) reply = res.text;
-    } catch {
-      reply = "";
-    }
-    if (!reply) reply = localYurecReply(mode, user.text, next);
-    setLog((cur) => [...cur, { role: "yurec" as const, text: reply }].slice(-80));
-    setBusy(false);
+    window.setTimeout(() => {
+      let reply = "";
+      try {
+        reply = localYurecReply(mode, user.text, next);
+      } catch (err) {
+        console.error(err);
+        reply = mode === "sms" ? "флай залагал повтори кароч" : "Fly залагал. Повтори, царь на проводе.";
+      }
+      if (!reply) reply = mode === "sms" ? "хз повтори короче" : "Слышь. Повтори короче, Fly моргнул.";
+      setLog((cur) => [...cur, { role: "yurec" as const, text: reply }].slice(-80));
+      setBusy(false);
+    }, 420);
   }
 
   async function send() {
@@ -205,7 +200,7 @@ function ChatPage() {
         <div className="flex items-center gap-3">
           <img src={COVER} alt="" className="size-12 rounded-2xl object-cover shadow-[0_0_0_1px_rgba(255,255,255,0.08)]" />
           <div className="min-w-0 flex-1">
-            <p className="text-[11px] font-medium tracking-[0.16em] text-muted uppercase">Бета</p>
+            <p className="text-[11px] font-medium tracking-[0.16em] text-muted uppercase">Локальный</p>
             <h2 className="font-sans text-lg font-semibold leading-tight">Чат с Юрцом</h2>
             {mode === "yurec" ? (
               <p className="mt-0.5 text-[11px] text-subtle">настроение: {moodLabel(mood)}</p>
