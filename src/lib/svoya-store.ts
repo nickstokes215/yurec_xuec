@@ -1,5 +1,6 @@
 import { ROUND_CATS, ROUND_VALS, SVOYA_CATS, svoyaById, svoyaPool, svoyaReady, type SvoyaQ } from "@/data/svoya";
-import { svoyaStory, type SvoyaPrizeId } from "@/data/svoya-meta";
+import { SVOYA_FEATHER_MIN, svoyaStory, type SvoyaPrizeId } from "@/data/svoya-meta";
+import { evaluateAchievements } from "@/lib/use-achievements";
 import {
   emitSvoya,
   readHall,
@@ -233,10 +234,28 @@ function rollPrize(): SvoyaPrizeId {
 }
 
 function grantPrize(run: SvoyaRun) {
-  if (!(run.score > 0) || run.forfeit || run.prize) return;
+  if (run.score < SVOYA_FEATHER_MIN || run.forfeit || run.prize) return;
   const aim = run.aim && run.aim !== "random" ? run.aim : rollPrize();
   run.prize = aim;
   rememberFeather(aim);
+}
+
+const LESSON_SEEN = "yurec-svoya-lessons";
+const LESSON_FLAG = "yurec-svoya-lesson";
+
+export function ackSvoyaLesson(round: number) {
+  try {
+    const raw = JSON.parse(localStorage.getItem(LESSON_SEEN) || "{}") as Record<string, number>;
+    const seen = raw && typeof raw === "object" ? raw : {};
+    seen[String(round)] = 1;
+    localStorage.setItem(LESSON_SEEN, JSON.stringify(seen));
+    if (seen["1"] && seen["2"] && seen["3"] && localStorage.getItem(LESSON_FLAG) !== "1") {
+      localStorage.setItem(LESSON_FLAG, "1");
+      evaluateAchievements();
+    }
+  } catch {
+    /* ignore */
+  }
 }
 
 export function dealRun(aim?: SvoyaPrizeId | "random"): SvoyaRun | null {

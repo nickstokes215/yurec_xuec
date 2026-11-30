@@ -3513,6 +3513,9 @@ function achQualified(id) {
   if (id === "arkurok") {
     try { return localStorage.getItem("yurec-ark-lesson") === "1"; } catch (e3) { return false; }
   }
+  if (id === "svoyaurok") {
+    try { return localStorage.getItem("yurec-svoya-lesson") === "1"; } catch (e3b) { return false; }
+  }
   if (id === "arkchamp") {
     try { return localStorage.getItem("yurec-ark-clean") === "1"; } catch (e4) { return false; }
   }
@@ -6804,7 +6807,7 @@ function renderGamesHub() {
     ark: { id: "ark", href: "#/game/ark", cover: "game/ark.jpg", title: "Алконоид", score: "разбито: " + arkBeatenCount() + " / 10", blurb: "Харя Юрца — ракетка. Десять дворов: от квартиры до Кости. Батя с дробовиком, аптека, камера. Юрец всё равно легенда." },
     yt: { id: "yt", href: "#/game/yt", cover: "game/yt.jpg", title: "Юртрис", score: "пройдено: " + ytProgress().n + " / 10<br>рекорд: " + ytProgress().best, blurb: "Ламповый тетрис девяностых. Фигурки — цвета героев Шотмана. Десять уровней: сначала скорость, потом мусор снизу." },
     sto: { id: "sto", href: "#/game/sto", cover: "game/sto.jpg?v=1.117", title: "100 к 1 бутылке", score: "бутылки: " + stoProgress().n + " / 10<br>рекорд: " + stoProgress().best, blurb: "Телешоу двора. Шесть ответов на табло, три промаха, финал на время. Приз — бутылка в бар." },
-    svoya: { id: "svoya", href: "#/game/svoya", cover: "game/svoya.jpg", title: "Юрца игра", score: "перья: " + svoyaFeatherIds().length + " / 10<br>рекорд: " + svoyaBest(), blurb: "Своя игра Шотмана. Три раунда, спрятанные коты и аукционы, финал. Десять перьев, выбираешь сам." }
+    svoya: { id: "svoya", href: "#/game/svoya", cover: "game/svoya.jpg", title: "Юрца игра", score: "перья: " + svoyaFeatherIds().length + " / 10<br>рекорд: " + svoyaBest(), blurb: "Своя игра Шотмана. Три раунда, спрятанные коты и аукционы, финал. Перо выбираешь сам, но забрать его можно только от 5000." }
   };
   var ids = orderedGameIds();
   var html = '<p class="kicker">Игры</p>' +
@@ -7298,8 +7301,73 @@ function svoyaRollPrize() {
   var ids = svoyaPrizeIds();
   return ids[Math.floor(Math.random() * ids.length)];
 }
+function svoyaLesson(n) {
+  var map = {
+    1: {
+      title: "Раунд первый",
+      lead: "Перо отдаётся только если в самом конце на табло 5000 или больше. Меньше — перо остаётся в серванте, даже если плюс. Порог придуман, чтоб перо не забирали слишком легко. Пять тысяч — нормальная высота, не потолок.",
+      lines: [
+        "Сейчас три случайные темы. Цены: 100, 200, 300, 400, 500. Расклад строго случайный. Тем и вопросов очень много, следующий заход будет другим. Что выпадет — заранее не узнать.",
+        "В клетках спрятаны кот и аукцион. Снаружи обычная цена, подписи нет. Магистр её видит. Кот — чужая тема и двойная цена. Аукцион — сначала ставка, потом вопрос.",
+        "Верно — плюс номинал. На аукционе плюс или минус равна ставке. Мимо — минус той же суммы.",
+        "Сдаться: мелкая «сдаюсь» в углу. Второй тап подтверждает. Партия сгорает, в книгу рекордов не пишется, пера нет.",
+        "Приз — перо, которое выбрал в начале. Его отдают только если после финала счёт 5000 или выше."
+      ],
+      ok: "Понял, на табло"
+    },
+    2: {
+      title: "Раунд второй",
+      lead: "Четыре новые темы. Прошлые в этом заходе не вернутся. Цены: 200, 400, 600, 800, 1000. Расклад снова случайный.",
+      lines: [
+        "Вопросов гора. Пока колода не кончится, повтор почти не попадается. Что выпадет — не угадать.",
+        "Кот и аукцион опять без подписи. Кот крадёт тему и удваивает цену. Аукцион просит ставку до вопроса.",
+        "Верно — плюс. Мимо — минус той же суммы.",
+        "«Сдаюсь» в углу, второй тап. Сдача сжигает партию: ни рекорда, ни пера.",
+        "Перо считают только в самом конце. Сейчас копи счёт. Порог всё тот же: 5000."
+      ],
+      ok: "Понял, на табло"
+    },
+    3: {
+      title: "Раунд третий",
+      lead: "Пять тем. Цены: 300, 600, 900, 1200, 1500. Снова чужие и снова случайно.",
+      lines: [
+        "Если после этого раунда на счету ноль или минус — финала нет и пера нет.",
+        "Если плюс — будет финал. Перо всё равно только если после ответа на финале будет 5000 или больше.",
+        "Кот и аукцион спрятаны так же. Верно — плюс, мимо — минус.",
+        "Сдаться можно и тут. Второй тап. Партия сгорает, в рекорды не пишется."
+      ],
+      ok: "Понял, на табло"
+    },
+    4: {
+      title: "Финал",
+      lead: "Одна случайная тема. Ставка от нуля до того, что уже на счету. Вопрос один.",
+      lines: [
+        "Верно — ставка прибавляется. Мимо — ставка вычитается.",
+        "Перо, которое выбрал в начале, отдадут только если после ответа на табло 5000 или выше. Иначе сервант молчит, даже если плюс остался.",
+        "Сдаться ещё можно. Тогда пера нет и в рекорды не пишут."
+      ],
+      ok: "Понял, ставлю"
+    }
+  };
+  return map[n] || null;
+}
+function svoyaAckLesson(n) {
+  var seen = {};
+  try { seen = JSON.parse(localStorage.getItem("yurec-svoya-lessons") || "{}") || {}; } catch (e) { seen = {}; }
+  if (!seen || typeof seen !== "object") seen = {};
+  seen[String(n)] = 1;
+  try { localStorage.setItem("yurec-svoya-lessons", JSON.stringify(seen)); } catch (e2) {}
+  if (seen["1"] && seen["2"] && seen["3"]) {
+    try {
+      if (localStorage.getItem("yurec-svoya-lesson") !== "1") {
+        localStorage.setItem("yurec-svoya-lesson", "1");
+        evaluateAchievements();
+      }
+    } catch (e3) {}
+  }
+}
 function svoyaGrant(run) {
-  if (!(run.score > 0) || run.forfeit || run.prize) return;
+  if (run.score < 5000 || run.forfeit || run.prize) return;
   var aim = run.aim && run.aim !== "random" ? run.aim : svoyaRollPrize();
   run.prize = aim;
   svoyaRememberFeather(aim);
@@ -7477,7 +7545,7 @@ function renderSvoya() {
   if (s === "hub") {
     html += '<div class="svoya-hub"><button type="button" class="svoya-cover" id="svoya-zoom"><img src="game/svoya.jpg" alt="" /></button>' +
       '<p class="svoya-kicker">Игры двора</p><h2>Юрца игра</h2>' +
-      '<p class="svoya-blurb">Своя игра Шотмана. Три раунда, финал, перо выбираешь сам. Все десять — и ты магистр.</p>' +
+      '<p class="svoya-blurb">Своя игра Шотмана. Три раунда, финал, перо выбираешь сам. Забрать его можно только от 5000. Все десять — и ты магистр.</p>' +
       '<p class="svoya-scoreline">рекорд ' + svoyaBest() + " · партий " + svoyaPlays() + "</p>";
     if (svoyaOpen(run)) html += '<button type="button" class="svoya-btn gold" id="svoya-cont">Продолжить</button>';
     else if (svoyaDone(run)) html += '<button type="button" class="svoya-btn gold" id="svoya-fin">Итог партии</button>';
@@ -7521,7 +7589,7 @@ function renderSvoya() {
       '<p class="svoya-blurb">верно ' + run.right + " · мимо " + run.wrong + "</p>" +
       (run.note ? '<p class="svoya-pitch">' + esc(run.note) + "</p>" : "");
     if (run.round >= svoyaLast(run) && run.score <= 0) html += '<p class="svoya-pitch">Ноль или минус. Финала не будет, перо останется в серванте.</p>';
-    else if (run.round >= svoyaLast(run)) html += '<p class="svoya-pitch">Финал. Одна тема, одна ставка. На кону одно из пяти перьев.</p>';
+    else if (run.round >= svoyaLast(run)) html += '<p class="svoya-pitch">Финал. Одна тема, одна ставка. Перо только если после ответа будет 5000 или больше.</p>';
     else html += '<p class="svoya-pitch">Дальше темы новые. Где кот и аукцион — узнаешь, когда вскроешь.</p>';
     html += '<button type="button" class="svoya-btn gold" id="svoya-nextround">' + (run.round >= svoyaLast(run) ? (run.score <= 0 ? "К итогу" : "На финал") : "Следующий раунд") + "</button>" +
       '<button type="button" class="svoya-give" id="svoya-give">' + (svoyaUi.give ? "Точно сдаться?" : "сдаюсь") + "</button></div>";
@@ -7574,14 +7642,16 @@ function renderSvoya() {
       html += "</div>";
     }
   } else if (s === "fin" && run) {
-    var prizeMeta = run.score > 0 && !run.forfeit && run.prize ? svoyaPrizeMeta(run.prize) : null;
+    var prizeMeta = run.score >= 5000 && !run.forfeit && run.prize ? svoyaPrizeMeta(run.prize) : null;
     var prize = prizeMeta ? '<button type="button" class="svoya-prize" id="svoya-feather"><img src="' + prizeMeta.file + '" alt="' + esc(prizeMeta.title) + '" /></button>' : "";
-    var cap = run.forfeit ? "Сдался" : (run.score > 0 ? "Плюс двора" : "Минус двора");
+    var cap = run.forfeit ? "Сдался" : (run.score >= 5000 ? "Плюс двора" : (run.score > 0 ? "Мало для пера" : "Минус двора"));
     var head = run.forfeit ? "Поражение" : String(run.score);
     var line = run.forfeit ? "розыгрыш закрыт · в книгу рекордов не пишется" : ("верно " + run.right + " · мимо " + run.wrong + (run.skippedFinal ? " · финал не дали" : ""));
     var feather = prizeMeta
       ? '<p class="svoya-pitch">' + esc(prizeMeta.title) + ". " + esc(prizeMeta.line) + "</p>"
-      : (run.forfeit ? "" : '<p class="svoya-pitch">Перо осталось в серванте. До финала ты досидел, но плюса нет — Юрец его не отдал.</p>');
+      : (run.forfeit ? "" : (run.score > 0
+        ? '<p class="svoya-pitch">Плюс есть, пера нет. Порог — 5000. Меньше Юрец не отдаёт: иначе перо забирали слишком легко.</p>'
+        : '<p class="svoya-pitch">Перо осталось в серванте. Ноль или минус — и порог в пять тысяч не взят.</p>'));
     html += '<div class="svoya-hub"><p class="svoya-kicker">' + cap + "</p><h2>" + head + "</h2>" + prize +
       '<p class="svoya-blurb">' + line + "</p>" + feather +
       '<p class="svoya-pitch">' + esc(run.story || "") + "</p>";
@@ -7605,21 +7675,22 @@ function renderSvoya() {
     html += '<button type="button" class="svoya-btn gold" id="svoya-back">Назад</button></div>';
   } else if (s === "rules") {
     html += '<div class="svoya-hub"><p class="svoya-kicker">Регламент</p><h2>Правила</h2>' +
-      '<p class="svoya-pitch">Раунд 1. Три случайные темы, пять цен: 100, 200, 300, 400, 500.</p>' +
+      '<p class="svoya-pitch">Перо. Только если после финала на табло 5000 или выше. Плюс меньше порога перо не отдаёт.</p>' +
+      '<p class="svoya-pitch">Раунд 1. Три случайные темы, пять цен: 100, 200, 300, 400, 500. Расклад строго случайный.</p>' +
       '<p class="svoya-pitch">Раунд 2. Четыре новые темы. 200, 400, 600, 800, 1000.</p>' +
       '<p class="svoya-pitch">Раунд 3. Пять тем. 300, 600, 900, 1200, 1500.</p>' +
       '<p class="svoya-pitch">Кот в мешке не подписан. Чужая тема, удвоенная цена. За раунд от одного до трёх.</p>' +
       '<p class="svoya-pitch">Аукцион тоже не подписан. Ставка не меньше номинала. Если счёт меньше — играешь ровно номинал. За раунд от одного до трёх.</p>' +
-      '<p class="svoya-pitch">После третьего раунда, если очков 0 или меньше — финала нет.</p>' +
+      '<p class="svoya-pitch">После третьего раунда, если очков 0 или меньше — финала нет и пера нет.</p>' +
       '<p class="svoya-pitch">Финал. Одна тема, ставка от нуля до баланса, один вопрос.</p>' +
-      '<p class="svoya-pitch">Сдаюсь — мелкая подпись в углу. Второй тап подтверждает. В таблицу не пишется.</p>' +
-      '<p class="svoya-pitch">Доиграл в плюсе — получаешь перо, которое выбрал в начале. Все десять в зале славы — ты магистр.</p>' +
-      '<p class="svoya-pitch">Доиграл в минусе или сдался — перья остаются в серванте.</p>' +
+      '<p class="svoya-pitch">Сдаюсь — мелкая подпись в углу. Второй тап подтверждает. В таблицу не пишется, пера нет.</p>' +
+      '<p class="svoya-pitch">Доиграл и набрал 5000 или больше — получаешь перо, которое выбрал в начале. Все десять в зале славы — ты магистр.</p>' +
+      '<p class="svoya-pitch">Меньше 5000, ноль, минус или сдача — перья остаются в серванте.</p>' +
       '<button type="button" class="svoya-btn gold" id="svoya-back">Назад</button></div>';
   } else if (s === "aim") {
     var ids = svoyaShowOrder("aim"), ai;
     html += '<div class="svoya-hub"><p class="svoya-kicker">Сервант</p><h2>За какое перо сегодня</h2>' +
-      '<p class="svoya-pitch">Десять перьев вперемешку или случайное. Выигрыш в плюсе отдаст именно его.</p>';
+      '<p class="svoya-pitch">Десять перьев вперемешку или случайное. Отдадут именно его, но только если в конце 5000 или больше.</p>';
     for (ai = 0; ai < ids.length; ai++) {
       var meta = svoyaPrizeMeta(ids[ai]);
       html += '<button type="button" class="svoya-aim" data-svoya-aim="' + ids[ai] + '"><img src="' + meta.file + '" alt="" /><span>' + esc(meta.title) + "</span></button>";
@@ -7649,6 +7720,15 @@ function renderSvoya() {
     html += '<div class="svoya-spice ' + svoyaUi.spice + '" role="status"><b>' +
       (svoyaUi.spice === "cat" ? "Кот в мешке" : "Аукцион") + "</b><span>" +
       (svoyaUi.spice === "cat" ? "Тема чужая. Цена двойная." : "Ставка от номинала. Вопрос ещё закрыт.") + "</span></div>";
+  }
+  var lessonKey = run && (s === "board" || s === "bet") ? (run.started + ":" + run.round) : "";
+  if (lessonKey && svoyaUi.lessonKey !== lessonKey) {
+    var les = svoyaLesson(run.round), li;
+    if (les) {
+      html += '<div class="svoya-lesson" role="dialog"><div class="svoya-lesson-card"><h3>' + esc(les.title) + '</h3><p class="svoya-lesson-lead">' + esc(les.lead) + "</p>";
+      for (li = 0; li < les.lines.length; li++) html += "<p>" + esc(les.lines[li]) + "</p>";
+      html += '<button type="button" class="svoya-btn gold" id="svoya-lesson-ok">' + esc(les.ok) + "</button></div></div>";
+    }
   }
   html += "</div>";
   return shell(html, "game", null, { hideDock: true });
@@ -7751,6 +7831,13 @@ function bindSvoya() {
     var run = svoyaRun();
     var meta = run && run.prize ? svoyaPrizeMeta(run.prize) : null;
     openZoom(meta ? meta.file : "game/feather.jpg");
+  });
+  on($("#svoya-lesson-ok"), "click", function () {
+    var run = svoyaRun();
+    if (!run) return;
+    svoyaUi.lessonKey = run.started + ":" + run.round;
+    svoyaAckLesson(run.round);
+    paint();
   });
   on($("#svoya-give"), "click", function () {
     if (!svoyaUi.give) { svoyaUi.give = true; paint(); return; }

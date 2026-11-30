@@ -2,7 +2,7 @@ import { createFileRoute, Link } from "@tanstack/react-router";
 import { ArrowLeft } from "lucide-react";
 import { useEffect, useMemo, useState, useSyncExternalStore } from "react";
 import { catTitle, ensureSvoya, svoyaReady } from "@/data/svoya";
-import { SVOYA_COVER, SVOYA_HUB_BLURB, SVOYA_PRIZE_LOSE, SVOYA_PRIZES, SVOYA_RULES, SVOYA_TITLE, svoyaPrize, svoyaPrizeSrc, type SvoyaPrizeId } from "@/data/svoya-meta";
+import { SVOYA_COVER, SVOYA_FEATHER_MIN, SVOYA_HUB_BLURB, SVOYA_LESSONS, SVOYA_PRIZE_LOSE, SVOYA_PRIZE_SHORT, SVOYA_PRIZES, SVOYA_RULES, SVOYA_TITLE, svoyaPrize, svoyaPrizeSrc, type SvoyaPrizeId } from "@/data/svoya-meta";
 import { playFireworks } from "@/components/fireworks";
 import { playRain } from "@/components/rain";
 import { isSoundOn, isVibrateOn } from "@/lib/use-settings";
@@ -13,6 +13,7 @@ import { cn } from "@/lib/utils";
 import {
   advanceRound,
   answerCell,
+  ackSvoyaLesson,
   bestScore,
   bumpPlays,
   clearRun,
@@ -159,6 +160,7 @@ function SvoyaPage() {
   const [spice, setSpice] = useState<null | "cat" | "auc">(null);
   const [featherOrder, setFeatherOrder] = useState(() => shuffleFeathers());
   const [fameRead, setFameRead] = useState<string | null>(null);
+  const [lessonAck, setLessonAck] = useState("");
   const spiceTimer = useMemo(() => ({ id: 0 }), []);
   const master = isMaster();
   const q = qid ? svoyaById(qid) : undefined;
@@ -483,7 +485,7 @@ function SvoyaPage() {
           {run.round >= lastOf(run) && run.score <= 0 ? (
             <p className="svoya-pitch">Ноль или минус. Финала не будет, перо останется в серванте.</p>
           ) : run.round >= lastOf(run) ? (
-            <p className="svoya-pitch">Финал. Одна тема, одна ставка. На кону одно из пяти перьев.</p>
+            <p className="svoya-pitch">Финал. Одна тема, одна ставка. Перо только если после ответа будет {SVOYA_FEATHER_MIN} или больше.</p>
           ) : (
             <p className="svoya-pitch">Дальше темы новые. Где кот и аукцион — узнаешь, когда вскроешь.</p>
           )}
@@ -613,9 +615,9 @@ function SvoyaPage() {
 
       {screen === "fin" && run ? (
         <div className="svoya-hub">
-          <p className="svoya-kicker">{run.forfeit ? "Сдался" : run.score > 0 ? "Плюс двора" : "Минус двора"}</p>
+          <p className="svoya-kicker">{run.forfeit ? "Сдался" : run.score >= SVOYA_FEATHER_MIN ? "Плюс двора" : run.score > 0 ? "Мало для пера" : "Минус двора"}</p>
           <h2>{run.forfeit ? "Поражение" : run.score}</h2>
-          {run.prize && run.score > 0 && !run.forfeit ? (
+          {run.prize && run.score >= SVOYA_FEATHER_MIN && !run.forfeit ? (
             <button type="button" className="svoya-prize" onClick={() => openZoom(svoyaPrizeSrc(run.prize))} aria-label="Открыть перо">
               <img src={svoyaPrizeSrc(run.prize)} alt={svoyaPrize(run.prize).title} />
             </button>
@@ -627,9 +629,11 @@ function SvoyaPage() {
           </p>
           {!run.forfeit ? (
             <p className="svoya-pitch">
-              {run.score > 0 && run.prize
+              {run.score >= SVOYA_FEATHER_MIN && run.prize
                 ? `${svoyaPrize(run.prize).title}. ${svoyaPrize(run.prize).line}`
-                : SVOYA_PRIZE_LOSE}
+                : run.score > 0
+                  ? SVOYA_PRIZE_SHORT
+                  : SVOYA_PRIZE_LOSE}
             </p>
           ) : null}
           <p className="svoya-pitch">{run.story || ""}</p>
@@ -696,7 +700,7 @@ function SvoyaPage() {
         <div className="svoya-hub">
           <p className="svoya-kicker">Сервант</p>
           <h2>За какое перо сегодня</h2>
-          <p className="svoya-pitch">Десять перьев вперемешку или случайное. Выигрыш в плюсе отдаст именно его.</p>
+          <p className="svoya-pitch">Десять перьев вперемешку или случайное. Отдадут именно его, но только если в конце {SVOYA_FEATHER_MIN} или больше.</p>
           {featherOrder.map((p) => (
             <button key={p.id} type="button" className="svoya-aim" disabled={!packOn} onClick={() => begin(p.id)}>
               <img src={svoyaPrizeSrc(p.id)} alt="" />
@@ -762,6 +766,28 @@ function SvoyaPage() {
         <div className={cn("svoya-spice", spice)} role="status">
           <b>{spice === "cat" ? "Кот в мешке" : "Аукцион"}</b>
           <span>{spice === "cat" ? "Тема чужая. Цена двойная." : "Ставка от номинала. Вопрос ещё закрыт."}</span>
+        </div>
+      ) : null}
+
+      {run && (screen === "board" || screen === "bet") && SVOYA_LESSONS[run.round] && lessonAck !== `${run.started}:${run.round}` ? (
+        <div className="svoya-lesson" role="dialog" aria-modal="true">
+          <div className="svoya-lesson-card">
+            <h3>{SVOYA_LESSONS[run.round]!.title}</h3>
+            <p className="svoya-lesson-lead">{SVOYA_LESSONS[run.round]!.lead}</p>
+            {SVOYA_LESSONS[run.round]!.lines.map((t) => (
+              <p key={t}>{t}</p>
+            ))}
+            <button
+              type="button"
+              className="svoya-btn gold"
+              onClick={() => {
+                setLessonAck(`${run.started}:${run.round}`);
+                ackSvoyaLesson(run.round);
+              }}
+            >
+              {SVOYA_LESSONS[run.round]!.ok}
+            </button>
+          </div>
         </div>
       ) : null}
 

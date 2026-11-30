@@ -3926,6 +3926,39 @@ a.svoya-back {
 .svoya-spice b { font-size: 34px; color: #f4e4a1; }
 .svoya-spice.auc b { color: #f6c6dc; }
 .svoya-spice span { color: #d7d2c8; font-size: 14px; }
+.svoya-lesson {
+  position: fixed;
+  inset: 0;
+  z-index: 95;
+  display: grid;
+  place-items: center;
+  padding: 12px 12px 18px;
+  background: rgba(8, 8, 10, 0.9);
+  overflow: auto;
+}
+.svoya-lesson-card {
+  width: min(28rem, 100%);
+  max-height: min(92dvh, 680px);
+  overflow: auto;
+  margin: auto;
+  padding: 16px 14px 14px;
+  border-radius: 18px;
+  background: #1c1c1f;
+  box-shadow: 0 16px 40px rgba(0, 0, 0, 0.45);
+  text-align: left;
+}
+.svoya-lesson-card h3 { margin: 0 0 8px; font-size: 22px; text-align: center; }
+.svoya-lesson-lead {
+  margin: 0 0 10px;
+  padding: 10px 12px;
+  border-radius: 12px;
+  background: rgba(227, 179, 65, 0.14);
+  color: #f4e4a1;
+  font-size: 14px;
+  line-height: 1.4;
+}
+.svoya-lesson-card p { margin: 0 0 8px; font-size: 14px; line-height: 1.4; color: #d7d2c8; }
+.svoya-lesson-card .svoya-btn { width: 100%; margin-top: 6px; }
 @keyframes svoya-pop { from { opacity: 0; } 12% { opacity: 1; } 82% { opacity: 1; } to { opacity: 0; } }
 .cw-crown {
   display: block; width: 100%; margin: 16px 0 0; padding: 0; border: 0;

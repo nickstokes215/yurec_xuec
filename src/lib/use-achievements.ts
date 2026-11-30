@@ -478,6 +478,12 @@ function qualified(id: string): boolean {
       } catch {
         return false;
       }
+    case "svoyaurok":
+      try {
+        return localStorage.getItem("yurec-svoya-lesson") === "1";
+      } catch {
+        return false;
+      }
     case "arkchamp":
       try {
         return localStorage.getItem("yurec-ark-clean") === "1";
