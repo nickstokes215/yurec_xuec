@@ -6,7 +6,7 @@
   var COLS = 11;
   var GAP = 3;
   var BW = 27;
-  var BH = 18;
+  var BH = 22;
   var OX = 16;
   var OY = 78;
   function fitGrid() {
@@ -144,7 +144,7 @@
     flat: {
       id: "flat",
       label: "Квартира на Шотмана",
-      sub: "стены сыплются вместе с совком",
+      sub: "Стены сыплются вместе с совком. Здесь учатся бить и ловить кубики.",
       bg: ["#2a1c14", "#5a3a28", "#c46a3a"],
       speed: 310,
       lives: 3,
@@ -165,7 +165,7 @@
     olimp: {
       id: "olimp",
       label: "Олимпик",
-      sub: "Лысый летает сверху. Не стреляет. Его тоже надо сбить.",
+      sub: "Лысый летает сверху и не стреляет. Пока он жив, смена не закрыта.",
       bg: ["#241c08", "#6a5210", "#e8c36a"],
       speed: 335,
       lives: 3,
@@ -186,7 +186,7 @@
     maxi: {
       id: "maxi",
       label: "Максидом",
-      sub: "Светлана сверху. Богиня. Её бить нельзя.",
+      sub: "Светлана сверху. Богиня. Убьёшь её — поле взорвётся и уровень проигран.",
       bg: ["#2a0818", "#7a2048", "#ff7ab0"],
       speed: 355,
       lives: 3,
@@ -207,14 +207,14 @@
     yard: {
       id: "yard",
       label: "Двор на Шотмана",
-      sub: "яйца НЛО лови. Каждое мимо — минус жизнь.",
+      sub: "НЛО кидает красные гранаты. Их обходят, а не ловят.",
       bg: ["#0a1020", "#243060", "#7ec8e3"],
       speed: 385,
       lives: 3,
       paddleW: 94,
       cap: 1.45,
       skin: "yard",
-      face: "zinaida",
+      face: "nlo",
       rows: [
         "GG.......GG",
         "GG.22222.GG",
@@ -228,7 +228,7 @@
     boss: {
       id: "boss",
       label: "Бабка-ящер",
-      sub: "яйца ящера лови. Каждое мимо — минус жизнь.",
+      sub: "Яйца ящера лови. Каждое мимо — минус жизнь. Панцирь отрастает.",
       bg: ["#102010", "#2a4a18", "#8fba5a"],
       speed: 410,
       lives: 0,
@@ -248,7 +248,7 @@
     tolik: {
       id: "tolik",
       label: "Толик и алкаха",
-      sub: "Толик плюётся алкахой. Поднял — очки. Сбил — наливать кончит.",
+      sub: "Толик плюётся очками от 10 до 200. Сбил — водка до конца уровня.",
       bg: ["#241808", "#5a3a10", "#c9a227"],
       speed: 370,
       lives: 3,
@@ -268,7 +268,7 @@
     pharm: {
       id: "pharm",
       label: "Аптечная любовь",
-      sub: "Людмила сыпет очки. В кубах жизни. Пользы больше нет.",
+      sub: "Людмила сыпет очки от 10 до 200. Сбил её — пять жизней.",
       bg: ["#201018", "#6a2040", "#ff9ac8"],
       speed: 380,
       lives: 3,
@@ -288,14 +288,14 @@
     fsb: {
       id: "fsb",
       label: "Камера ФСБ",
-      sub: "Лёва, Нитка и Бамси кидают бутылки. Сбей всех троих.",
+      sub: "Лёва, Нитка и Бамси кидают бутылки. Попала в Юрца — минус жизнь.",
       bg: ["#12141a", "#2a3040", "#8a909a"],
       speed: 395,
       lives: 3,
       paddleW: 94,
       cap: 1.45,
       skin: "fsb",
-      face: "yurec",
+      face: "bamsi",
       rows: [
         "G.G.G.G.G.G",
         "33333333333",
@@ -308,7 +308,7 @@
     batya: {
       id: "batya",
       label: "Батя с дробовиком",
-      sub: "босс. Дробь пачками, пауза 2–4 с. Не поймай телом.",
+      sub: "Дробь пачками, пауза 7–9 секунд. С порога сверху падает Карлик.",
       bg: ["#1a1208", "#4a2810", "#c46a3a"],
       speed: 405,
       lives: 0,
@@ -327,7 +327,7 @@
     kostya: {
       id: "kostya",
       label: "Костя против Юрца",
-      sub: "лазер уже в руке. Юрец орёт и кидает бутылки.",
+      sub: "Финал. Лазер уже в руке. Юрец кидает бутылки раз в 6–8 секунд.",
       bg: ["#081018", "#1a3050", "#7ec8e3"],
       speed: 360,
       lives: 0,
@@ -339,10 +339,14 @@
       invert: true,
       rows: [
         "22222222222",
+        "33333333333",
         ".3.3.3.3.3.",
         "11.11111.11",
+        "2222.2.2222",
         "....333....",
-        ".2.2.2.2.2."
+        ".2.2.2.2.2.",
+        "3.3.3.3.3.3",
+        "2222...2222"
       ]
     }
   };
@@ -388,17 +392,18 @@
     '<p class="av-man-p">Золотые стойки не ломаются. Это рикошет. Палочки на кирпиче — сколько ударов осталось.</p>' +
     '<p class="av-man-p">Подача: пунктир — куда полетит. Ракетка слева — бьёт влево-вверх, справа — вправо. Без рандома. Кромкой отбиваешь — угол такой же, как нарисован.</p>' +
     '<p class="av-man-p">Осталось 3 кирпича — каждые 20 секунд с неба плюшка. Два — 15 секунд. Один — 10. Двор не даёт мурыжить вечность.</p>' +
+    '<p class="av-man-p">Если 30 секунд игры или семь пустых ударов подряд ни один кирпич не разбит, с неба падают клей и лазер. Золото — промах, не разбитие. Удар, после которого кирпич ещё стоит, тоже промах.</p>' +
     '<p class="av-man-h">Десять уровней · спойлеры</p>' +
-    lvlRow("1", "Квартира", "Стены комнат. Шарик уже злой.") +
-    lvlRow("2", "Олимпик", "Полки оранжевые и жёлтые — бьются. Золотые стойки Лысого — нет.") +
-    lvlRow("3", "Максидом", "Клетка Светки из золота. Враги сбивают угол.") +
-    lvlRow("4", "Двор", "Цель — НЛО Зинаиды. Яйца лови. Помойки золотые.") +
-    lvlRow("5", "Бабка-ящер", "Бей В МОРДУ. Панцирь отрастает. Яйца — минус жизнь.") +
-    lvlRow("6", "Толик", "Бутылки. Выбей алкаху. Водка падает чаще.") +
-    lvlRow("7", "Аптека", "Людмила Ивановна. Таблетки. Приятного дня — и в морду кубом.") +
-    lvlRow("8", "Тюрьма ФСБ", "Прутья золотые. Стены серые. Гранаты — мечта камеры.") +
-    lvlRow("9", "Батя", "Босс. Дробовик раз в 2–4 секунды, каждый залп 2–5 дробин. Поймал телом — минус жизнь. Бей батю в морду. Водка спасает.") +
-    lvlRow("10", "Костя", "Перевёртыш. Снизу Костя-читер, сверху Юрец швыряет бутылки. Через 30 с — Лысый, ещё через 30 — НЛО с Зинаидой. Когда Юрец почти сдох — Батя с дробовиком. Против Кости нет приёма.") +
+    lvlRow("1", "Квартира", "Стены комнат. Шарик уже злой. Здесь учатся бить и ловить кубики.") +
+    lvlRow("2", "Олимпик", "Лысый летает и не стреляет. Сбил его — пять жизней. Пока он жив, смена не закрыта.") +
+    lvlRow("3", "Максидом", "Светлана толще прежнего. Водка и щит руками её берегут. Убил богиню — поле взрывается, уровень проигран.") +
+    lvlRow("4", "Двор", "НЛО кидает красные гранаты. Уворачивайся. Поймал — минус жизнь. Мимо — ничего. Сбил тарелку — с неё водка.") +
+    lvlRow("5", "Бабка-ящер", "Бей в морду. Панцирь отрастает. Яйца лови: каждое мимо — минус жизнь.") +
+    lvlRow("6", "Толик", "Плюётся очками от 10 до 200. Сбил — водка до конца уровня, таймер не тикает.") +
+    lvlRow("7", "Аптека", "Людмила сыпет очки от 10 до 200. Сбил её — пять жизней.") +
+    lvlRow("8", "Тюрьма ФСБ", "Бамси, Лёва и Нитка со своими лицами. Бутылка пишет «в Юрца». Из кирпичей часто водка, граната и лазер.") +
+    lvlRow("9", "Батя", "Залп раз в 7–9 секунд, по 2–5 дробин. С порога сверху падает Карлик, ракетка уже. Поймал дробь — минус жизнь.") +
+    lvlRow("10", "Костя", "Финал, кирпичей вдвое больше. Юрец кидает бутылки раз в 6–8 секунд. В Костю — только здесь. Урок читается до старта.") +
     '<p class="av-man-foot">Методичка врёт меньше, чем Юрец. Дальше — сам.</p>';
 
   function clamp(n, a, b) { return n < a ? a : n > b ? b : n; }
@@ -468,7 +473,8 @@
       kostya: opts.kostya || "/characters/kostya.jpg",
       leva: opts.leva || "/characters/leva.jpg",
       nitka: opts.nitka || "/characters/nitka.jpg",
-      bamsi: opts.bamsi || "/characters/bamsi.jpg"
+      bamsi: opts.bamsi || "/characters/bamsi.jpg",
+      nlo: opts.nlo || "/characters/nlo.jpg"
     };
     host.innerHTML = "";
     host.classList.add("av-shell");
@@ -821,15 +827,15 @@
 
     var ctx = canvas.getContext("2d", { alpha: false, desynchronized: true }) || canvas.getContext("2d");
       try { ctx.imageSmoothingEnabled = true; ctx.imageSmoothingQuality = "high"; } catch (e) {}
-    var imgs = { yurec: null, lysy: null, zinaida: null, svetlana: null, tolik: null, lyudmila: null, batya: null, kostya: null, leva: null, nitka: null, bamsi: null };
+    var imgs = { yurec: null, lysy: null, zinaida: null, svetlana: null, tolik: null, lyudmila: null, batya: null, kostya: null, leva: null, nitka: null, bamsi: null, nlo: null };
     Promise.all([
       loadImg(FACE.yurec), loadImg(FACE.lysy), loadImg(FACE.zinaida), loadImg(FACE.svetlana),
       loadImg(FACE.tolik), loadImg(FACE.lyudmila), loadImg(FACE.batya), loadImg(FACE.kostya),
-      loadImg(FACE.leva), loadImg(FACE.nitka), loadImg(FACE.bamsi)
+      loadImg(FACE.leva), loadImg(FACE.nitka), loadImg(FACE.bamsi), loadImg(FACE.nlo)
     ]).then(function (arr) {
       imgs.yurec = arr[0]; imgs.lysy = arr[1]; imgs.zinaida = arr[2]; imgs.svetlana = arr[3];
       imgs.tolik = arr[4]; imgs.lyudmila = arr[5]; imgs.batya = arr[6]; imgs.kostya = arr[7];
-      imgs.leva = arr[8]; imgs.nitka = arr[9]; imgs.bamsi = arr[10];
+      imgs.leva = arr[8]; imgs.nitka = arr[9]; imgs.bamsi = arr[10]; imgs.nlo = arr[11];
     });
 
     var dpr = 1, lastCssW = 0, lastCssH = 0, lastDpr = 0;
@@ -851,6 +857,7 @@
     var fireball = 0;
     var freeze = 0;
     var vodkaT = 0;
+    var vodkaEver = false;
     var magnet = 0;
     var facePop = 0;
     var facePopX = W / 2;
@@ -866,6 +873,9 @@
     var helpFlags = { lysy: false, ufo: false, batya: false };
     var rainT = 0;
     var dryT = 0;
+    var missRun = 0;
+    var ufoDropWin = false;
+    var loseCause = "";
     var rainN = -1;
     var goldTold = false;
     var pointerX = W / 2;
@@ -1029,8 +1039,8 @@
         floaters: floaters.map(function (f) {
           return { x: f.x, y: f.y, vx: f.vx, r: f.r, hp: f.hp, max: f.max, t: f.t || 0, kind: f.kind, spitEvery: f.spitEvery || 0, must: !!f.must, sacred: !!f.sacred, gift: f.gift || "", bottle: !!f.bottle };
         }),
-        laserShots: laserShots, glue: !!glue, glueT: glueT, fireball: fireball, freeze: freeze, vodkaT: vodkaT, magnet: magnet,
-        serveStuck: !!serveStuck, helpFlags: helpFlags, matchAt: matchAt, dirty: !!dirty
+        laserShots: laserShots, glue: !!glue, glueT: glueT, fireball: fireball, freeze: freeze, vodkaT: vodkaT, vodkaEver: !!vodkaEver, magnet: magnet,
+        serveStuck: !!serveStuck, helpFlags: helpFlags, matchAt: matchAt, dirty: !!dirty, dryT: dryT, missRun: missRun
       };
       try { localStorage.setItem(SNAP, JSON.stringify(s)); } catch (e) {}
     }
@@ -1099,13 +1109,13 @@
     function spawnFloaters(id) {
       floaters = [];
       if (id === "olimp") floaters.push(makeFloater("lysy", { hp: 8, must: true, spit: 0, vx: 140, r: 28 }));
-      if (id === "maxi") floaters.push(makeFloater("sveta", { hp: 8, sacred: true, spit: 0, vx: -120, r: 28 }));
+      if (id === "maxi") floaters.push(makeFloater("sveta", { hp: 24, sacred: true, spit: 0, vx: -120, r: 28 }));
       if (id === "tolik") floaters.push(makeFloater("tolik", { hp: 8, gift: "booze", spit: 2.3, vx: 125, r: 28 }));
       if (id === "pharm") floaters.push(makeFloater("lyudmila", { hp: 8, gift: "booze", spit: 2.6, vx: -115, r: 28 }));
       if (id === "fsb") {
-        floaters.push(makeFloater("leva", { hp: 8, bottle: true, spit: 5, x: 78, vx: 90, t: 0, r: 24 }));
-        floaters.push(makeFloater("nitka", { hp: 8, bottle: true, spit: 5, x: 180, vx: -100, t: 1.7, r: 22 }));
-        floaters.push(makeFloater("bamsi", { hp: 8, bottle: true, spit: 5, x: 286, vx: 80, t: 3.3, r: 26 }));
+        floaters.push(makeFloater("leva", { hp: 8, bottle: true, spit: 5, x: 70, vx: 90, t: 0, r: 30 }));
+        floaters.push(makeFloater("nitka", { hp: 8, bottle: true, spit: 5, x: 180, vx: -100, t: 1.7, r: 30 }));
+        floaters.push(makeFloater("bamsi", { hp: 8, bottle: true, spit: 5, x: 290, vx: 80, t: 3.3, r: 30 }));
       }
     }
     function floatersLeft() {
@@ -1140,31 +1150,31 @@
     }
     function coachHtml(id) {
       var d = LEVELS[id] || LEVELS.flat;
-      var common = '<p class="av-man-h">Как играть</p>' +
-        '<p class="ark-teach">Снизу харя Юрца — это ракетка. Палец водит её по низу. На подаче шарик прилип. Тычок по полю, не по морде, — и он летит. Жёлтые точки показывают, куда.</p>' +
-        '<p class="ark-teach">Кирпич с цифрой бьётся несколько раз. Золотой с буквой «З» шаром не берётся. Жизнь справа сверху. Шарик улетел вниз — минус жизнь. Ноль жизней — уровень с начала.</p>' +
-        '<p class="ark-teach">Кубики падают из кирпичей. Хорошие: тормоза, шире харя, жизнь, лазер, огонь, водка, фольга. Плохие: газ, карлик, клей, двойня. Лазер — кнопка «ОГОНЬ». Луч прошивает всё на пути, даже золото, и снимает у босса половину здоровья.</p>' +
-        '<p class="ark-teach">«ПАУЗА» справа. Кнопка «Назад» сначала ставит паузу. Слова ведущего — золотая плашка. Этот урок — голубой, он лежит поверх поля и ни на что не наезжает.</p>';
       var spec = {
-        flat: '<p class="ark-teach">Квартира. Стен нет, есть кирпичи. Здесь учатся бить и ловить кубики. Босса нет. Юрец орёт сам.</p>',
-        olimp: '<p class="ark-teach">Лысый хер летает сверху и ничего не делает. Не стреляет и не плюётся. Пока он жив, смена не закрыта: выбей отделы и его самого.</p>',
-        maxi: '<p class="ark-teach">Светлана летает сверху. Это богиня Максидома. Её бить нельзя. Шар или лазер до нуля — уровень начинается заново. Кирпичи бей, богиню обходи.</p>',
-        yard: '<p class="ark-teach">Легенда двора: НЛО Зинаиды сыпет яйца в бак. Яйцо, которое харя не поймала, укатывается вниз, и бак забирает жизнь. Каждое мимо — минус жизнь. Лови.</p>',
-        boss: '<p class="ark-teach">Легенда подъезда: ящер плюётся яйцами в цветы Зинаиды. Пропущенное яйцо она считает за оскорбление. Каждое мимо — минус жизнь. Панцирь отрастает, бей в морду.</p>',
-        tolik: '<p class="ark-teach">Толик сверху плюётся алкахой. Поднял харей — очки в копилку. Мимо — ничего страшного, подбирать не обязательно. Выбьешь Толика — наливать перестанет.</p>',
-        pharm: '<p class="ark-teach">Людмила Ивановна сыпет бумажки с очками. Пользы нет, только счёт выше. В кубах спрятаны жизни — копи их перед камерой. Сбил её — бумажки кончатся. Не обязательно.</p>',
-        fsb: '<p class="ark-teach">Сверху трое: Лёва, Нитка и Бамси. Каждый раз в пять секунд кидает бутылку. Попала в харю — минус жизнь. Уворачивайся. Пока все трое живы, из камеры не выйти.</p>',
-        batya: '<p class="ark-teach">Батя кроет дробью пачками. Дробь в харю — минус жизнь. Водка ставит щит. Панцирь по краям отрастает у ящера, здесь бей батю.</p>',
-        kostya: '<p class="ark-teach">Финал. Лазер уже в руке, будто кубик подобрался сам. Жми «ОГОНЬ»: луч прошивает ряд и снимает у Юрца половину здоровья. Юрец кидает бутылки. Попала — минус жизнь.</p>'
+        flat: "Квартира на Шотмана. Стен нет, есть кирпичи. Здесь учатся бить и ловить кубики. Босса нет. Юрец орёт сам, пока не вынесешь всю кладку.",
+        olimp: "Лысый летает сверху и ничего не кидает. Не стреляет и не плюётся. Пока он жив, смена не закрыта: выбей отделы и его самого. Сбил Лысого — из него падают пять жизней.",
+        maxi: "Светлана летает сверху. Это богиня Максидома, и здоровья у неё втрое больше. Водка и щит руками держат её, пока щит горит. Шар в богиню — она кричит, что Юрец будет наказан. Убьёшь её — всё поле взрывается, и уровень проигран.",
+        yard: "НЛО кидает красные гранаты, не яйца. Граната в ракетку — минус жизнь. Пролетела мимо — ничего, жизнь цела. Уворачивайся, не лови. Сбил тарелку — из неё падает водка на обычные пятнадцать секунд.",
+        boss: "Ящер плюётся яйцами в цветы Зинаиды. Яйцо надо поймать: каждое мимо она считает за оскорбление, и бак забирает жизнь. Панцирь отрастает. Бей в морду.",
+        tolik: "Толик сверху плюётся очками. Каждый плевок от 10 до 200, каждый раз по-разному. Поднял ракеткой — очки в копилку. Мимо — ничего страшного. Сбил Толика — водка включается до конца уровня и больше не кончается.",
+        pharm: "Людмила Ивановна сыпет бумажки с очками, тоже от 10 до 200. Пользы в них нет, только счёт выше. В кубах спрятаны жизни — копи их перед камерой. Сбил её — бумажки кончатся, и из неё выпадут пять жизней.",
+        fsb: "Сверху трое, у каждого своё лицо: Лёва, Нитка и Бамси. Раз в пять секунд кто-то кидает бутылку. Попала в ракетку — минус жизнь, и плашка пишет «Бутылка в Юрца!». Уворачивайся. Пока все трое живы, из камеры не выйти. Из кирпичей здесь часто падают водка, граната и лазер.",
+        batya: "Батя кроет дробью пачками, но пауза между залпами 7–9 секунд, не две. Дробь в ракетку — минус жизнь. Водка ставит щит. С самого начала сверху летит кубик «Карлик»: ракетка уже, между дробинами проще проскочить.",
+        kostya: "Финал, и кирпичей здесь примерно вдвое больше. Лазер уже в руке: жми «Огонь», луч снимает у Юрца половину здоровья. Юрец кидает бутылки раз в 6–8 секунд, не чаще. Попала в Костю — минус жизнь. Уровень не тикает, пока не нажмёшь кнопку внизу этого урока."
       };
-      return '<button type="button" class="av-coach-go">Понял, подавай</button>' +
-        '<p class="av-dos">C:\\SHOTMAN> урок</p>' +
-        '<h3>' + d.label + '</h3>' +
-        '<p class="ark-teach">' + d.sub + '</p>' +
-        common +
-        '<p class="av-man-h">Этот двор</p>' +
-        (spec[id] || '') +
-        '<p class="av-man-foot">Текст урока голубой. Оры Юрца на поле — золотые. Они не делят одну строку.</p>';
+      var yard = '<div class="ark-yard"><p class="ark-yard-h">Этот двор</p><p class="ark-teach">' +
+        (spec[id] || d.sub) + "</p></div>";
+      var rules = '<div class="ark-rules"><p class="av-man-h">Как играть</p>' +
+        '<p class="ark-teach">Снизу харя — это ракетка. Палец водит её по низу поля. На подаче шарик прилип к харе. Тычок по полю, не по морде, запускает его. Жёлтые точки показывают, куда он полетит.</p>' +
+        '<p class="ark-teach">Кирпич с полосками бьётся несколько раз. Золотой с буквой «З» шаром не берётся: это промах, не разбитие. Жизнь висит справа сверху. Шарик улетел вниз — минус жизнь. Ноль жизней — уровень с начала.</p>' +
+        '<p class="ark-teach">Кубики падают из кирпичей. Хорошие: тормоза, шире харя, жизнь, лазер, огонь, водка, фольга. Плохие: газ, карлик, клей, двойня. Лазер — кнопка «Огонь». Луч прошивает всё на пути, даже золото, и снимает у босса половину здоровья.</p>' +
+        '<p class="ark-teach">Если тридцать секунд или семь пустых попаданий подряд ни один кирпич не разбит, с неба падают клей и лазер. Золото и удар без разбития считаются промахом. «Пауза» справа. Кнопка «Назад» сначала ставит паузу.</p></div>';
+      return '<p class="av-dos">C:\\SHOTMAN> урок</p>' +
+        "<h3>" + d.label + "</h3>" +
+        yard +
+        rules +
+        '<p class="av-man-foot">Сначала «Этот двор», потом общие правила. Кнопка ниже: уровень не идёт, пока её не нажмёшь.</p>' +
+        '<button type="button" class="av-coach-go">Понял, подавай</button>';
     }
     function openCoach(id) {
       coachOn = true;
@@ -1183,25 +1193,87 @@
         } catch (e) {}
         paused = false;
         last = 0;
+        matchAt = Date.now();
+        if (boss) boss.t = 0;
         syncPause();
         draw();
       });
     }
+    var GODDESS = [
+      "Я богиня Максидома! Юрец будет наказан!",
+      "Не бей богиню! Юрцу это отольётся!",
+      "Я богиня, а ты шарик. Юрец ответит!"
+    ];
+    function dropLifeCaps(f, n) {
+      var k;
+      for (k = 0; k < n; k++) {
+        caps.push({
+          x: clamp(f.x - 56 + k * 28, 36, W - 36),
+          y: f.y + 8 + (k % 2) * 14,
+          kind: "life",
+          vy: 108 + k * 10
+        });
+      }
+    }
+    function boomField(x, y) {
+      var i, br;
+      for (i = 0; i < bricks.length; i++) {
+        br = bricks[i];
+        if (!br.alive) continue;
+        addPart(br.x + br.w / 2, br.y + br.h / 2, "#ff4d6d", 5);
+        br.alive = false;
+      }
+      addPart(x, y, "#ffe14a", 26);
+      addPart(x, y, "#ff2a6a", 18);
+    }
+    function onBossDead() {
+      if (!boss || boss._dead) return;
+      boss._dead = true;
+      boss.hp = 0;
+      if (boss.kind === "ufo") {
+        caps.push({ x: clamp(boss.x, 40, W - 40), y: boss.y + 18, kind: "vodka", vy: 140 });
+        if (breakableLeft() <= 0) {
+          ufoDropWin = true;
+          say("НЛО сбито. Лови водку — и двор закрыт.", 3.2);
+          return;
+        }
+        say("НЛО сбито. С него водка. Добей кирпичи.", 3.2);
+        return;
+      }
+      finish(true);
+    }
     function hurtFloater(f, dmg) {
       if (!f || f.hp <= 0) return;
+      if (f.sacred && (vodkaEver || vodkaT > 0)) {
+        say("Я богиня! Щит держит. Юрец всё равно будет наказан!", 2.8);
+        beep(180, 0.06, 0.04);
+        return;
+      }
       f.hp -= dmg;
       if (f.hp < 0) f.hp = 0;
       addPart(f.x, f.y, "#ff7ab0", 8);
       var nm = FLO_NAME[f.kind] || "Босс";
       if (f.hp <= 0) {
         if (f.sacred) {
-          say("Светлану задел. Максидом не прощает. Уровень с начала.", 3.6);
-          beep(90, 0.16, 0.06);
-          window.setTimeout(function () { if (levelId === "maxi") startLevel("maxi"); }, 650);
+          loseCause = "sveta";
+          boomField(f.x, f.y);
+          say("Светлана мертва. Поле взорвалось. Максидом не прощает.", 3.6);
+          beep(70, 0.2, 0.07);
+          finish(false);
           return;
         }
-        if (f.gift) say(nm + " сбит. Бонусы больше не падают.", 3);
-        else if (f.bottle) {
+        if (f.kind === "tolik") {
+          vodkaEver = true;
+          vodkaT = Math.max(vodkaT, 1);
+          say("Толик сбит. Водка до конца уровня. Щит не кончается.", 3.4);
+        } else if (f.kind === "lyudmila") {
+          dropLifeCaps(f, 5);
+          say("Людмила сыпет пять жизней!", 3.2);
+        } else if (f.kind === "lysy") {
+          dropLifeCaps(f, 5);
+          if (breakableLeft() <= 0) finish(true);
+          else say("Лысый сбит. Пять жизней. Добей отделы.", 3);
+        } else if (f.bottle) {
           if (floatersLeft() <= 0) {
             say("Камера пустая. Все трое на полу.", 3);
             finish(true);
@@ -1209,8 +1281,14 @@
         } else if (f.must) {
           if (breakableLeft() <= 0) finish(true);
           else say(nm + " свалил. Добей отделы.", 2.8);
-        } else say(nm + " сбит.");
+        } else if (f.gift) say(nm + " сбит. Бонусы больше не падают.", 3);
+        else say(nm + " сбит.");
         beep(220, 0.1, 0.05);
+        return;
+      }
+      if (f.sacred) {
+        say(pick(GODDESS), 2.8);
+        beep(160, 0.07, 0.04);
         return;
       }
       say(nm + ": ещё " + f.hp + ".", 2);
@@ -1235,7 +1313,7 @@
             if (bannerT < 0.35) say((FLO_NAME[f.kind] || "Босс") + " кидает бутылку!");
             beep(150, 0.06, 0.04);
           } else if (f.gift) {
-            enemies.push({ x: f.x, y: f.y + f.r, vx: (Math.random() - 0.5) * 40, fall: 160, r: 8, kind: "bonus", pts: 80 });
+            enemies.push({ x: f.x, y: f.y + f.r, vx: (Math.random() - 0.5) * 40, fall: 160, r: 16, kind: "bonus", pts: randInt(10, 200) });
           }
         }
         if (f.quoteT == null) f.quoteT = 6 + i * 2;
@@ -1276,7 +1354,11 @@
       freeze = 0;
       vodkaT = (!keep && pendingVodka) ? 15 : (keep ? vodkaT : 0);
       if (!keep) pendingVodka = false;
+      if (!keep) vodkaEver = false;
       dryT = keep ? dryT : 0;
+      missRun = keep ? missRun : 0;
+      ufoDropWin = false;
+      loseCause = keep ? loseCause : "";
       facePop = 0;
       rainT = 0;
       rainN = -1;
@@ -1306,10 +1388,11 @@
         boss = { x: W / 2, y: 62, vx: 150, r: 36, hp: 22, max: 22, t: 0, kind: "lizard", spit: 2.0, regen: 0 };
       }
       if (id === "batya") {
-        boss = { x: W / 2, y: 58, vx: 155, r: 34, hp: 26, max: 26, t: 0, kind: "batya", spit: randInt(2, 4) };
+        boss = { x: W / 2, y: 58, vx: 155, r: 34, hp: 26, max: 26, t: 0, kind: "batya", spit: randInt(7, 9) };
+        if (!keep) caps.push({ x: W * 0.5, y: 34, kind: "shrink", vy: 115 });
       }
       if (id === "kostya") {
-        boss = { x: W / 2, y: 56, vx: 110, r: 36, hp: 16, max: 16, t: 0, kind: "yurec", spit: 2.2 + Math.random() * 1.2 };
+        boss = { x: W / 2, y: 56, vx: 110, r: 36, hp: 16, max: 16, t: 0, kind: "yurec", spit: randInt(6, 8) };
       }
       if (pitied && boss) {
         boss.max = Math.max(4, Math.round((boss.max || boss.hp) * 0.9));
@@ -1357,7 +1440,8 @@
       laserShots = s.laserShots || 0;
       glue = !!s.glue; glueT = s.glueT || 0;
       fireball = s.fireball || 0; freeze = s.freeze || 0;
-      vodkaT = s.vodkaT || 0; magnet = s.magnet || 0;
+      vodkaT = s.vodkaT || 0; vodkaEver = !!s.vodkaEver; magnet = s.magnet || 0;
+      dryT = s.dryT || 0; missRun = s.missRun || 0;
       serveStuck = !!s.serveStuck;
       if (s.helpFlags) helpFlags = s.helpFlags;
       matchAt = s.matchAt || Date.now();
@@ -1460,7 +1544,8 @@
         say("ПОБЕДА! " + pickQuote(levelId), 3);
       } else {
         saveLose();
-        say("Шарик в помойку. " + pickQuote(levelId), 3);
+        if (loseCause === "sveta") say("Светлана мертва. Поле взорвалось.", 3.2);
+        else say("Шарик в помойку. " + pickQuote(levelId), 3);
       }
       var next = NEXT_NAME[levelId];
       var winTitle = "Кирпичи сыплются!";
@@ -1468,8 +1553,10 @@
       if (levelId === "boss") { winTitle = "Ящер в баке!"; winLead = "Салют. Юрец — легенда Шотмана."; }
       if (levelId === "batya") { winTitle = "Дробовик затих!"; winLead = "Батя убрал ствол. Юрец цел. Пока."; }
       if (levelId === "kostya") { winTitle = "Юрец — легенда!"; winLead = "Костя — читер. Лысый, НЛО и Батя прикрывали. Тщетно. Юрец всё равно легенда Шотмана."; }
+      var loseLead = "Ракетки кончились. Совок победил на этот раз.";
+      if (loseCause === "sveta") loseLead = "Богиню убили. Максидом взорвал всё поле.";
       var html = "<h3>" + (won ? winTitle : "Проиграл двор") + "</h3>";
-      html += '<p class="av-lead">' + (won ? winLead : "Ракетки кончились. Совок победил на этот раз.") + " Очки: " + score + ".</p>";
+      html += '<p class="av-lead">' + (won ? winLead : loseLead) + " Очки: " + score + ".</p>";
       if (dirty) html += '<p class="av-fair">Этот заход нечестный. Щит включали руками. На победы и рекорды это не влияет.</p>';
       if (!won && hallFits(score)) {
         html += '<form class="av-hall-ask"><p class="av-lead">В таблицу. Как подписать?</p>' +
@@ -1594,11 +1681,26 @@
       buzz(18);
     }
 
+    function dropSkyAid(why) {
+      dryT = 0;
+      missRun = 0;
+      caps.push({ x: W * 0.34, y: 30, kind: "glue", vy: 105 });
+      caps.push({ x: W * 0.66, y: 30, kind: "laser", vy: 105 });
+      say(why || "Долго без разбитого кирпича. С неба клей и лазер.", 3.6);
+    }
+    function noteBreak() {
+      dryT = 0;
+      missRun = 0;
+    }
+    function noteMiss() {
+      missRun += 1;
+      if (missRun >= 7) dropSkyAid("Семь пустых подряд. С неба клей и лазер.");
+    }
     function hitBrick(br, force) {
       if (!br.alive) return;
-      dryT = 0;
       if (br.gold && !force) {
         beep(140, 0.04, 0.03);
+        noteMiss();
         if (!goldTold) {
           goldTold = true;
           say("Золото не ломается. Ищи щель. Лазер его прошивает.");
@@ -1613,6 +1715,7 @@
       addPart(br.x + br.w / 2, br.y + br.h / 2, cfg.bg[2], 5);
       buzz(12);
       if (br.hp <= 0) {
+        noteBreak();
         var wasLife = !!br.life;
         br.alive = false;
         score += 50;
@@ -1626,11 +1729,15 @@
         facePopY = br.y + br.h / 2;
         if (Math.random() < 0.28) say(pickQuote(levelId), 3.6);
         beep(660, 0.07, 0.05);
-        if (Math.random() < 0.16) {
+        var dropChance = levelId === "fsb" ? 0.58 : 0.16;
+        if (Math.random() < dropChance) {
           var drop = Math.random() < 0.62 ? pick(CAP_BAD) : pick(CAP_GOOD);
           if (cfg.skin === "tolik") drop = Math.random() < 0.45 ? "vodka" : drop;
           if (cfg.skin === "pharm") drop = Math.random() < 0.55 ? "life" : drop;
-          if (cfg.skin === "fsb") drop = Math.random() < 0.45 ? "bomb" : drop;
+          if (cfg.skin === "fsb") {
+            var roll = Math.random();
+            drop = roll < 0.38 ? "vodka" : roll < 0.7 ? "bomb" : roll < 0.94 ? "laser" : drop;
+          }
           caps.push({
             x: br.x + br.w / 2,
             y: br.y + br.h,
@@ -1644,8 +1751,16 @@
           if (mustLeft()) say("Лысый ещё летает. Добей его.", 2.6);
           else finish(true);
         }
-        if (levelId === "yard" && boss && boss.hp <= 0 && breakableLeft() <= 0) finish(true);
-      } else beep(300, 0.05, 0.04);
+        if (levelId === "yard" && boss && boss.hp <= 0 && breakableLeft() <= 0) {
+          var vodkaFly = false, vfi;
+          for (vfi = 0; vfi < caps.length; vfi++) if (caps[vfi].kind === "vodka") vodkaFly = true;
+          if (vodkaFly) ufoDropWin = true;
+          else if (!ufoDropWin) finish(true);
+        }
+      } else {
+        noteMiss();
+        beep(300, 0.05, 0.04);
+      }
     }
 
     function bouncePaddle(b) {
@@ -1674,12 +1789,7 @@
       if (bannerT > 0) bannerT -= dt;
       if (phase === "play") {
         dryT += dt;
-        if (dryT >= 20) {
-          dryT = 0;
-          caps.push({ x: W * 0.34, y: 36, kind: "glue", vy: 105 });
-          caps.push({ x: W * 0.66, y: 36, kind: "laser", vy: 105 });
-          say("Долго без кирпича. С неба клей и лазер.", 3.8);
-        }
+        if (dryT >= 30) dropSkyAid("Тридцать секунд без разбитого кирпича. С неба клей и лазер.");
       }
       if (phase === "play" || phase === "serve") {
         quipT -= dt;
@@ -1691,7 +1801,7 @@
       if (paddle.fly > 0) paddle.fly = Math.max(0, paddle.fly - dt);
       if (fireball > 0) fireball = Math.max(0, fireball - dt);
       if (freeze > 0) freeze = Math.max(0, freeze - dt);
-      if (vodkaT > 0) vodkaT = Math.max(0, vodkaT - dt);
+      if (vodkaT > 0 && !vodkaEver) vodkaT = Math.max(0, vodkaT - dt);
       if (facePop > 0) facePop = Math.max(0, facePop - dt);
       if (glueT > 0) {
         glueT -= dt;
@@ -1754,11 +1864,11 @@
           if (e.y > H + 10) enemies.splice(i, 1);
           continue;
         }
-        if (e.kind === "egg" || e.kind === "shot" || e.kind === "bottle") {
+        if (e.kind === "egg" || e.kind === "shot" || e.kind === "bottle" || e.kind === "grenade") {
           e.x += (e.vx || 0) * dt;
           e.y += (e.fall || 210) * dt;
           var hitPad = Math.abs(e.x - paddle.x) < paddle.w * 0.5 + e.r && e.y > paddle.y - 8 && e.y < paddle.y + paddle.h;
-          if (e.kind === "shot" || e.kind === "bottle") {
+          if (e.kind === "shot" || e.kind === "bottle" || e.kind === "grenade") {
             if (hitPad) {
               enemies.splice(i, 1);
               if (e.cheat) {
@@ -1769,14 +1879,16 @@
               }
               if (vodkaT > 0) {
                 beep(240, 0.05, 0.04);
-                say(e.kind === "bottle" ? "ЩИТ! Бутылка в водку." : "ЩИТ! Дробь в водку.");
+                say(e.kind === "grenade" ? "ЩИТ! Граната в водку." : (e.kind === "bottle" ? "ЩИТ! Бутылка в водку." : "ЩИТ! Дробь в водку."));
                 continue;
               }
               noteDeath();
               lives -= 1;
               paintHud();
               buzz([50, 20, 50], true);
-              say(e.kind === "bottle" ? ("Бутылка в Костю! ×" + lives) : (e.from === "lysy" ? ("Лысый вмазал! ×" + lives) : ("ДРОБЬ! Батя попал. ×" + lives)));
+              if (e.kind === "grenade") say("Граната в харю! ×" + lives);
+              else if (e.kind === "bottle") say((levelId === "kostya" ? "Бутылка в Костю! ×" : "Бутылка в Юрца! ×") + lives);
+              else say(e.from === "lysy" ? ("Лысый вмазал! ×" + lives) : ("ДРОБЬ! Батя попал. ×" + lives));
               if (lives <= 0) { finish(false); return; }
               continue;
             }
@@ -1825,7 +1937,7 @@
               t = nShot === 1 ? 0 : (k / (nShot - 1) - 0.5) * 2;
               enemies.push({ x: boss.x, y: boss.y + boss.r, vx: t * spread, fall: 300 + Math.random() * 70, r: 5, kind: "shot" });
             }
-            boss.spit = randInt(2, 4);
+            boss.spit = randInt(7, 9);
             say("БАБАХ! Дробь ×" + nShot + "!");
             beep(90, 0.12, 0.06);
             buzz(30, true);
@@ -1836,13 +1948,16 @@
               var aim = (paddle.x - boss.x) * 0.55 + (kb - (nBot - 1) / 2) * 46;
               enemies.push({ x: boss.x + (kb - (nBot - 1) / 2) * 8, y: boss.y + boss.r, vx: aim, fall: 220 + Math.random() * 70, r: 6, kind: "bottle" });
             }
-            boss.spit = 1.8 + Math.random() * 1.4;
+            boss.spit = randInt(6, 8);
             say(nBot > 1 ? "Юрец швыряет бутылки!" : "Юрец швыряет бутылку!");
             beep(140, 0.09, 0.05);
             buzz(18, true);
+          } else if (boss.kind === "ufo") {
+            enemies.push({ x: boss.x, y: boss.y + boss.r, vx: (Math.random() - 0.5) * 70, fall: 230 + Math.random() * 50, r: 8, kind: "grenade" });
+            say("НЛО кидает гранату! Увернись!");
           } else {
             enemies.push({ x: boss.x, y: boss.y + boss.r, vx: 0, fall: 200 + Math.random() * 80, r: 9, kind: "egg" });
-            say(boss.kind === "ufo" ? "НЛО сыпет!" : "Ящер плюётся!");
+            say("Ящер плюётся!");
           }
         }
         if (boss.kind === "lizard") {
@@ -1948,12 +2063,7 @@
             if (boss.hp < 0) boss.hp = 0;
             addPart(boss.x, boss.y, boss.kind === "ufo" ? "#9b6bff" : "#6a9a52", 10);
             say((boss.kind === "ufo" ? "В тарелку! " : boss.kind === "batya" ? "В батю! " : boss.kind === "yurec" ? "В Юрца! " : "В ящера! ") + boss.hp);
-            if (boss.hp <= 0) {
-              if (levelId === "yard") {
-                if (breakableLeft() <= 0) finish(true);
-                else say("НЛО сбито! Добей кирпичи.");
-              } else finish(true);
-            }
+            if (boss.hp <= 0) onBossDead();
           }
         }
         var fi, fl, fy;
@@ -2112,12 +2222,7 @@
           say((boss.kind === "ufo" ? "В тарелку! " : boss.kind === "batya" ? "В батю! " : boss.kind === "yurec" ? "В Юрца! " : "В морду ящеру! ") + boss.hp);
           beep(110, 0.08, 0.05);
           buzz(25, true);
-          if (boss.hp <= 0) {
-            if (levelId === "yard") {
-              if (breakableLeft() <= 0) finish(true);
-              else say("НЛО сбито! Добей кирпичи двора.");
-            } else finish(true);
-          }
+          if (boss.hp <= 0) onBossDead();
         }
         var fi2, fl2;
         for (fi2 = 0; fi2 < floaters.length; fi2++) {
@@ -2143,6 +2248,11 @@
         p.y += p.vy * dt;
         p.vy += 220 * dt;
         if (p.t > 0.45) particles.splice(i, 1);
+      }
+      if (ufoDropWin && phase !== "over") {
+        var vodkaLeft = false, ui;
+        for (ui = 0; ui < caps.length; ui++) if (caps[ui].kind === "vodka") vodkaLeft = true;
+        if (!vodkaLeft) finish(true);
       }
     }
 
@@ -2257,17 +2367,19 @@
         ctx.lineWidth = 2;
         rr(br.x + 2, br.y + 2, br.w - 4, br.h - 4, 3);
         ctx.stroke();
-        ctx.fillStyle = "rgba(255,255,220,0.85)";
-        ctx.fillRect(br.x + 4, br.y + 3, br.w - 8, 3);
-        ctx.fillStyle = "rgba(90,50,10,0.55)";
-        ctx.font = "800 9px Manrope, sans-serif";
+        ctx.fillStyle = "#5a3208";
+        ctx.font = "800 10px Manrope, sans-serif";
         ctx.textAlign = "center";
-        ctx.fillText("З", br.x + br.w / 2, br.y + br.h / 2 + 3);
+        ctx.textBaseline = "middle";
+        ctx.fillText("З", br.x + br.w / 2, br.y + br.h / 2);
+        ctx.textBaseline = "alphabetic";
       } else if (br.life) {
         ctx.fillStyle = "#143018";
-        ctx.font = "800 12px Manrope, sans-serif";
+        ctx.font = "800 11px Manrope, sans-serif";
         ctx.textAlign = "center";
-        ctx.fillText("+", br.x + br.w / 2, br.y + br.h / 2 + 4);
+        ctx.textBaseline = "middle";
+        ctx.fillText("+", br.x + br.w / 2, br.y + br.h / 2);
+        ctx.textBaseline = "alphabetic";
       } else if (br.max > 1) {
         ctx.fillStyle = "rgba(0,0,0,0.55)";
         var t, tw = 4;
@@ -2456,13 +2568,26 @@
           ctx.fillStyle = "rgba(255,255,255,0.35)";
           ctx.fillRect(e.x - 2, e.y - 4, 3, 6);
         } else if (e.kind === "bonus") {
-          ctx.fillStyle = "#e8c36a";
-          ctx.beginPath(); ctx.arc(e.x, e.y, e.r, 0, Math.PI * 2); ctx.fill();
-          ctx.fillStyle = "#111";
-          ctx.font = "800 9px Manrope, sans-serif";
+          var blabel = "+" + (e.pts || 0);
+          ctx.font = "800 12px Manrope, sans-serif";
           ctx.textAlign = "center";
           ctx.textBaseline = "middle";
-          ctx.fillText("+" + (e.pts || 80), e.x, e.y);
+          var bw = Math.max(36, ctx.measureText(blabel).width + 12);
+          ctx.fillStyle = "#e8c36a";
+          rr(e.x - bw / 2, e.y - 11, bw, 22, 7);
+          ctx.fill();
+          ctx.fillStyle = "#111";
+          ctx.fillText(blabel, e.x, e.y + 1);
+          ctx.textBaseline = "alphabetic";
+        } else if (e.kind === "grenade") {
+          ctx.fillStyle = "#ff2a2a";
+          ctx.beginPath(); ctx.arc(e.x, e.y, e.r, 0, Math.PI * 2); ctx.fill();
+          ctx.strokeStyle = "#5a0000";
+          ctx.lineWidth = 2;
+          ctx.beginPath(); ctx.moveTo(e.x - e.r + 2, e.y); ctx.lineTo(e.x + e.r - 2, e.y); ctx.stroke();
+          ctx.beginPath(); ctx.moveTo(e.x, e.y - e.r + 2); ctx.lineTo(e.x, e.y + e.r - 2); ctx.stroke();
+          ctx.fillStyle = "#fff";
+          ctx.beginPath(); ctx.arc(e.x - 2, e.y - 2, 2, 0, Math.PI * 2); ctx.fill();
         } else {
           ctx.fillStyle = e.kind === "egg" ? "#8fba5a" : "#ff7ab0";
           ctx.beginPath(); ctx.arc(e.x, e.y, e.r, 0, Math.PI * 2); ctx.fill();
@@ -2474,10 +2599,11 @@
           ctx.beginPath(); ctx.ellipse(boss.x, boss.y, 34, 12, 0, 0, Math.PI * 2); ctx.fill();
           ctx.fillStyle = "#fff";
           ctx.beginPath(); ctx.ellipse(boss.x, boss.y - 8, 16, 11, 0, 0, Math.PI * 2); ctx.fill();
-          if (imgs.zinaida) {
+          if (imgs.nlo || imgs.zinaida) {
+            var uimg = imgs.nlo || imgs.zinaida;
             ctx.save();
             ctx.beginPath(); ctx.arc(boss.x, boss.y - 8, 10, 0, Math.PI * 2); ctx.clip();
-            ctx.drawImage(imgs.zinaida, boss.x - 12, boss.y - 20, 24, 24);
+            ctx.drawImage(uimg, boss.x - 12, boss.y - 20, 24, 24);
             ctx.restore();
           }
         } else {
@@ -2516,6 +2642,12 @@
           ctx.drawImage(fimg, ff.x - ff.r, ff.y - ff.r, ff.r * 2, ff.r * 2);
         }
         ctx.restore();
+        ctx.fillStyle = "#fff6c0";
+        ctx.font = "800 10px Manrope, sans-serif";
+        ctx.textAlign = "center";
+        ctx.textBaseline = "bottom";
+        ctx.fillText(FLO_NAME[ff.kind] || "", ff.x, ff.y - ff.r * 0.82);
+        ctx.textBaseline = "alphabetic";
         ctx.fillStyle = "rgba(0,0,0,0.55)";
         ctx.fillRect(ff.x - 16, ff.y + ff.r * 0.55, 32, 4);
         ctx.fillStyle = ff.sacred ? "#e8c36a" : "#ff6b4a";
@@ -2554,12 +2686,26 @@
         ctx.strokeStyle = "rgba(0,0,0,0.7)";
         ctx.lineWidth = 2;
         ctx.strokeRect(cap.x - 28, cap.y - 16, 56, 32);
-        ctx.fillStyle = "#111";
-        ctx.font = "800 11px Manrope, sans-serif";
+        var name = meta.name || "?";
+        var sub = capDurLabel(cap.kind);
         ctx.textAlign = "center";
-        ctx.fillText(meta.name || "?", cap.x, cap.y - 1);
-        ctx.font = "800 10px Manrope, sans-serif";
-        ctx.fillText(capDurLabel(cap.kind), cap.x, cap.y + 12);
+        ctx.textBaseline = "middle";
+        var nameSize = 11;
+        ctx.font = "800 " + nameSize + "px Manrope, sans-serif";
+        while (nameSize > 8 && ctx.measureText(name).width > 50) {
+          nameSize -= 1;
+          ctx.font = "800 " + nameSize + "px Manrope, sans-serif";
+        }
+        ctx.fillStyle = "#111";
+        ctx.fillText(name, cap.x, cap.y - 6);
+        var subSize = 9;
+        ctx.font = "800 " + subSize + "px Manrope, sans-serif";
+        while (subSize > 7 && ctx.measureText(sub).width > 50) {
+          subSize -= 1;
+          ctx.font = "800 " + subSize + "px Manrope, sans-serif";
+        }
+        ctx.fillText(sub, cap.x, cap.y + 8);
+        ctx.textBaseline = "alphabetic";
       }
       for (i = 0; i < lasers.length; i++) {
         L = lasers[i];
@@ -2594,7 +2740,7 @@
         ctx.fillStyle = "#111";
         ctx.font = "800 11px Manrope, sans-serif";
         ctx.textAlign = "center";
-        ctx.fillText("щит " + Math.ceil(vodkaT) + "с", W / 2, H - 9);
+        ctx.fillText(vodkaEver ? "водка до конца" : ("щит " + Math.ceil(vodkaT) + "с"), W / 2, H - 9);
         ctx.restore();
       }
       var fxY = 36;
@@ -2612,7 +2758,7 @@
       }
       if (vodkaT > 0) {
         ctx.fillStyle = "rgba(232,195,106,0.95)";
-        ctx.fillText("водка " + Math.ceil(vodkaT) + "с", 12, fxY);
+        ctx.fillText(vodkaEver ? "водка до конца" : ("водка " + Math.ceil(vodkaT) + "с"), 12, fxY);
         fxY += 13;
       }
       if (freeze > 0) {
@@ -2656,13 +2802,47 @@
         if (imgs.yurec) drawFaceClip(imgs.yurec, b.x, b.y, b.r * 0.72, b.r * 0.82, 0.14, 0.06, 0.7, 0.6);
       }
       if (bannerT > 0 && banner && !coachOn) {
-        ctx.fillStyle = "rgba(0,0,0,0.72)";
-        ctx.fillRect(12, H * 0.38, W - 24, 52);
+        var packed = bannerLines(banner, W - 44);
+        var boxH = packed.lines.length > 1 ? 64 : 46;
+        var boxY = H * 0.36;
+        ctx.fillStyle = "rgba(0,0,0,0.78)";
+        ctx.fillRect(10, boxY, W - 20, boxH);
         ctx.fillStyle = "#f4e4a1";
-        ctx.font = "800 15px Manrope, sans-serif";
+        ctx.font = "800 " + packed.size + "px Manrope, sans-serif";
         ctx.textAlign = "center";
-        ctx.fillText(banner, W / 2, H * 0.38 + 32);
+        ctx.textBaseline = "middle";
+        var ly0 = boxY + (packed.lines.length > 1 ? 20 : boxH / 2);
+        var bi;
+        for (bi = 0; bi < packed.lines.length; bi++) ctx.fillText(packed.lines[bi], W / 2, ly0 + bi * (packed.size + 6));
+        ctx.textBaseline = "alphabetic";
       }
+    }
+
+    function bannerLines(text, maxW) {
+      var words = String(text || "").trim().split(/\s+/);
+      var size = 15;
+      function widthOf(sz, t) {
+        ctx.font = "800 " + sz + "px Manrope, sans-serif";
+        return ctx.measureText(t).width;
+      }
+      while (size >= 12) {
+        var lines = [""];
+        var i, trial, ok = true;
+        for (i = 0; i < words.length; i++) {
+          trial = lines[lines.length - 1] ? (lines[lines.length - 1] + " " + words[i]) : words[i];
+          if (widthOf(size, trial) <= maxW) lines[lines.length - 1] = trial;
+          else if (lines.length < 2 && lines[0]) lines.push(words[i]);
+          else { ok = false; break; }
+        }
+        if (ok) {
+          var wide = false;
+          for (i = 0; i < lines.length; i++) if (widthOf(size, lines[i]) > maxW) wide = true;
+          if (!wide) return { size: size, lines: lines.filter(Boolean) };
+        }
+        size -= 1;
+      }
+      var mid = Math.max(1, Math.ceil(words.length / 2));
+      return { size: 12, lines: [words.slice(0, mid).join(" "), words.slice(mid).join(" ")].filter(Boolean) };
     }
 
     function loop(ts) {

@@ -3157,6 +3157,34 @@ html[data-wide="1"] .av-diffs {
   font-weight: 650;
   font-size: 16px;
 }
+.ark-yard {
+  margin: 8px 0 12px;
+  padding: 10px 12px 2px;
+  border-radius: 14px;
+  background: #3a160c;
+  box-shadow: inset 0 0 0 2px #e8c36a;
+}
+.ark-yard-h {
+  margin: 0 0 6px;
+  font-size: 12px;
+  font-weight: 800;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: #ffb45a;
+}
+.ark-yard .ark-teach { color: #ffe7a8; }
+.ark-rules {
+  margin: 0 0 8px;
+  padding: 8px 12px 2px;
+  border-radius: 14px;
+  background: #0c2430;
+  box-shadow: inset 0 0 0 1px #1d6a88;
+}
+.ark-coach .av-coach-go {
+  position: static;
+  top: auto;
+  margin: 14px 0 4px;
+}
 .av-manual h3 {
   font-size: 22px;
   font-weight: 650;
