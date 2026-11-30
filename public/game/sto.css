@@ -165,6 +165,7 @@
       display: flex;
       align-items: center;
       gap: 8px;
+      margin-left: auto;
     }/* Электронное табло Призового банка */
     .bank-led{
       display: flex;
@@ -828,9 +829,8 @@
   padding: 8px 10px 12px;
   background: transparent;
 }
-#sto-root.is-menu .studio-shell { padding-top: 40px; }
 #sto-root .studio-spotlights { display: none; }
-#sto-root .tv-header { background: var(--surface); border-color: var(--gold); box-shadow: none; }
+#sto-root .tv-header { background: var(--surface); border-color: var(--gold); box-shadow: none; flex-wrap: nowrap; }
 #sto-root .tv-stage { background: transparent; border: 0; box-shadow: none; padding: 8px 2px 12px; }
 #sto-root h3 { text-align: center; margin: 4px 0 0; }
 #sto-root .av-lead, #sto-root .av-sheet { text-align: center; }

@@ -6996,7 +6996,7 @@ function stopSto() {
   stoHandle = null;
 }
 function renderSto() {
-  var html = '<a class="back av-back" href="#/game">← Игры</a>' +
+  var html = '<a class="back sto-back" href="#/game">← Игры</a>' +
     '<div id="sto-root" class="av-host"></div>';
   return shell(html, "game", null, { hideDock: true }).replace('<div class="page">', '<div class="page av-fill sto-fill">');
 }

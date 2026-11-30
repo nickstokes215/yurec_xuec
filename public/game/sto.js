@@ -174,6 +174,14 @@
         tick() {
           this.tone(880, 0.05, 'sine', 0.05, 0);
         },
+        clock(urgent) {
+          if (urgent) {
+            this.tone(1180, 0.07, 'square', 0.07, 0);
+            this.tone(880, 0.05, 'square', 0.04, 0.06);
+          } else {
+            this.tone(760, 0.045, 'square', 0.05, 0);
+          }
+        },
         drumroll() {
           for (let i = 0; i < 6; i++) {
             this.tone(160 + i * 28, 0.06, 'triangle', 0.05, i * 0.09);
@@ -1605,11 +1613,25 @@
 
       function syncLobbyChrome() {
         var inMatch = state.screen === 'play' || state.screen === 'briefing' || state.screen === 'prep-big' || state.screen === 'big';
-        var onMenu = state.screen === 'menu';
         if (ledBank) ledBank.hidden = !inMatch;
-        host.classList.toggle('is-menu', onMenu);
-        var back = host.parentElement ? host.parentElement.querySelector('a.av-back') : null;
-        if (back) back.hidden = !onMenu;
+      }
+
+      function isGiveUp(text) {
+        return String(text || '').replace(/^\s+|\s+$/g, '').toLowerCase() === 'сдаюсь';
+      }
+
+      function surrenderGame() {
+        clearOverlaysAndTimers();
+        state.prizeBank = 0;
+        state.roundDone = true;
+        state.bigPhase = 'done';
+        state.bigWon = false;
+        updateBankDisplay(false);
+        state.screen = 'surrender';
+        SoundFX.miss();
+        Haptics.miss();
+        hostSay('Сдаёшься. Партия закрыта, банк сгорел.', 3200, 'sad');
+        render();
       }
 
       function closeBottleTale() {
@@ -1836,6 +1858,7 @@
         if (state.roundDone || state.isChecking || state.isAutoRevealing) return;
         const trimmed = String(rawText || '').trim();
         if (!trimmed) return;
+        if (isGiveUp(trimmed)) { surrenderGame(); return; }
 
         const stage = STAGES[state.stageIdx];
 
@@ -2103,11 +2126,12 @@
         hostSay('45 секунд ПОШЛИ! Печатай короткие ответы — очки узнаем в конце!', 2600, 'happy');
         render();
         focusAnswerInput();
+        SoundFX.clock(false);
 
         TimerRegistry.setInterval(() => {
           if (state.bigPhase !== 'input') return;
           state.bigTimeLeft -= 1;
-          if (state.bigTimeLeft <= 10 && state.bigTimeLeft > 0) SoundFX.tick();
+          if (state.bigTimeLeft > 0) SoundFX.clock(state.bigTimeLeft <= 10);
 
           const numEl = document.getElementById('bigTimerNum');
           const fillEl = document.getElementById('bigProgressFill');
@@ -2128,6 +2152,7 @@
       function handleBigAnswer(rawText, skipOnly) {
         if (state.bigPhase !== 'input') return;
         const trimmed = String(rawText || '').trim();
+        if (!skipOnly && isGiveUp(trimmed)) { surrenderGame(); return; }
 
         const slot = state.bigAnswers[state.bigIdx];
         const q = state.bigQuestions[state.bigIdx];
@@ -2315,6 +2340,7 @@
         else if (state.screen === 'prep-big') renderBigPrep();
         else if (state.screen === 'big') renderBigGame();
         else if (state.screen === 'exit') renderExit();
+        else if (state.screen === 'surrender') renderSurrender();
         else if (state.screen === 'learn') renderLearn();
       }
 
@@ -2453,6 +2479,7 @@
             <li><b>Банк выпуска:</b> очки раундов копятся в Призовом банке всю игру. Раунд кончился — банк не обнуляется. «Пропустить» снимает только очки этого раунда. «Помощь зала» за 500 берётся из общего банка.</li>
             <li><b>Раунд 5 (Большая игра):</b> 45 секунд на 5 вопросов. Набери <b>100+ очков финала</b> — забираешь Призовой банк плюс очки финала, трофейную бутылку и имя в Топ-10. При <b>150+</b> вся сумма удваивается <b>×2</b>. Меньше ста — проигрыш, банк сгорает.</li>
             <li><b>Золотой бар Шотмана:</b> собери все <b>10</b> бутылок и стартуй выпуск с <b>+150</b>. Эти очки остаются в банке на всю игру. В баре жми свою бутылку — вылезет история, как в момент победы.</li>
+            <li><b>Сдаюсь:</b> в поле ответа напиши это слово — партия сразу проиграна, банк сгорает, можно выйти или начать заново.</li>
           </ul>
           <div class="footer-actions">
             <button type="button" class="tv-btn" id="btnRulesMenu">Назад</button>
@@ -2816,6 +2843,24 @@
         if (doneMenu) doneMenu.addEventListener('click', () => navigateTo('menu'));
         const doneAgain = document.getElementById('btnDoneAgain');
         if (doneAgain) doneAgain.addEventListener('click', startNewGame);
+      }
+
+      function renderSurrender() {
+        appStage.innerHTML = `
+          ${marqueeHtml('')}
+          <div style="text-align:center;padding:24px 10px;">
+            <div class="round-name" style="font-size:22px;margin-bottom:10px;">Сдался</div>
+            <p style="font-size:15px;line-height:1.5;color:#dbe9ff;margin:0 0 8px;">Партия проиграна и закрыта сразу.</p>
+            <div class="feedback-bar is-miss">Призовой банк обнулён.</div>
+            <div class="footer-actions" style="margin-top:16px;">
+              <button type="button" class="tv-btn" id="btnGiveMenu">В главное меню</button>
+              <button type="button" class="tv-btn tv-btn-gold" id="btnGiveAgain">▶ Сыграть ещё раз</button>
+            </div>
+          </div>
+          ${marqueeHtml('bottom')}
+        `;
+        document.getElementById('btnGiveMenu').addEventListener('click', () => navigateTo('menu'));
+        document.getElementById('btnGiveAgain').addEventListener('click', startNewGame);
       }
 
       function renderExit() {
