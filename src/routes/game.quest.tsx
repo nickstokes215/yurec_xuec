@@ -85,7 +85,7 @@ function LevelCard({
         >
           <p className="min-h-[10rem] flex-1 font-serif text-[14px] leading-relaxed text-muted">{pitch}</p>
           <div className="mt-3 flex items-center justify-between gap-3">
-            <p className="text-[11px] tabular-nums text-subtle">концовок {open} / {ends}</p>
+            <p className={cn("text-[11px] font-semibold tabular-nums", open >= ends && ends ? "text-[#5dff9a]" : "text-[#e8c36a]")}>концовок {open} / {ends}</p>
             <span
               className={cn(
                 "inline-flex h-8 items-center rounded-full px-3 text-xs font-medium",

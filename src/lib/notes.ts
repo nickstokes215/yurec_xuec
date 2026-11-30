@@ -42,7 +42,7 @@ const DEV_LINE: Line = {
 
 export type NoteMode = "span" | "clock" | "random";
 export type NoteKind = "all" | "day" | "dev" | "upd";
-export type NoteChan = { on: boolean; mode: NoteMode; min: number };
+export type NoteChan = { on: boolean; mode: NoteMode; min: number; date?: string };
 export type NotePlan = { day: NoteChan; dev: NoteChan; upd: NoteChan };
 
 type Native = {
@@ -106,7 +106,10 @@ function asChan(raw: unknown, fallback: NoteChan): NoteChan {
   const o = raw as Partial<NoteChan>;
   const mode = o.mode === "span" || o.mode === "clock" || o.mode === "random" ? o.mode : fallback.mode;
   const min = typeof o.min === "number" && o.min >= -1 && o.min <= 1439 ? o.min : fallback.min;
-  return { on: typeof o.on === "boolean" ? o.on : fallback.on, mode, min };
+  const date = typeof o.date === "string" && /^\d{4}-\d{2}-\d{2}$/.test(o.date) ? o.date : fallback.date || "";
+  const next: NoteChan = { on: typeof o.on === "boolean" ? o.on : fallback.on, mode, min };
+  if (date) next.date = date;
+  return next;
 }
 
 export function readNotesMaster() {
@@ -371,10 +374,27 @@ function armWeb(forceNextDay: boolean) {
   armChan("upd", plan.upd, forceNextDay);
 }
 
+function datedWait(date: string, min: number): number {
+  const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(date);
+  if (!m) return -1;
+  const target = new Date(Number(m[1]), Number(m[2]) - 1, Number(m[3]), Math.floor(min / 60), min % 60, 0, 0);
+  const wait = target.getTime() - Date.now();
+  return wait > 15000 ? wait : -1;
+}
+
 function armChan(id: "day" | "dev" | "upd", chan: NoteChan, forceNextDay: boolean) {
   clearTimer(id);
   if (id === "dev" && !isDeveloper()) return;
   if (!chan.on) return;
+  if (id === "upd" && chan.date && /^\d{4}-\d{2}-\d{2}$/.test(chan.date)) {
+    const min = chan.min >= 0 && chan.min <= 1439 ? chan.min : 8 * 60;
+    const wait = datedWait(chan.date, min);
+    if (wait < 0) return;
+    timers[id] = window.setTimeout(() => {
+      void checkUpdateWeb();
+    }, wait);
+    return;
+  }
   if (id === "day" && chan.mode === "span") {
     const last = Number(localStorage.getItem(AT) || "0");
     const wait = Math.max(60_000, last ? last + DAY - Date.now() : DAY);

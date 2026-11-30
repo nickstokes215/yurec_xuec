@@ -14,6 +14,10 @@ import { recordEnding, resetGameProgress, useGameProgress } from "@/lib/use-game
 import { openZoom } from "@/lib/zoom";
 import { cn } from "@/lib/utils";
 import { playFireworks } from "@/components/fireworks";
+import { playMatrix } from "@/components/matrix";
+import { playRain } from "@/components/rain";
+import { LearnCard, useLearnTick } from "@/components/learn-card";
+import { learnOff } from "@/lib/learn-gate";
 import {
   clearCrosswordTimer,
   crosswordFlavor,
@@ -173,6 +177,7 @@ export function CrosswordPage({ id }: { id: string }) {
     setWipe(false);
     setTick((n) => n + 1);
     setPhase("title");
+    playRain();
   }
 
   const wipeModal = wipe ? (
@@ -252,10 +257,23 @@ export function CrosswordPage({ id }: { id: string }) {
         <button
           type="button"
           onClick={begin}
-          className="mt-6 grid h-12 w-full place-items-center rounded-xl bg-hero text-sm font-medium text-hero-fg"
+          className={cn(
+            "mt-6 grid h-12 w-full place-items-center rounded-xl text-sm font-medium",
+            solved ? "bg-[#229ed9] text-white" : "bg-hero text-hero-fg",
+          )}
         >
           {solved ? "Открыть сетку" : "Разгадывать"}
         </button>
+        <div className="av-help-rule mt-4" role="separator">
+          <span>Помощь</span>
+        </div>
+        <LearnCard
+          id="cw"
+          lesson="Клетки заполняются с клавиатуры двора. Золотые клетки собирают слово внизу. Кнопка со знаком вопроса открывает одну букву. Дочитай и отметь урок, если хочешь потом выключить подсказки."
+        />
+        <div className="av-help-rule mt-4" role="separator">
+          <span>служебный вход</span>
+        </div>
         <button
           type="button"
           onClick={() => setWipe(true)}
@@ -285,6 +303,8 @@ function CrosswordPlay({
   onWin: () => void;
   onWipe: () => void;
 }) {
+  useLearnTick();
+  const hintsOff = learnOff("cw");
   const fillKey = fillStoreKey(data.id);
   const secretKey = secretStoreKey(data.id);
   const grid = useMemo(() => buildCrosswordGrid(data), [data]);
@@ -449,7 +469,7 @@ function CrosswordPlay({
     setCheat(false);
     setCheatVal("");
     setErr("");
-    playFireworks();
+    playMatrix();
   }
 
   const across = data.words.filter((w) => w.dir === "across");
@@ -496,6 +516,7 @@ function CrosswordPlay({
       </p>
 
       <div className="xwrap mt-4">
+      {hintsOff ? null : (
       <div className="xhelp-row">
         <button
           type="button"
@@ -507,6 +528,7 @@ function CrosswordPlay({
           ? {hintLeft}
         </button>
       </div>
+      )}
       <div
         className={cn("xgrid", data.cols >= 12 && "xgrid-dense")}
         style={{ gridTemplateColumns: `repeat(${data.cols}, minmax(0, 1fr))` }}
@@ -626,6 +648,9 @@ function CrosswordPlay({
         {err ? <p className="mt-2 text-center text-[12px] text-danger">{err}</p> : null}
       </section>
 
+      <div className="av-help-rule mt-4" role="separator">
+        <span>служебный вход</span>
+      </div>
       <button
         type="button"
         onClick={() => {
@@ -633,7 +658,7 @@ function CrosswordPlay({
           setCheatVal("");
           setCheatErr(false);
         }}
-        className="mt-3 grid h-12 w-full place-items-center rounded-xl bg-tg text-sm font-medium text-tg-fg"
+        className="mt-2 grid h-12 w-full place-items-center rounded-xl bg-tg text-sm font-medium text-tg-fg"
       >
         Чит-код
       </button>

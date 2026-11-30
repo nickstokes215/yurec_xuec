@@ -4370,7 +4370,10 @@ function notesChan(raw, fb) {
   if (!raw || typeof raw !== "object") return fb;
   var mode = raw.mode === "span" || raw.mode === "clock" || raw.mode === "random" ? raw.mode : fb.mode;
   var min = typeof raw.min === "number" && raw.min >= -1 && raw.min <= 1439 ? raw.min : fb.min;
-  return { on: typeof raw.on === "boolean" ? raw.on : fb.on, mode: mode, min: min };
+  var date = typeof raw.date === "string" && /^\d{4}-\d{2}-\d{2}$/.test(raw.date) ? raw.date : "";
+  var out = { on: typeof raw.on === "boolean" ? raw.on : fb.on, mode: mode, min: min };
+  if (date) out.date = date;
+  return out;
 }
 function readNotesPlan() {
   var fb = notesBlank();
@@ -4448,8 +4451,19 @@ function notesLane(id, title, text, allowSpan) {
     html += '<button type="button" class="set-switch" data-note-span="' + id + '" role="switch" aria-checked="' + (own ? "true" : "false") + '" style="margin-top:8px">' +
       '<span>Своё время</span><span class="pill' + (own ? " on" : "") + '">' + (own ? "включено" : "выключено") + "</span></button>";
   }
-  html += '<div class="notes-when"><span>Когда стучать</span><input type="time" data-note-time="' + id + '" value="' + shown + '"' + (timed ? "" : " disabled") + " /></div>" +
-    '<div class="notes-pair"><button type="button" class="btn" data-note-rand="' + id + '">Рандом</button>' +
+  html += '<div class="notes-when"><span>Когда стучать</span><input type="time" data-note-time="' + id + '" value="' + shown + '"' + (timed ? "" : " disabled") + " /></div>";
+  if (id === "upd") {
+    var hasDate = chan.date && /^\d{4}-\d{2}-\d{2}$/.test(chan.date);
+    html += '<button type="button" class="set-switch" data-note-date="' + id + '" role="switch" aria-checked="' + (hasDate ? "true" : "false") + '" style="margin-top:8px">' +
+      '<span>Своя дата</span><span class="pill' + (hasDate ? " on" : "") + '">' + (hasDate ? "включено" : "выключено") + "</span></button>";
+    if (hasDate) {
+      html += '<div class="notes-when"><span>Какой день</span><input type="date" data-note-day="' + id + '" value="' + chan.date + '" /></div>' +
+        '<p class="subtle">Один раз: ' + chan.date + " в " + shown + ". Потом молчит, пока дату не сменишь или не снимешь.</p>";
+    } else {
+      html += '<p class="subtle">Без даты стук каждый день в выбранный час.</p>';
+    }
+  }
+  html += '<div class="notes-pair"><button type="button" class="btn" data-note-rand="' + id + '">Рандом</button>' +
     '<button type="button" class="btn" data-note-def="' + id + '">По умолчанию</button></div>' +
     (chan.mode === "random" && chan.on ? '<p class="subtle" style="text-align:center">Случайный час на эти сутки: ' + shown + ". Завтра выпадет другой.</p>" : "") +
     '<button type="button" class="btn wide off" data-note-test="' + id + '" style="margin-top:8px">Проверить «' + title + "»</button></div>";
@@ -4526,7 +4540,7 @@ function renderSettings() {
     '<section class="set-card">' +
       '<p class="set-head">' + setIco('<path d="M16 3a2 2 0 0 0-2 2v6a2 2 0 0 0 2 2 1 1 0 0 1 1 1v1a2 2 0 0 1-2 2 1 1 0 0 0-1 1v2a1 1 0 0 0 1 1 6 6 0 0 0 6-6V5a2 2 0 0 0-2-2z"/><path d="M5 3a2 2 0 0 0-2 2v6a2 2 0 0 0 2 2 1 1 0 0 1 1 1v1a2 2 0 0 1-2 2 1 1 0 0 0-1 1v2a1 1 0 0 0 1 1 6 6 0 0 0 6-6V5a2 2 0 0 0-2-2z"/>') + "Виджет</p>" +
       '<p class="subtle">«Цитата дня из Жизни Юрца» на рабочий стол — только фраза и кто орёт. Меняется сама, по выбранному интервалу. По умолчанию раз в сутки.</p>' +
-      '<button type="button" class="btn wide gold" id="widget-pin">Добавить виджет на рабочий стол</button>' +
+      '<button type="button" class="btn wide gold" id="widget-pin">Добавить «Цитату дня» на рабочий стол</button>' +
       '<p class="subtle" style="margin-top:12px">Как часто менять цитату</p>' +
       '<div class="freq-grid">' +
         widgetHourBtn(1, "1 ч") + widgetHourBtn(6, "6 ч") + widgetHourBtn(12, "12 ч") + widgetHourBtn(24, "24 ч") +
@@ -4631,7 +4645,7 @@ function renderSettings() {
       '<p class="subtle" id="notes-perm" style="text-align:center;margin-top:8px">' + notesPermText(notesPermNow()) + "</p>" +
       notesLane("day", "Двор", "Один стук: то про сборник, то про игру. Выключишь своё время — стук через сутки после прошлого.", true) +
       notesLane("dev", "Разработка", "Зайти в Grok и продолжить двор. Лимиты сбрасываются в разное время, поэтому час подводится вручную. Канал по умолчанию выключен.", false) +
-      notesLane("upd", "Обновления", "В выбранный час телефон проверяет GitHub. Если версия новее — придёт стук: скачать можно с официального источника автора.", false) +
+      notesLane("upd", "Обновления", "В выбранный час телефон проверяет GitHub. Если версия новее — придёт стук. Дату можно задать отдельно: без неё стук каждый день, с ней — один раз в этот день и час.", false) +
       '<button type="button" class="set-switch" id="notes-boot" role="switch" aria-checked="' + (notesBootOn() ? "true" : "false") + '">' +
         "<span>Проверять обновления при запуске</span><span class=\"pill" + (notesBootOn() ? " on" : "") + '">' + (notesBootOn() ? "включено" : "выключено") + "</span></button>" +
       '<p class="subtle">Если выключить, при открытии сборника GitHub не спрашивается. Суточный стук канала «Обновления» остаётся.</p>' +
@@ -5197,6 +5211,10 @@ function bindSettings() {
     notesNote = notesHint(notesRun("all"));
     paint();
   });
+  function noteKeep(c, next) {
+    if (c && c.date) next.date = c.date;
+    return next;
+  }
   function patchNote(id, fn) {
     var plan = readNotesPlan();
     if (!plan[id]) return;
@@ -5204,33 +5222,45 @@ function bindSettings() {
     pushNotesPlan(plan);
     paint();
   }
-  var noteNodes = document.querySelectorAll("[data-note-on],[data-note-span],[data-note-rand],[data-note-def],[data-note-test]");
+  var noteNodes = document.querySelectorAll("[data-note-on],[data-note-span],[data-note-rand],[data-note-def],[data-note-test],[data-note-date]");
   var ni;
   for (ni = 0; ni < noteNodes.length; ni++) {
     noteNodes[ni].addEventListener("click", function () {
-      var id = this.getAttribute("data-note-on") || this.getAttribute("data-note-span") || this.getAttribute("data-note-rand") || this.getAttribute("data-note-def") || this.getAttribute("data-note-test");
+      var id = this.getAttribute("data-note-on") || this.getAttribute("data-note-span") || this.getAttribute("data-note-rand") || this.getAttribute("data-note-def") || this.getAttribute("data-note-test") || this.getAttribute("data-note-date");
       if (this.hasAttribute("data-note-test")) {
         notesNote = notesHint(notesRun(id));
         paint();
         return;
       }
       if (this.hasAttribute("data-note-on")) {
-        patchNote(id, function (c) { return { on: !c.on, mode: c.mode, min: c.min }; });
+        patchNote(id, function (c) { return noteKeep(c, { on: !c.on, mode: c.mode, min: c.min }); });
         return;
       }
       if (this.hasAttribute("data-note-span")) {
         patchNote(id, function (c) {
           var own = c.on && c.mode !== "span";
-          if (own) return { on: true, mode: "span", min: -1 };
-          return { on: true, mode: "clock", min: c.min >= 0 ? c.min : 480 };
+          if (own) return noteKeep(c, { on: true, mode: "span", min: -1 });
+          return noteKeep(c, { on: true, mode: "clock", min: c.min >= 0 ? c.min : 480 });
         });
         return;
       }
       if (this.hasAttribute("data-note-rand")) {
-        patchNote(id, function () { return { on: true, mode: "random", min: Math.floor(Math.random() * 1440) }; });
+        patchNote(id, function (c) { return noteKeep(c, { on: true, mode: "random", min: Math.floor(Math.random() * 1440) }); });
         return;
       }
-      patchNote(id, function () { return { on: true, mode: "clock", min: 480 }; });
+      if (this.hasAttribute("data-note-date")) {
+        patchNote(id, function (c) {
+          if (c.date) {
+            var next = { on: true, mode: c.mode === "span" ? "clock" : c.mode, min: c.min };
+            return next;
+          }
+          var d = new Date();
+          var iso = d.getFullYear() + "-" + (d.getMonth() < 9 ? "0" : "") + (d.getMonth() + 1) + "-" + (d.getDate() < 10 ? "0" : "") + d.getDate();
+          return { on: true, mode: c.mode === "span" ? "clock" : (c.mode || "clock"), min: c.min >= 0 ? c.min : 480, date: iso };
+        });
+        return;
+      }
+      patchNote(id, function (c) { return noteKeep(c, { on: true, mode: "clock", min: 480 }); });
     });
   }
   var noteTimes = document.querySelectorAll("[data-note-time]");
@@ -5239,7 +5269,16 @@ function bindSettings() {
       var id = this.getAttribute("data-note-time");
       var mins = notesClockMinutes(this.value || "08:00");
       if (mins < 0) mins = 480;
-      patchNote(id, function () { return { on: true, mode: "clock", min: mins }; });
+      patchNote(id, function (c) { return noteKeep(c, { on: true, mode: "clock", min: mins }); });
+    });
+  }
+  var noteDays = document.querySelectorAll("[data-note-day]");
+  for (ni = 0; ni < noteDays.length; ni++) {
+    noteDays[ni].addEventListener("change", function () {
+      var id = this.getAttribute("data-note-day");
+      var day = this.value || "";
+      if (!/^\d{4}-\d{2}-\d{2}$/.test(day)) return;
+      patchNote(id, function (c) { return { on: true, mode: c.mode === "span" ? "clock" : c.mode, min: c.min >= 0 ? c.min : 480, date: day }; });
     });
   }
   on($("#widget-pin"), "click", function () {
@@ -5531,8 +5570,8 @@ function renderAbout() {
     '<section class="disclaimer">' +
     '<p class="disc-label">· ДИСКЛЕЙМЕР ·</p>' +
     '<p class="disc-text">Основано на реальных событиях. Отдельные сцены драматизированы для усиления эмоционального воздействия. Материал носит исключительно юмористический и развлекательный характер и не преследует цели кого-либо оскорбить. Все совпадения с реальными лицами и событиями случайны.</p>' +
-    '<button type="button" class="ver ver-tap" id="about-ver">Версия: ' + esc(ver) + "</button>" +
     (verNote ? '<p class="bak-note">' + esc(verNote) + "</p>" : "") +
+    '<button type="button" class="ver ver-tap" id="about-ver">Версия: ' + esc(ver) + "</button>" +
     '<p class="ver">' +
     (built ? "Дата релиза: " + esc(built) + "<br/>" : "") +
     "Лицензия: " + licenseLabel() + "<br/>" +
@@ -6320,7 +6359,7 @@ function cwApplyCheat() {
     if (g[r][c]) cwFill[cwKey(r, c)] = g[r][c].ch;
   }
   cwSave();
-  try { burstFireworks(); } catch (e) {}
+  try { burstMatrix(); } catch (e) {}
   paint();
 }
 function openCheatModal(kind) {
@@ -6346,7 +6385,7 @@ function openCheatModal(kind) {
         el.style.display = "none";
         if (el.getAttribute("data-kind") === "level") {
           gUnlockAll();
-          try { burstFireworks(); } catch (err) {}
+          try { burstMatrix(); } catch (err) {}
           paint();
         } else {
           cwApplyCheat();
@@ -6393,7 +6432,11 @@ function renderCrossword() {
       '<img src="' + esc(photoSrc(CW.cover)) + '" alt="" style="width:100%;height:100%;object-fit:cover" /></button>' +
       '<h2 style="font-size:28px;margin-top:16px">' + esc(CW.title) + "</h2>" +
       '<p class="muted" style="font-family:var(--serif);font-size:16px;line-height:1.6;margin-top:12px">' + esc(CW.pitch) + "</p>" +
-      '<button class="btn play wide" id="cw-start" style="margin-top:20px">' + (solved ? "Открыть сетку" : "Разгадывать") + "</button>" +
+      '<button class="' + (solved ? "btn wide" : "btn play wide") + '" id="cw-start" style="margin-top:20px;' + (solved ? "background:#229ed9;color:#fff" : "") + '">' + (solved ? "Открыть сетку" : "Разгадывать") + "</button>" +
+      '<div class="av-help-rule" role="separator"><span>Помощь</span></div>' +
+      (learnOpenMap.cw ? learnBox("cw", true) : '<button type="button" class="btn wide" data-learn-open="cw">Обучение</button>') +
+      '<div class="av-help-rule" role="separator"><span>служебный вход</span></div>' +
+      '<button class="btn tg wide" id="cw-cheat" style="margin-top:8px">Чит-код</button>' +
       '<button class="btn danger wide" id="cw-wipe" style="margin-top:8px">Сбросить кроссворд</button>',
       "game"
     );
@@ -6407,9 +6450,9 @@ function renderCrossword() {
       var bag = cwHintBag();
       var left = Math.max(0, bag.cap - bag.used);
       var dead = left <= 0 || cwHintOpen() <= 0;
-      return '<div class="xwrap"><div class="xhelp-row"><button type="button" class="xhelp" id="cw-hint"' +
+      return '<div class="xwrap">' + (learnOffId("cw") ? "" : '<div class="xhelp-row"><button type="button" class="xhelp" id="cw-hint"' +
         (dead ? " disabled" : "") +
-        ' aria-label="Подсказка">? ' + left + "</button></div>";
+        ' aria-label="Подсказка">? ' + left + "</button></div>");
     })() +
     '<div class="xgrid" id="cw-grid" style="grid-template-columns:repeat(' + CW.cols + ',minmax(0,1fr))">';
   var r, c, cell, k, cls, done;
@@ -6460,7 +6503,8 @@ function renderCrossword() {
   }
   html += '</div><button type="button" class="btn play wide" id="cw-go" style="margin-top:12px">' + esc(CW.submitLabel || "Каркнуть") + '</button>' +
     '<p class="hint" id="cw-err" style="color:#ff8a80"></p></div>' +
-    '<button type="button" class="btn tg wide" id="cw-cheat" style="margin-top:12px">Чит-код</button>' +
+    '<div class="av-help-rule" role="separator"><span>служебный вход</span></div>' +
+    '<button type="button" class="btn tg wide" id="cw-cheat" style="margin-top:8px">Чит-код</button>' +
     '<button type="button" class="btn danger wide" id="cw-wipe" style="margin-top:8px">Сбросить кроссворд</button>';
   return shell(html, "game");
 }
@@ -6470,6 +6514,7 @@ function bindCrossword() {
   on($("#cw-again"), "click", function () { cwPhase = "play"; paint(); });
   on($("#cw-wipe"), "click", function () { openWipeModal("crossword"); });
   on($("#cw-cheat"), "click", function () { openCheatModal("cw"); });
+  bindLearn("cw");
   on($("#cw-hint"), "click", function () { cwRevealHint(); });
   on($("#cw-crown"), "click", function () {
     var now = Date.now();
@@ -6700,8 +6745,8 @@ function renderGamesHub() {
     crosswords: { id: "crosswords", href: "#/game/crosswords", cover: "game/crosswords.jpg", title: "Шотманские кроссворды", score: "разгадано: " + cwOpen + " / " + CWS.length, blurb: "Кроссворд из киоска на Шотмана. Гоша орёт золотые клетки. Не знаешь слово — ври, как Юрец." },
     av: { id: "av", href: "#/game/av", cover: "game/av.jpg", title: "Помойкобол", score: "отбито: " + avBeatenCount() + " / 6", blurb: "Юрец снизу, колобок сверху. Пилюли с помойки, лазер и просрочка. Кто взял яд — сам сдох. Двор орёт с каждого гола." },
     ark: { id: "ark", href: "#/game/ark", cover: "game/ark.jpg", title: "Алконоид", score: "разбито: " + arkBeatenCount() + " / 10", blurb: "Харя Юрца — ракетка. Десять дворов: от квартиры до Кости. Батя с дробовиком, аптека, камера. Юрец всё равно легенда." },
-    yt: { id: "yt", href: "#/game/yt", cover: "game/yt.jpg?v=1.123", title: "Юртрис", score: "пройдено: " + ytProgress().n + " / 10<br>рекорд: " + ytProgress().best, blurb: "Ламповый тетрис девяностых. Фигурки — цвета героев Шотмана. Десять уровней: сначала скорость, потом мусор снизу." },
-    sto: { id: "sto", href: "#/game/sto", cover: "game/sto.jpg?v=1.117", title: "100 к 1 бутылке", score: "бутылки: " + stoProgress().n + " / 10<br>рекорд: " + stoProgress().best, blurb: "Телешоу двора. Шесть ответов на табло, три промаха, финал на время. Приз — бутылка в бар." },
+    yt: { id: "yt", href: "#/game/yt", cover: "game/yt.jpg?v=1.125", title: "Юртрис", score: "пройдено: " + ytProgress().n + " / 10<br>рекорд: " + ytProgress().best, blurb: "Ламповый тетрис девяностых. Фигурки — цвета героев Шотмана. Десять уровней: сначала скорость, потом мусор снизу." },
+    sto: { id: "sto", href: "#/game/sto", cover: "game/sto.jpg?v=1.125", title: "100 к 1 бутылке", score: "бутылки: " + stoProgress().n + " / 10<br>рекорд: " + stoProgress().best, blurb: "Телешоу двора. Шесть ответов на табло, три промаха, финал на время. Приз — бутылка в бар." },
     svoya: { id: "svoya", href: "#/game/svoya", cover: "game/svoya.jpg", title: "Юрца игра", score: "перья: " + svoyaFeatherIds().length + " / 10<br>рекорд: " + svoyaBest(), blurb: "Своя игра Шотмана. Три раунда, спрятанные коты и аукционы, финал. Перо выбираешь сам, но забрать его можно только от 5000." }
   };
   var ids = orderedGameIds();
@@ -7465,13 +7510,14 @@ function renderSvoya() {
     if (svoyaOpen(run) || svoyaDone(run)) html += '<button type="button" class="svoya-btn hero" id="svoya-new">' + (svoyaUi.anew ? "Точно сначала? Партия сгорит" : "Начать заново") + "</button>";
     else html += '<button type="button" class="svoya-btn gold" id="svoya-play">Играть</button>';
     html += '<div class="av-help-rule" role="separator"><span>Помощь</span></div>' +
-      '<button type="button" class="svoya-btn off" id="svoya-rules">Правила</button>' +
+      (learnOpenMap.svoya ? learnBox("svoya", false) : '<button type="button" class="svoya-btn off" data-learn-open="svoya">Обучение</button>') +
+      (learnOffId("svoya") ? "" : '<button type="button" class="svoya-btn off" id="svoya-rules">Правила</button>') +
       '<button type="button" class="svoya-btn tg" id="svoya-hall">Таблица рекордов</button>' +
       '<button type="button" class="svoya-btn gold" id="svoya-fame">Зал славы</button>' +
       '<div class="av-help-rule" role="separator"><span>служебный вход</span></div>' +
-      '<button type="button" class="svoya-btn off" id="svoya-cheat-open">Чит-код</button>' +
+      '<button type="button" class="svoya-btn tg" id="svoya-cheat-open">Чит-код</button>' +
       (svoyaUi.cheatOpen
-        ? '<form class="svoya-cheat" id="svoya-cheat"><input class="av-cheat-in" id="svoya-cheat-in" placeholder="код" autocomplete="off" /><button type="submit" class="svoya-btn off">Ввести</button></form>'
+        ? '<form class="svoya-cheat" id="svoya-cheat"><input class="av-cheat-in" id="svoya-cheat-in" placeholder="код" autocomplete="off" /><button type="submit" class="svoya-btn tg">Ввести</button></form>'
         : "") +
       (svoyaUi.cheatMsg ? '<p class="svoya-pitch">' + esc(svoyaUi.cheatMsg) + "</p>" : "") +
       '<button type="button" class="svoya-btn danger" id="svoya-wipe">' + (svoyaUi.wipe ? "Точно? Статистика и все перья сгорят" : "Сбросить статистику и перья") + "</button></div>";
@@ -7635,7 +7681,7 @@ function renderSvoya() {
       (svoyaUi.spice === "cat" ? "Тема чужая. Цена двойная." : "Ставка от номинала. Вопрос ещё закрыт.") + "</span></div>";
   }
   var lessonKey = run && (s === "board" || s === "bet") ? (run.started + ":" + run.round) : "";
-  if (lessonKey && svoyaUi.lessonKey !== lessonKey) {
+  if (lessonKey && svoyaUi.lessonKey !== lessonKey && !learnOffId("svoya")) {
     var les = svoyaLesson(run.round), li;
     if (les) {
       html += '<div class="svoya-lesson" role="dialog"><div class="svoya-lesson-card"><h3>' + esc(les.title) + '</h3><p class="svoya-lesson-lead">' + esc(les.lead) + "</p>";
@@ -7708,6 +7754,7 @@ function bindSvoya() {
     }
   });
   on($("#svoya-rules"), "click", function () { svoyaUi.screen = "rules"; paint(); });
+  bindLearn("svoya");
   on($("#svoya-wipe"), "click", function () {
     if (!svoyaUi.wipe) { svoyaUi.wipe = true; paint(); return; }
     try {
@@ -7734,6 +7781,7 @@ function bindSvoya() {
         localStorage.setItem("yurec-svoya-feathers", JSON.stringify(["yurec", "gosha", "tolik", "shotman", "nlo", "sveta", "zina", "lysy", "tsar", "batya"]));
       } catch (err) {}
       svoyaUi.cheatMsg = "Все перья открыты. Зал славы больше не тёмный.";
+      try { burstMatrix(); } catch (eM) {}
     } else svoyaUi.cheatMsg = "Двор не узнал слово.";
     paint();
   });
@@ -7865,6 +7913,47 @@ function bindSvoya() {
   }
 }
 
+function learnDoneId(id) {
+  try {
+    if (localStorage.getItem("yurec-learn-done-" + id) === "1") return true;
+    if (id === "svoya" && localStorage.getItem("yurec-svoya-lesson") === "1") return true;
+    if (id === "yt" && localStorage.getItem("yurec-yt-seen-tut") === "1") return true;
+    if (id === "ark" && localStorage.getItem("yurec-ark-lesson") === "1") return true;
+    if (id === "av" && localStorage.getItem("yurec-av-lesson") === "1") return true;
+  } catch (e) {}
+  return false;
+}
+function learnOffId(id) {
+  if (!learnDoneId(id)) return false;
+  try { return localStorage.getItem("yurec-learn-off-" + id) === "1"; } catch (e) { return false; }
+}
+function learnMarkId(id) {
+  try { localStorage.setItem("yurec-learn-done-" + id, "1"); } catch (e) {}
+}
+function learnSetId(id, off) {
+  if (!learnDoneId(id)) return;
+  try { localStorage.setItem("yurec-learn-off-" + id, off ? "1" : "0"); } catch (e) {}
+}
+var learnOpenMap = {};
+function learnBox(id, withMark) {
+  var done = learnDoneId(id);
+  var off = learnOffId(id);
+  var html = '<div class="learn-box"><p class="kicker">Обучение</p>' +
+    '<p class="subtle">Подсказки и «Как играть» можно выключить. Кнопка живая только после того, как урок пройден до конца хотя бы один раз.</p>';
+  if (off) html += '<p class="subtle" style="color:#e8c36a">Сейчас выключено. Подсказок и инструкции нет.</p>';
+  if (done) html += '<button type="button" class="btn tg wide" data-learn-toggle="' + id + '" style="margin-top:10px">' + (off ? "Включить обучение" : "Выключить обучение") + "</button>";
+  else if (withMark) html += '<button type="button" class="btn gold wide" data-learn-mark="' + id + '" style="margin-top:10px">Урок пройден</button>';
+  else html += '<p class="subtle">Сначала закрой урок в игре. Пока выключить нельзя.</p>';
+  html += '<button type="button" class="btn wide" data-learn-back="' + id + '" style="margin-top:8px">Назад</button></div>';
+  return html;
+}
+function bindLearn(id) {
+  on(document.querySelector("[data-learn-open='" + id + "']"), "click", function () { learnOpenMap[id] = true; paint(); });
+  on(document.querySelector("[data-learn-back='" + id + "']"), "click", function () { learnOpenMap[id] = false; paint(); });
+  on(document.querySelector("[data-learn-mark='" + id + "']"), "click", function () { learnMarkId(id); paint(); });
+  on(document.querySelector("[data-learn-toggle='" + id + "']"), "click", function () { learnSetId(id, !learnOffId(id)); paint(); });
+}
+
 function renderQuestHub() {
   var open = 0, total = LEVELS.length, i, lvl, save, ends;
   for (i = 0; i < LEVELS.length; i++) {
@@ -7888,7 +7977,7 @@ function renderQuestHub() {
       '<div class="cap"><p class="kicker">Уровень ' + (lvl.number || (i + 1)) + "</p><h3>" +
       esc(lvl.shortTitle || lvl.title) + "</h3></div></button>" +
       '<a class="pad" href="#/game/' + esc(lvl.id) + '"><p class="muted">' + esc(lvl.pitch || "") + "</p>" +
-      '<div class="row"><span class="subtle">концовок ' + gEndingsId(lvl.id).length + " / " + ends + "</span>" +
+      '<div class="row"><span class="quest-ends' + (gEndingsId(lvl.id).length >= ends && ends ? " all" : "") + '">концовок ' + gEndingsId(lvl.id).length + " / " + ends + "</span>" +
       '<span class="go' + (save ? " on" : "") + '">' +
       (save ? ("Продолжить · " + (save.steps || 0)) : "Играть") +
       "</span></div></a></article></li>";
@@ -7916,8 +8005,8 @@ function renderCrosswordsHub() {
       '<div class="cap"><h3>' +
       esc(cw.shortTitle || cw.title) + "</h3></div></button>" +
       '<a class="pad" href="#/game/' + esc(cw.id) + '"><p class="muted">' + esc(cw.pitch || "") + "</p>" +
-      '<p class="cw-status">' + (solved ? "разгадан" : "не разгадан") + "</p>" +
-      '<span class="go' + (solved ? " on" : "") + '">' + (solved ? "Открыть сетку" : "Разгадывать") +
+      '<p class="cw-status' + (solved ? " is-solved" : "") + '">' + (solved ? "разгадан" : "не разгадан") + "</p>" +
+      '<span class="go' + (solved ? " open-grid" : "") + '">' + (solved ? "Открыть сетку" : "Разгадывать") +
       "</span></a></article></li>";
   }
   html += "</ul>";
@@ -7957,7 +8046,7 @@ function renderGameTitle() {
   }
   html += "</div>";
   html += '<div style="display:flex;justify-content:space-between;align-items:flex-end;margin-top:28px">' +
-    "<h3>Концовки</h3><span class='subtle'>" + found.length + " / " + (GAME.endings || []).length + "</span></div>";
+    "<h3>Концовки</h3><span class='quest-ends" + (found.length >= (GAME.endings || []).length && (GAME.endings || []).length ? " all" : "") + "'>" + found.length + " / " + (GAME.endings || []).length + "</span></div>";
   html += '<ul class="ends">';
   var ends = GAME.endings || [];
   for (var i = 0; i < ends.length; i++) {
@@ -7968,7 +8057,10 @@ function renderGameTitle() {
       '<i class="dot' + (open ? " on" : "") + '"></i></li>';
   }
   html += "</ul>";
-  html += '<div class="gdiv"></div>';
+  html += '<div class="av-help-rule" role="separator"><span>Помощь</span></div>';
+  if (learnOpenMap.quest) html += learnBox("quest", true);
+  else html += '<button type="button" class="btn wide" data-learn-open="quest">Обучение</button>';
+  html += '<div class="av-help-rule" role="separator"><span>служебный вход</span></div>';
   html += '<button class="btn tg wide" id="g-cheat">Чит-код</button>';
   html += '<button class="btn danger wide" id="g-wipe" style="margin-top:8px">Сбросить прогресс уровня</button>';
   html += '<p class="subtle" style="font-family:var(--serif);margin-top:24px;line-height:1.55;white-space:pre-wrap">В этой версии доступны несколько первых серий с оригинальным сюжетом. Кое-где ветки могут идти нелинейно, потому что... ну, это же Юрец. Логика здесь отдыхает.\nИграйте!\nВозможны баги.\nВозможны очень сильные баги.\nВозможно, игра сама начнёт пить ревэл и каркать РЕВЭЛ.</p>';
@@ -7991,7 +8083,8 @@ function renderGamePlay(node) {
     var hint = gNeedHint(ch[i].need);
     html += '<button class="choice' + (ok ? "" : " off") + '" data-to="' + esc(ch[i].to) + '" data-i="' + i + '"' +
       (ok ? "" : " disabled") + ">" + esc(ch[i].label);
-    if (!ok && hint) html += '<span class="need">закрыто · ' + esc(hint) + "</span>";
+    if (!ok && hint && !learnOffId("quest")) html += '<span class="need">закрыто · ' + esc(hint) + "</span>";
+    else if (!ok) html += '<span class="need">закрыто</span>';
     html += "</button>";
   }
   html += "</div></div></div>";
@@ -8007,7 +8100,7 @@ function renderGameEnd(node) {
   html += '<p class="muted" style="font-family:var(--serif);font-size:16px;line-height:1.6;margin-top:14px;white-space:pre-wrap">' +
     esc(node.text) + "</p>";
   html += '<section class="block"><h3>Статистика дня</h3><p class="subtle" style="margin-top:6px">' +
-    gSteps + " выборов · концовок " + found.length + " из " + (GAME.endings || []).length + "</p>" +
+    gSteps + " выборов · концовок <span class='quest-ends" + (found.length >= (GAME.endings || []).length && (GAME.endings || []).length ? " all" : "") + "'>" + found.length + " / " + (GAME.endings || []).length + "</span></p>" +
     '<p class="muted" style="font-family:var(--serif);margin-top:8px">' + esc(gVerdict(gStats)) + "</p>" +
     (function () {
       var last = readQuestLast(gLevelId || "day");
@@ -9231,9 +9324,11 @@ function openWipeModal(kind) {
       if (el.getAttribute("data-kind") === "crossword") {
         if (CW) cwWipeStorage(CW.id);
         cwPhase = "title";
+        try { burstRain(); } catch (eR) {}
         paint();
       } else {
         doWipeLevel();
+        try { burstRain(); } catch (eR2) {}
       }
     });
   }
@@ -9257,6 +9352,7 @@ function bindGame() {
   on($("#g-reset"), "click", function () { gStart(null); });
   on($("#g-wipe"), "click", function () { openWipeModal("level"); });
   on($("#g-cheat"), "click", function () { openCheatModal("level"); });
+  bindLearn("quest");
   var endRows = document.querySelectorAll(".ends li[data-end]");
   for (var ei = 0; ei < endRows.length; ei++) {
     endRows[ei].addEventListener("click", function () {

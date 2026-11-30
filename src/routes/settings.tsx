@@ -114,6 +114,7 @@ function NoteLane({
   text,
   chan,
   allowSpan,
+  allowDate,
   onChange,
   onTest,
 }: {
@@ -121,11 +122,13 @@ function NoteLane({
   text: string;
   chan: NoteChan;
   allowSpan?: boolean;
+  allowDate?: boolean;
   onChange: (next: NoteChan) => void;
   onTest: () => void;
 }) {
   const timed = chan.on && chan.mode !== "span";
   const shown = timed && chan.min >= 0 ? notesHHMM(chan.min) : "08:00";
+  const dated = Boolean(allowDate && chan.date && /^\d{4}-\d{2}-\d{2}$/.test(chan.date));
   return (
     <div className="mt-3 rounded-xl bg-elevated px-3 py-3">
       <label className="flex items-center justify-between gap-3">
@@ -149,8 +152,8 @@ function NoteLane({
             onChange={(e) =>
               onChange(
                 e.target.checked
-                  ? { on: true, mode: "clock", min: chan.min >= 0 ? chan.min : 8 * 60 }
-                  : { on: true, mode: "span", min: -1 },
+                  ? { ...chan, on: true, mode: "clock", min: chan.min >= 0 ? chan.min : 8 * 60 }
+                  : { ...chan, on: true, mode: "span", min: -1 },
               )
             }
             className="size-5 accent-[var(--color-gold,#c9a227)]"
@@ -165,22 +168,61 @@ function NoteLane({
           disabled={!timed}
           onChange={(e) => {
             const min = notesMinutes(e.target.value || "08:00");
-            onChange({ on: true, mode: "clock", min: min < 0 ? 8 * 60 : min });
+            onChange({ ...chan, on: true, mode: "clock", min: min < 0 ? 8 * 60 : min });
           }}
           className="h-10 w-32 shrink-0 rounded-lg bg-surface px-2 text-sm text-fg disabled:opacity-40"
         />
       </label>
+      {allowDate ? (
+        <>
+          <label className="mt-3 flex items-center justify-between gap-3">
+            <span className="text-sm text-subtle">Своя дата</span>
+            <input
+              type="checkbox"
+              checked={dated}
+              onChange={(e) => {
+                if (!e.target.checked) {
+                  const next = { ...chan, on: true };
+                  delete next.date;
+                  onChange(next);
+                  return;
+                }
+                const d = new Date();
+                const iso = d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0");
+                onChange({ ...chan, on: true, mode: chan.mode === "span" ? "clock" : chan.mode, min: chan.min >= 0 ? chan.min : 8 * 60, date: iso });
+              }}
+              className="size-5 accent-[var(--color-gold,#c9a227)]"
+            />
+          </label>
+          {dated ? (
+            <label className="mt-3 flex min-h-12 items-center justify-between gap-3">
+              <span className="text-sm text-subtle">Какой день</span>
+              <input
+                type="date"
+                value={chan.date}
+                onChange={(e) => onChange({ ...chan, date: e.target.value })}
+                className="h-10 shrink-0 rounded-lg bg-surface px-2 text-sm text-fg"
+              />
+            </label>
+          ) : (
+            <p className="mt-2 text-[12px] leading-relaxed text-subtle">Без даты стук каждый день в выбранный час.</p>
+          )}
+          {dated ? (
+            <p className="mt-2 text-[12px] leading-relaxed text-gold">Один раз: {chan.date} в {shown}. Потом молчит, пока дату не сменишь или не снимешь.</p>
+          ) : null}
+        </>
+      ) : null}
       <div className="mt-3 flex gap-2">
         <button
           type="button"
-          onClick={() => onChange({ on: true, mode: "random", min: rollMinute() })}
+          onClick={() => onChange({ ...chan, on: true, mode: "random", min: rollMinute() })}
           className="h-10 flex-1 rounded-xl bg-surface text-sm font-medium"
         >
           Рандом
         </button>
         <button
           type="button"
-          onClick={() => onChange({ on: true, mode: "clock", min: 8 * 60 })}
+          onClick={() => onChange({ ...chan, on: true, mode: "clock", min: 8 * 60 })}
           className="h-10 flex-1 rounded-xl bg-surface text-sm font-medium"
         >
           По умолчанию
@@ -604,7 +646,7 @@ function SettingsPage() {
           }}
           className="mt-3 flex h-12 w-full items-center justify-center rounded-xl bg-gold px-4 text-sm font-medium text-gold-fg"
         >
-          Добавить виджет на рабочий стол
+          Добавить «Цитату дня» на рабочий стол
         </button>
         <p className="mt-3 text-center text-[12px] leading-relaxed text-subtle">Как часто менять цитату</p>
         <div className="mt-2 grid grid-cols-4 gap-2">
@@ -1054,8 +1096,9 @@ function SettingsPage() {
         )}
         <NoteLane
           title="Обновления"
-          text="В выбранный час телефон проверяет GitHub. Если версия новее — придёт стук: скачать можно с официального источника автора."
+          text="В выбранный час телефон проверяет GitHub. Если версия новее — придёт стук. Дату можно задать отдельно: без неё стук каждый день, с ней — один раз в этот день и час."
           chan={notesPlan.upd}
+          allowDate
           onChange={(chan) => {
             const next = setNotesPlan({ ...notesPlan, upd: chan });
             setNotesPlanUi(next);

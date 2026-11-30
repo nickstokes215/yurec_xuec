@@ -21,7 +21,10 @@ import { CrosswordPage } from "@/components/crossword";
 import { getCrossword } from "@/data/crossword";
 import { recordEnding, resetGameProgress, unlockAllEndings, useGameProgress, writeGameSave } from "@/lib/use-game";
 import { cn } from "@/lib/utils";
-import { playFireworks } from "@/components/fireworks";
+import { playMatrix } from "@/components/matrix";
+import { playRain } from "@/components/rain";
+import { LearnCard, useLearnTick } from "@/components/learn-card";
+import { learnOff } from "@/lib/learn-gate";
 import { clearQuestTimer, finishQuestTimer, questFlavor, startQuestTimer } from "@/lib/game-stats";
 import { matchCheat } from "@/lib/secret-gate";
 
@@ -174,6 +177,8 @@ function TitleScreen({
   const [readEnd, setReadEnd] = useState<string | null>(null);
   const readNode = readEnd ? endingNode(script, readEnd) : undefined;
   const readMeta = readEnd ? endingMeta(script, readEnd) : undefined;
+  useLearnTick();
+  const allEnds = endings.length >= script.endings.length && script.endings.length > 0;
 
   return (
     <main className="px-4 wide:px-6 pt-4 pb-10">
@@ -215,7 +220,7 @@ function TitleScreen({
       <section className="mt-8">
         <div className="flex items-end justify-between gap-3">
           <h3 className="font-sans text-sm font-semibold">Концовки</h3>
-          <p className="text-[11px] tabular-nums text-subtle">
+          <p className={cn("text-[11px] font-semibold tabular-nums", allEnds ? "text-[#5dff9a]" : "text-[#e8c36a]")}>
             {endings.length} / {script.endings.length}
           </p>
         </div>
@@ -250,8 +255,16 @@ function TitleScreen({
         </ul>
       </section>
 
-      <div className="mt-8 mb-4 h-px bg-border" role="separator" />
-
+      <div className="av-help-rule" role="separator">
+        <span>Помощь</span>
+      </div>
+      <LearnCard
+        id="quest"
+        lesson="Ты — Юрец. Каждый выбор двигает день. Серые кнопки закрыты, пока двор не готов: раньше там была подсказка, зачем. Концовки копятся на карточке уровня. Дочитай это и отметь урок, если хочешь потом выключить подсказки."
+      />
+      <div className="av-help-rule mt-4" role="separator">
+        <span>служебный вход</span>
+      </div>
       <button
         type="button"
         onClick={() => {
@@ -259,7 +272,7 @@ function TitleScreen({
           setCheatVal("");
           setCheatErr(false);
         }}
-        className="h-12 w-full rounded-xl bg-tg text-sm font-medium text-tg-fg"
+        className="mt-2 h-12 w-full rounded-xl bg-tg text-sm font-medium text-tg-fg"
       >
         Чит-код
       </button>
@@ -330,6 +343,7 @@ function TitleScreen({
                   resetGameProgress(script.id);
                   clearQuestTimer(script.id);
                   setWipe(false);
+                  playRain();
                 }}
                 className="h-11 flex-1 rounded-xl bg-danger text-sm font-medium text-danger-fg"
               >
@@ -355,7 +369,7 @@ function TitleScreen({
               );
               setCheat(false);
               setCheatVal("");
-              playFireworks();
+              playMatrix();
             }}
           >
             <p className="text-center font-sans text-[15px] font-semibold leading-snug">Чит-код: введите слово</p>
@@ -410,6 +424,7 @@ function PlayScreen({
   choices: { label: string; to: string; delta?: GameStats; need?: GameStats }[];
   onChoose: (to: string, delta?: GameStats) => void;
 }) {
+  useLearnTick();
   useLayoutEffect(() => {
     window.scrollTo(0, 0);
   }, [title, text]);
@@ -430,7 +445,7 @@ function PlayScreen({
           <div className="mt-6 flex flex-col gap-2">
             {choices.map((c, i) => {
               const ok = meetsNeed(stats, c.need);
-              const hint = needHint(script, c.need);
+              const hint = learnOff("quest") ? "" : needHint(script, c.need);
               return (
                 <button
                   key={`${c.to}-${i}`}
@@ -443,9 +458,9 @@ function PlayScreen({
                   )}
                 >
                   {c.label}
-                  {!ok && hint ? (
+                  {!ok ? (
                     <span className="mt-1 block text-[11px] font-normal tracking-wide text-subtle uppercase">
-                      закрыто · {hint}
+                      {hint ? `закрыто · ${hint}` : "закрыто"}
                     </span>
                   ) : null}
                 </button>
@@ -497,8 +512,10 @@ function EndingScreen({
       <section className="mt-6 rounded-xl bg-surface px-4 py-4 shadow-[0_0_0_1px_rgba(255,255,255,0.06)]">
         <h3 className="font-sans text-sm font-semibold">Статистика дня</h3>
         <p className="mt-1 text-[12px] text-subtle">
-          {steps} {steps === 1 ? "выбор" : steps < 5 ? "выбора" : "выборов"} · концовок {found} из{" "}
-          {script.endings.length}
+          {steps} {steps === 1 ? "выбор" : steps < 5 ? "выбора" : "выборов"} · концовок{" "}
+          <span className={found >= script.endings.length && script.endings.length ? "font-semibold text-[#5dff9a]" : "font-semibold text-[#e8c36a]"}>
+            {found} / {script.endings.length}
+          </span>
         </p>
         <p className="mt-2 font-serif text-sm leading-relaxed text-muted">{verdictFor(script, stats)}</p>
         {runMs != null ? (

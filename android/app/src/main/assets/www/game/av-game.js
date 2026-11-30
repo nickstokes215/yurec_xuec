@@ -457,6 +457,7 @@
       '<p class="av-sheet"></p>' +
       '<div class="av-diffs"></div>' +
       '<div class="av-help-rule" role="separator"><span>Помощь</span></div>' +
+      '<button type="button" class="av-info av-learn-open">Обучение</button>' +
       '<button type="button" class="av-info">Информация</button>' +
       '<button type="button" class="av-info av-hall-open">Таблица рекордов</button>' +
       '<div class="av-help-rule" role="separator"><span>служебный вход</span></div>' +
@@ -511,7 +512,8 @@
     var resetBtn = menu.querySelector(".av-reset");
     var confirmEl = menu.querySelector(".av-confirm");
     var sheetEl = menu.querySelector(".av-sheet");
-    var infoBtn = menu.querySelector(".av-info");
+    var infoBtn = menu.querySelector(".av-info:not(.av-learn-open)");
+    var learnBtn = menu.querySelector(".av-learn-open");
 
     function winsMap() {
       try { return JSON.parse(localStorage.getItem("yurec-av-wins") || "{}"); } catch (e) { return {}; }
@@ -722,6 +724,52 @@
       manual.hidden = false;
       try { manual.scrollTop = 0; } catch (e) {}
     });
+    function avLearnDone() {
+      try {
+        if (localStorage.getItem("yurec-learn-done-av") === "1") return true;
+        return localStorage.getItem("yurec-av-lesson") === "1";
+      } catch (e) { return false; }
+    }
+    function avLearnOff() {
+      if (!avLearnDone()) return false;
+      try { return localStorage.getItem("yurec-learn-off-av") === "1"; } catch (e) { return false; }
+    }
+    function avLearnSet(off) {
+      if (!avLearnDone()) return;
+      try { localStorage.setItem("yurec-learn-off-av", off ? "1" : "0"); } catch (e) {}
+    }
+    function paintAvLearn() {
+      if (infoBtn) infoBtn.hidden = !!avLearnOff();
+    }
+    function openAvLearn() {
+      var done = avLearnDone();
+      var off = avLearnOff();
+      coachEl.hidden = false;
+      coachEl.innerHTML =
+        '<p class="av-dos">C:\\SHOTMAN> урок</p><h3>Обучение</h3>' +
+        '<p class="av-lead">Подсказки и «Как играть» можно выключить. Кнопка живая только после того, как урок пройден до конца хотя бы один раз.</p>' +
+        (off ? '<p class="av-lead">Сейчас выключено. Инструкции не лезут.</p>' : "") +
+        (done
+          ? '<button type="button" class="av-menu-btn" id="av-learn-go">' + (off ? "Включить обучение" : "Выключить обучение") + "</button>"
+          : '<p class="av-lead">Сначала доиграй первый урок на корте до живой игры. Пока он не закрыт, выключить нельзя.</p>') +
+        '<button type="button" class="av-menu-btn" id="av-learn-back">Назад</button>';
+      var go = coachEl.querySelector("#av-learn-go");
+      if (go) go.addEventListener("click", function () {
+        avLearnSet(!avLearnOff());
+        coachEl.hidden = true;
+        paintAvLearn();
+      });
+      var back = coachEl.querySelector("#av-learn-back");
+      if (back) back.addEventListener("click", function () { coachEl.hidden = true; });
+    }
+    if (learnBtn) learnBtn.addEventListener("click", function () {
+      confirmEl.hidden = true;
+      cheatModal.hidden = true;
+      manual.hidden = true;
+      cheatMsg.hidden = true;
+      openAvLearn();
+    });
+    paintAvLearn();
     menu.querySelector(".av-hall-open").addEventListener("click", function () { openHall(); });
     manual.querySelector(".av-manual-close").addEventListener("click", function () {
       manual.hidden = true;
@@ -1204,6 +1252,7 @@
       if (to === "live") {
         markCoach(lesson.id);
         try { localStorage.setItem("yurec-av-lesson", "1"); } catch (e) {}
+        try { localStorage.setItem("yurec-learn-done-av", "1"); } catch (e1) {}
         try { if (window.evaluateAchievements) window.evaluateAchievements(); } catch (e2) {}
         try { window.dispatchEvent(new Event("yurec-progress")); } catch (e3) {}
         lesson.note = lessonBoss(lesson.id);
@@ -1328,7 +1377,7 @@
       }
       last = 0;
       lesson = null;
-      if (!keep && !coachSeen()[id]) beginLesson(id);
+      if (!keep && !avLearnOff() && !coachSeen()[id]) beginLesson(id);
       if (!raf) loop(0);
       if (!keep) saveSnap();
     }

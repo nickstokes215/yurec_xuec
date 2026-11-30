@@ -2043,6 +2043,7 @@
 
       // Платная подсказка «Помощь зала» за 500 очков
       function useHallHint() {
+        if (stoLearnOff()) return;
         if (state.roundDone || state.isChecking || state.isAutoRevealing) return;
         if (state.prizeBank < 500) {
           SoundFX.miss();
@@ -2343,7 +2344,8 @@
           <button type="button" class="av-menu-btn sto-play" id="btnStart">Играть</button>
           <div class="av-diffs">${rounds}</div>
           <div class="av-help-rule" role="separator"><span>Помощь</span></div>
-          <button type="button" class="av-info sto-help sto-help-rules" id="btnRules">Как играть</button>
+          <button type="button" class="av-info sto-help sto-help-rules" id="btnLearn">Обучение</button>
+          <button type="button" class="av-info sto-help sto-help-rules" id="btnRules"${stoLearnOff() ? " hidden" : ""}>Как играть</button>
           <button type="button" class="av-info sto-help sto-help-rec" id="btnRecords">Таблица рекордов</button>
           <button type="button" class="av-info sto-help sto-help-bar" id="btnBar">Бар призов</button>
           <div class="av-help-rule" role="separator"><span>Разработка</span></div>
@@ -2365,7 +2367,10 @@
             : 'Десять бутылок за победы в большой игре. Жми свою — расскажет, за что налита.');
           navigateTo('bar');
         });
-        document.getElementById('btnRules').addEventListener('click', () => {
+        var stoLearnBtn = document.getElementById('btnLearn');
+        if (stoLearnBtn) stoLearnBtn.addEventListener('click', () => navigateTo('learn'));
+        var stoRulesBtn = document.getElementById('btnRules');
+        if (stoRulesBtn) stoRulesBtn.addEventListener('click', () => {
           hostSay('Всё как в «Сто к одному», только двор Шотмана орёт ответы.');
           navigateTo('rules');
         });
@@ -2453,13 +2458,37 @@
           </ul>
           <div class="footer-actions">
             <button type="button" class="tv-btn" id="btnRulesMenu">Назад</button>
+            <button type="button" class="tv-btn" id="btnRulesDone">Урок пройден</button>
             <button type="button" class="tv-btn tv-btn-gold" id="btnRulesStart">▶ Начать игру</button>
           </div>
           ${marqueeHtml('bottom')}
         `;
         document.getElementById('btnBackMenu').addEventListener('click', () => navigateTo('menu'));
         document.getElementById('btnRulesMenu').addEventListener('click', () => navigateTo('menu'));
+        document.getElementById('btnRulesDone').addEventListener('click', () => {
+          stoLearnMark();
+          hostSay('Урок закрыт. В «Обучении» его теперь можно выключить.');
+          navigateTo('learn');
+        });
         document.getElementById('btnRulesStart').addEventListener('click', startNewGame);
+      }
+
+      function renderLearn() {
+        const done = stoLearnDone();
+        const off = stoLearnOff();
+        appStage.innerHTML = `
+          <p class="av-dos">C:\\SHOTMAN> урок</p>
+          <h3>Обучение</h3>
+          <p class="av-lead">Подсказки и «Как играть» можно выключить. Кнопка живая только после того, как урок пройден до конца хотя бы один раз.</p>
+          <p class="av-lead">${off ? "Сейчас выключено. Инструкции не лезут." : (done ? "Урок уже пройден. Можно заткнуть подсказки." : "Сначала открой «Как играть» и нажми «Урок пройден».")}</p>
+          ${done ? '<button type="button" class="av-menu-btn" id="btnLearnToggle">' + (off ? "Включить обучение" : "Выключить обучение") + "</button>" : '<button type="button" class="av-menu-btn" id="btnLearnLesson">Открыть урок</button>'}
+          <button type="button" class="av-menu-btn" id="btnLearnBack">Назад</button>
+        `;
+        var tog = document.getElementById('btnLearnToggle');
+        if (tog) tog.addEventListener('click', () => { stoLearnSet(!stoLearnOff()); navigateTo('learn'); });
+        var les = document.getElementById('btnLearnLesson');
+        if (les) les.addEventListener('click', () => navigateTo('rules'));
+        document.getElementById('btnLearnBack').addEventListener('click', () => navigateTo('menu'));
       }
 
       function renderRecords() {
@@ -2604,7 +2633,7 @@
           </form>
           <div class="feedback-bar is-${state.feedback.tone}">${escapeHtml(state.feedback.text)}</div>
           <div class="footer-actions">
-            <button type="button" class="tv-btn tv-btn-sm" id="btnHallHint" ${state.prizeBank < 500 || inputDisabled ? 'disabled' : ''}>🙋 Помощь зала (500 очк.)</button>
+            <button type="button" class="tv-btn tv-btn-sm" id="btnHallHint" ${stoLearnOff() || state.prizeBank < 500 || inputDisabled ? 'disabled' : ''}${stoLearnOff() ? ' hidden' : ''}>🙋 Помощь зала (500 очк.)</button>
             <button type="button" class="tv-btn tv-btn-gold" id="btnNextStage" ${!state.roundDone || state.isAutoRevealing ? 'disabled' : ''}>
               ${state.stageIdx + 1 < STAGES.length ? 'Следующий раунд ▶' : 'В Большую игру ▶'}
             </button>

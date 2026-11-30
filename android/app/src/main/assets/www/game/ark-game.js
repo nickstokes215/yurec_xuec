@@ -566,6 +566,7 @@
       '<p class="av-sheet"></p>' +
       '<div class="av-diffs"></div>' +
       '<div class="av-help-rule" role="separator"><span>Помощь</span></div>' +
+      '<button type="button" class="av-info av-learn-open">Обучение</button>' +
       '<button type="button" class="av-info">Информация</button>' +
       '<button type="button" class="av-info av-hall-open">Таблица рекордов</button>' +
       '<div class="av-help-rule" role="separator"><span>служебный вход</span></div>' +
@@ -620,7 +621,8 @@
     var resetBtn = menu.querySelector(".av-reset");
     var confirmEl = menu.querySelector(".av-confirm");
     var sheetEl = menu.querySelector(".av-sheet");
-    var infoBtn = menu.querySelector(".av-info");
+    var infoBtn = menu.querySelector(".av-info:not(.av-learn-open)");
+    var learnBtn = menu.querySelector(".av-learn-open");
 
     function winsMap() {
       try { return JSON.parse(localStorage.getItem("yurec-ark-wins") || "{}"); } catch (e) { return {}; }
@@ -776,6 +778,55 @@
       manual.hidden = false;
       try { manual.scrollTop = 0; } catch (e) {}
     });
+    function arkLearnDone() {
+      try {
+        if (localStorage.getItem("yurec-learn-done-ark") === "1") return true;
+        return localStorage.getItem("yurec-ark-lesson") === "1";
+      } catch (e) { return false; }
+    }
+    function arkLearnOff() {
+      if (!arkLearnDone()) return false;
+      try { return localStorage.getItem("yurec-learn-off-ark") === "1"; } catch (e) { return false; }
+    }
+    function arkLearnMark() {
+      try { localStorage.setItem("yurec-learn-done-ark", "1"); } catch (e) {}
+    }
+    function arkLearnSet(off) {
+      if (!arkLearnDone()) return;
+      try { localStorage.setItem("yurec-learn-off-ark", off ? "1" : "0"); } catch (e) {}
+    }
+    function paintArkLearn() {
+      if (infoBtn) infoBtn.hidden = !!arkLearnOff();
+    }
+    function openArkLearn() {
+      var done = arkLearnDone();
+      var off = arkLearnOff();
+      coachEl.hidden = false;
+      coachEl.innerHTML =
+        '<p class="av-dos">C:\\SHOTMAN> урок</p><h3>Обучение</h3>' +
+        '<p class="av-lead">Подсказки и «Как играть» можно выключить. Кнопка живая только после того, как урок пройден до конца хотя бы один раз.</p>' +
+        (off ? '<p class="av-lead">Сейчас выключено. Инструкции не лезут.</p>' : "") +
+        (done
+          ? '<button type="button" class="av-menu-btn" id="ark-learn-go">' + (off ? "Включить обучение" : "Выключить обучение") + "</button>"
+          : '<p class="av-lead">Сначала зайди в уровень и нажми «Понял, подавай». Пока урок не закрыт, выключить нельзя.</p>') +
+        '<button type="button" class="av-menu-btn" id="ark-learn-back">Назад</button>';
+      var go = coachEl.querySelector("#ark-learn-go");
+      if (go) go.addEventListener("click", function () {
+        arkLearnSet(!arkLearnOff());
+        coachEl.hidden = true;
+        paintArkLearn();
+      });
+      var back = coachEl.querySelector("#ark-learn-back");
+      if (back) back.addEventListener("click", function () { coachEl.hidden = true; });
+    }
+    if (learnBtn) learnBtn.addEventListener("click", function () {
+      confirmEl.hidden = true;
+      cheatModal.hidden = true;
+      manual.hidden = true;
+      cheatMsg.hidden = true;
+      openArkLearn();
+    });
+    paintArkLearn();
     menu.querySelector(".av-hall-open").addEventListener("click", function () { openHall(); });
     manual.querySelector(".av-manual-close").addEventListener("click", function () { manual.hidden = true; });
     cheatBtn.addEventListener("click", function () {
@@ -890,6 +941,7 @@
     var boomT = 0;
     var dissolveT = 0;
     var finaleT = 0;
+    var saluteT = 0;
     var ufoTold = false;
     var boomQueue = [];
     var boomX = W / 2;
@@ -965,6 +1017,24 @@
       hud.querySelector(".av-score-z").innerHTML = '<span class="av-lvl-row"><span class="av-lvl-cube">' + lvlN + '</span><span class="av-live-cube">' + hearts + '</span></span>';
       hud.querySelector(".av-score-y").textContent = String(score);
       shotBtn.hidden = true;
+    }
+    function shatter(x, y) {
+      addPart(x, y, "#c8ecff", 16, 1.05);
+      addPart(x, y, "#ffffff", 8, 0.65);
+      var k, a, len;
+      for (k = 0; k < 7; k++) {
+        a = (Math.PI * 2 * k) / 7 + Math.random() * 0.35;
+        len = 16 + Math.random() * 26;
+        particles.push({
+          x: x, y: y,
+          vx: Math.cos(a) * 18,
+          vy: Math.sin(a) * 8,
+          t: 0, life: 0.72, col: "#e7f7ff", r: 1.2,
+          crack: true,
+          ex: x + Math.cos(a) * len,
+          ey: y + Math.sin(a) * (8 + Math.random() * 14)
+        });
+      }
     }
     function addPart(x, y, col, n, life) {
       var i;
@@ -1212,6 +1282,7 @@
         coachEl.hidden = true;
         try {
           localStorage.setItem("yurec-ark-lesson", "1");
+          localStorage.setItem("yurec-learn-done-ark", "1");
           if (typeof evaluateAchievements === "function") evaluateAchievements();
         } catch (e) {}
         paused = false;
@@ -1251,7 +1322,7 @@
       kitEl.hidden = !live;
     }
     function armOutro(x, y, cause, line) {
-      if (phase === "boom" || phase === "dissolve" || phase === "finale" || phase === "over") return;
+      if (phase === "boom" || phase === "dissolve" || phase === "finale" || phase === "salute" || phase === "over") return;
       if (cause) loseCause = cause;
       phase = "boom";
       boomT = 3;
@@ -1288,7 +1359,25 @@
         say("НЛО сбито. С него водка. Добей кирпичи.", 3.2);
         return;
       }
-      finish(true);
+      armWin();
+    }
+    function armWin() {
+      if (phase === "boom" || phase === "dissolve" || phase === "finale" || phase === "salute" || phase === "over") return;
+      phase = "salute";
+      saluteT = 3.2;
+      balls = [];
+      enemies = [];
+      paused = false;
+      last = 0;
+      kitEl.hidden = true;
+      say("Уровень пройден!", 3.2);
+      beep(740, 0.14, 0.06);
+      var k, col;
+      var cols = ["#ffe14a", "#ff4d6d", "#7cff6b", "#fff", "#7ec8e3", "#ff9a3a"];
+      for (k = 0; k < 6; k++) {
+        col = cols[k % cols.length];
+        addPart(36 + Math.random() * (W - 72), 28 + Math.random() * 200, col, 16, 1.5);
+      }
     }
     function hurtFloater(f, dmg) {
       if (!f || f.hp <= 0) return;
@@ -1315,15 +1404,15 @@
           say("Людмила сыпет пять жизней!", 3.2);
         } else if (f.kind === "lysy") {
           dropLifeCaps(f, 5);
-          if (breakableLeft() <= 0) finish(true);
+          if (breakableLeft() <= 0) armWin();
           else say("Лысый сбит. Пять жизней. Добей отделы.", 3);
         } else if (f.bottle) {
           if (floatersLeft() <= 0) {
             say("Камера пустая. Все трое на полу.", 3);
-            finish(true);
+            armWin();
           } else say(nm + " сбит. Осталось " + floatersLeft() + ".", 2.6);
         } else if (f.must) {
-          if (breakableLeft() <= 0) finish(true);
+          if (breakableLeft() <= 0) armWin();
           else say(nm + " свалил. Добей отделы.", 2.8);
         } else if (f.gift) say(nm + " сбит. Бонусы больше не падают.", 3);
         else say(nm + " сбит.");
@@ -1382,7 +1471,8 @@
       var pitied = false;
       try {
         var slipBag = JSON.parse(localStorage.getItem("yurec-ark-stats") || "{}") || {};
-        if ((slipBag[id] && slipBag[id].slip) >= 3) {
+        var rowP = slipBag[id] || {};
+        if ((rowP.slip || 0) >= 3 && (rowP.heat || 0) < 3) {
           pitied = true;
           cfg.speed = Math.round((cfg.speed || 320) * 0.88);
           cfg.paddleW = Math.round((cfg.paddleW || 88) * 1.12);
@@ -1468,7 +1558,7 @@
         if (pitied) openLine = "Двор сжалился. Шарик чуть тише, ракетка чуть шире. " + openLine;
         say(openLine, pitied || vodkaT > 0 ? 4.6 : 2.4);
         saveSnap();
-        openCoach(id);
+        if (!arkLearnOff()) openCoach(id);
       }
       syncKit();
       if (!raf) loop(0);
@@ -1519,6 +1609,7 @@
         var row = st[levelId] || emptyRow();
         row.w = (row.w || 0) + 1;
         row.slip = 0;
+        row.heat = (row.heat || 0) + 1;
         var took = Date.now() - matchAt;
         if (row.best == null || took < row.best) row.best = took;
         if (row.hi == null || score > row.hi) row.hi = score;
@@ -1533,6 +1624,7 @@
         var row = st[levelId] || emptyRow();
         row.l = (row.l || 0) + 1;
         row.slip = (row.slip || 0) + 1;
+        row.heat = 0;
         if (row.hi == null || score > row.hi) row.hi = score;
         st[levelId] = row;
         localStorage.setItem("yurec-ark-stats", JSON.stringify(st));
@@ -1807,16 +1899,16 @@
           });
         }
         if (levelId === "fsb") {
-          if (floatersLeft() <= 0) finish(true);
+          if (floatersLeft() <= 0) armWin();
         } else if (levelId !== "boss" && levelId !== "yard" && levelId !== "batya" && levelId !== "kostya" && breakableLeft() <= 0) {
           if (mustLeft()) say("Лысый ещё летает. Добей его.", 2.6);
-          else finish(true);
+          else armWin();
         }
         if (levelId === "yard" && boss && boss.hp <= 0 && breakableLeft() <= 0) {
           var vodkaFly = false, vfi;
           for (vfi = 0; vfi < caps.length; vfi++) if (caps[vfi].kind === "vodka") vodkaFly = true;
           if (vodkaFly) ufoDropWin = true;
-          else if (!ufoDropWin) finish(true);
+          else if (!ufoDropWin) armWin();
         }
       } else beep(300, 0.05, 0.04);
     }
@@ -1897,6 +1989,24 @@
       if (phase === "finale") {
         finaleT -= dt;
         if (finaleT <= 0) finish(false);
+        return;
+      }
+      if (phase === "salute") {
+        saluteT -= dt;
+        if (Math.random() < 0.55) {
+          var scols = ["#ffe14a", "#ff4d6d", "#7cff6b", "#fff", "#7ec8e3", "#ff9a3a"];
+          addPart(24 + Math.random() * (W - 48), 20 + Math.random() * (H * 0.5), scols[Math.floor(Math.random() * scols.length)], 5, 1.15);
+        }
+        var si2, sp2;
+        for (si2 = particles.length - 1; si2 >= 0; si2--) {
+          sp2 = particles[si2];
+          sp2.t += dt;
+          sp2.x += sp2.vx * dt;
+          sp2.y += sp2.vy * dt;
+          sp2.vy += 90 * dt;
+          if (sp2.t > (sp2.life || 0.45)) particles.splice(si2, 1);
+        }
+        if (saluteT <= 0) finish(true);
         return;
       }
       if (bannerT > 0) bannerT -= dt;
@@ -2001,10 +2111,10 @@
               noteDeath();
               lives -= 1;
               paintHud();
-              buzz([50, 20, 50], true);
+              buzz([90, 40, 110, 40, 90], true);
               addPart(paddle.x, paddle.y, "#ffe14a", 18, 0.75);
               addPart(paddle.x, paddle.y, "#ff2a2a", 14, 0.7);
-              addPart(paddle.x, paddle.y - 4, "#fff", 8, 0.45);
+              addPart(paddle.x, paddle.y - 4, "#fff6c0", 12, 0.55);
               var wound = e.kind === "grenade" ? "Граната в харю" : (e.kind === "bottle" ? (levelId === "kostya" ? "Бутылка в Костю" : "Бутылка в Юрца") : (e.from === "lysy" ? "Лысый вмазал" : "Дробь"));
               if (lives <= 0) {
                 armOutro(paddle.x, paddle.y, "", wound + "! Всё. Поле взрывается.");
@@ -2023,17 +2133,19 @@
             continue;
           }
           if (e.y > H - 6) {
+            var missX = e.x;
             enemies.splice(i, 1);
             if (vodkaT > 0) {
               beep(180, 0.04, 0.03);
               continue;
             }
+            shatter(missX, H - 12);
             noteDeath();
             lives -= 1;
             paintHud();
-            buzz([40, 30, 40], true);
+            buzz([70, 40, 90], true);
             say("Яйцо в помойку. −жизнь. ×" + lives);
-            if (lives <= 0) { armOutro(e.x, paddle.y, "", "Яйцо в помойку. Поле взрывается."); return; }
+            if (lives <= 0) { armOutro(missX, paddle.y, "", "Яйцо в помойку. Поле взрывается."); return; }
             continue;
           }
           continue;
@@ -2306,6 +2418,7 @@
         }
         for (j = 0; j < enemies.length; j++) {
           e = enemies[j];
+          if (e.kind === "bonus" || e.kind === "shot" || e.kind === "grenade" || e.kind === "bottle") continue;
           if (Math.hypot(b.x - e.x, b.y - e.y) < b.r + e.r) {
             var ang = Math.atan2(b.y - e.y, b.x - e.x);
             var spd = Math.hypot(b.vx, b.vy) || cfg.speed;
@@ -2378,7 +2491,7 @@
       if (ufoDropWin && phase !== "over") {
         var vodkaLeft = false, ui;
         for (ui = 0; ui < caps.length; ui++) if (caps[ui].kind === "vodka") vodkaLeft = true;
-        if (!vodkaLeft) finish(true);
+        if (!vodkaLeft) armWin();
       }
       if (giftT > 0) giftT = Math.max(0, giftT - dt);
       if (phase === "play" && skyAidN < 2) {
@@ -2430,7 +2543,7 @@
       ctx.restore();
     }
     function drawAvatar(img, cx, cy, r, crop) {
-      var c = crop || [0.18, 0.0, 0.64, 0.42];
+      var c = crop || [0.12, 0.04, 0.76, 0.62];
       drawFaceClip(img, cx, cy, r, r * 1.05, c[0], c[1], c[2], c[3]);
     }
 
@@ -2752,7 +2865,7 @@
           ctx.beginPath(); ctx.ellipse(boss.x, boss.y - 11, 18, 13, 0, 0, Math.PI * 2); ctx.fill();
           if (imgs.nlo || imgs.zinaida) {
             var uimg = imgs.nlo || imgs.zinaida;
-            var ucrop = uimg === imgs.nlo ? [0.28, 0.06, 0.44, 0.4] : [0.18, 0.0, 0.64, 0.42];
+            var ucrop = uimg === imgs.nlo ? [0.22, 0.12, 0.56, 0.52] : [0.12, 0.04, 0.76, 0.62];
             drawAvatar(uimg, boss.x, boss.y - 11, 13, ucrop);
           }
         } else {
@@ -2877,6 +2990,15 @@
       for (i = 0; i < particles.length; i++) {
         p = particles[i];
         ctx.globalAlpha = Math.max(0, 1 - p.t / (p.life || 0.45));
+        if (p.crack) {
+          ctx.strokeStyle = p.col || "#e7f7ff";
+          ctx.lineWidth = 1.7;
+          ctx.beginPath();
+          ctx.moveTo(p.x, p.y);
+          ctx.lineTo(p.ex || p.x + 14, p.ey || p.y + 6);
+          ctx.stroke();
+          continue;
+        }
         ctx.fillStyle = p.col;
         ctx.beginPath(); ctx.arc(p.x, p.y, p.r, 0, Math.PI * 2); ctx.fill();
       }
@@ -2889,23 +3011,23 @@
         var scx = paddle.x;
         var scy = paddle.y + paddle.h * 0.28;
         ctx.save();
-        for (si = 0; si < 4; si++) {
-          sa = spin + si * Math.PI / 2;
-          sx = scx + Math.cos(sa) * 28;
-          sy = scy + Math.sin(sa) * 12;
+        for (si = 0; si < 7; si++) {
+          sa = spin + si * (Math.PI * 2 / 7);
+          sx = scx + Math.cos(sa) * 34;
+          sy = scy + Math.sin(sa) * 16;
           ctx.save();
           ctx.translate(sx, sy);
           ctx.rotate(sa);
           ctx.fillStyle = si % 2 ? "#fff" : "#ffe14a";
           ctx.beginPath();
-          ctx.moveTo(0, -5);
-          ctx.lineTo(1.6, -1.6);
-          ctx.lineTo(5, 0);
-          ctx.lineTo(1.6, 1.6);
-          ctx.lineTo(0, 5);
-          ctx.lineTo(-1.6, 1.6);
-          ctx.lineTo(-5, 0);
-          ctx.lineTo(-1.6, -1.6);
+          ctx.moveTo(0, -8);
+          ctx.lineTo(2.4, -2.4);
+          ctx.lineTo(8, 0);
+          ctx.lineTo(2.4, 2.4);
+          ctx.lineTo(0, 8);
+          ctx.lineTo(-2.4, 2.4);
+          ctx.lineTo(-8, 0);
+          ctx.lineTo(-2.4, -2.4);
           ctx.closePath();
           ctx.fill();
           ctx.restore();
@@ -3011,6 +3133,20 @@
         var bi;
         for (bi = 0; bi < packed.lines.length; bi++) ctx.fillText(packed.lines[bi], W / 2, ly0 + bi * (packed.size + 6));
         ctx.textBaseline = "alphabetic";
+      }
+      if (phase === "salute") {
+        ctx.save();
+        ctx.fillStyle = "rgba(8,6,10,0.22)";
+        ctx.fillRect(0, 0, W, H);
+        ctx.fillStyle = "#ffe14a";
+        ctx.font = "900 26px Manrope, sans-serif";
+        ctx.textAlign = "center";
+        ctx.textBaseline = "middle";
+        ctx.fillText("УРОВЕНЬ ПРОЙДЕН", W / 2, H * 0.4);
+        ctx.font = "700 15px Manrope, sans-serif";
+        ctx.fillStyle = "#f4e4a1";
+        ctx.fillText("двор закрыт", W / 2, H * 0.4 + 34);
+        ctx.restore();
       }
       if (phase === "dissolve") {
         var fade = 1 - Math.max(0, dissolveT) / 1.15;

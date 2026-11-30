@@ -6,6 +6,9 @@ import { catTitle, ensureSvoya, svoyaReady } from "@/data/svoya";
 import { SVOYA_COVER, SVOYA_FEATHER_MIN, SVOYA_HUB_BLURB, SVOYA_LESSONS, SVOYA_PRIZE_LOSE, SVOYA_PRIZE_SHORT, SVOYA_PRIZES, SVOYA_RULES, SVOYA_TITLE, svoyaPrize, svoyaPrizeSrc, type SvoyaPrizeId } from "@/data/svoya-meta";
 import { playFireworks } from "@/components/fireworks";
 import { playRain } from "@/components/rain";
+import { playMatrix } from "@/components/matrix";
+import { LearnCard, useLearnTick } from "@/components/learn-card";
+import { learnOff } from "@/lib/learn-gate";
 import { isSoundOn, isVibrateOn } from "@/lib/use-settings";
 import { isMaster, readFeathers } from "@/lib/svoya-stats";
 import "@/lib/secret-gate";
@@ -132,6 +135,7 @@ function shuffleFeathers() {
 }
 
 function SvoyaPage() {
+  useLearnTick();
   const stamp = useSyncExternalStore(subscribe, () => JSON.stringify({ r: readRun(), h: readHall(), p: playsCount() }), () => "");
   const snap = useMemo(() => {
     try {
@@ -378,9 +382,12 @@ function SvoyaPage() {
           <div className="av-help-rule" role="separator">
             <span>Помощь</span>
           </div>
+          <LearnCard id="svoya" />
+          {learnOff("svoya") ? null : (
           <button type="button" className="svoya-btn off" onClick={() => setScreen("rules")}>
             Правила
           </button>
+          )}
           <button type="button" className="svoya-btn tg" onClick={() => setScreen("hall")}>
             Таблица рекордов
           </button>
@@ -390,7 +397,7 @@ function SvoyaPage() {
           <div className="av-help-rule" role="separator">
             <span>служебный вход</span>
           </div>
-          <button type="button" className="svoya-btn off" onClick={() => setCheatOpen((v) => !v)}>
+          <button type="button" className="svoya-btn tg" onClick={() => setCheatOpen((v) => !v)}>
             Чит-код
           </button>
           {cheatOpen ? (
@@ -404,6 +411,7 @@ function SvoyaPage() {
                   unlockAllFeathers();
                   setCheat("");
                   setCheatMsg("Все перья открыты. Зал славы больше не тёмный.");
+                  playMatrix();
                 } else setCheatMsg("Двор не узнал слово.");
               }}
             >
@@ -414,7 +422,7 @@ function SvoyaPage() {
                 autoComplete="off"
                 onChange={(e) => setCheat(e.target.value)}
               />
-              <button type="submit" className="svoya-btn off">
+              <button type="submit" className="svoya-btn tg">
                 Ввести
               </button>
             </form>
@@ -783,7 +791,7 @@ function SvoyaPage() {
         </div>
       ) : null}
 
-      {run && (screen === "board" || screen === "bet") && SVOYA_LESSONS[run.round] && lessonAck !== `${run.started}:${run.round}` ? (
+      {run && (screen === "board" || screen === "bet") && !learnOff("svoya") && SVOYA_LESSONS[run.round] && lessonAck !== `${run.started}:${run.round}` ? (
         <div className="svoya-lesson" role="dialog" aria-modal="true">
           <div className="svoya-lesson-card">
             <h3>{SVOYA_LESSONS[run.round]!.title}</h3>

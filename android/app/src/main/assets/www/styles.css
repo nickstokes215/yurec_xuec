@@ -703,14 +703,15 @@ mark.find-cur {
 .disclaimer .disc-label { font-family: var(--sans); font-size: 11px; letter-spacing: 0.18em; color: var(--muted); margin: 0; }
 .disclaimer p { font-family: var(--serif); font-size: 14px; line-height: 1.55; color: var(--subtle); margin: 12px 0 0; }
 .disclaimer .disc-text { font-style: italic; }
-.disclaimer .ver { font-family: var(--sans); font-size: 14px; color: var(--muted); margin-top: 16px; font-style: normal; }
+.disclaimer .ver { font-family: var(--sans); font-size: 14px; color: var(--muted); margin-top: 2px; font-style: normal; }
 button.ver-tap {
-  display: block; width: 100%; margin: 28px auto 0; padding: 8px 0;
+  display: block; width: 100%; margin: 12px auto 0; padding: 8px 0;
   border: 0; background: none; cursor: pointer;
   font-family: var(--sans); font-size: 12px; line-height: 1.45;
   color: var(--subtle); text-align: center;
 }
-.disclaimer button.ver { margin-top: 16px; font-size: 14px; color: var(--muted); }
+.disclaimer button.ver { margin-top: 2px; font-size: 14px; color: var(--muted); }
+.disclaimer .bak-note { margin: 12px 0 0; }
 .back { display: inline-flex; align-items: center; height: 40px; color: var(--muted); font-size: 14px; }
 button.back { border: 0; background: none; padding: 0; cursor: pointer; font: inherit; }
 .zoom {
@@ -1020,10 +1021,13 @@ button.back { border: 0; background: none; padding: 0; cursor: pointer; font: in
   margin: 14px 0 10px;
   text-align: center;
   font-size: 15px;
-  font-weight: 600;
+  font-weight: 700;
   font-variant-numeric: tabular-nums;
   color: var(--subtle);
 }
+.cw-status.is-solved { color: #5dff9a; }
+.quest-ends { color: #e8c36a; font-weight: 700; }
+.quest-ends.all { color: #5dff9a; }
 .starfall-close {
   display: flex;
   align-items: center;
@@ -1045,6 +1049,7 @@ button.back { border: 0; background: none; padding: 0; cursor: pointer; font: in
   background: #b4532a; color: #fff;
 }
 .lcard .go.on { background: var(--elevated); color: var(--fg); }
+.lcard .go.open-grid { background: #229ed9; color: #fff; }
 .read-col { max-width: 42rem; margin-inline: auto; }
 
 @media (min-width: 560px) {
@@ -1609,10 +1614,11 @@ html[data-wide="1"] .ends li { margin-top: 0; }
   font-size: 14px;
   color: var(--muted);
 }
-.notes-when input[type="time"] {
-  width: 128px;
+.notes-when input[type="time"],
+.notes-when input[type="date"] {
+  width: 148px;
   height: 40px;
-  flex: 0 0 128px;
+  flex: 0 0 148px;
   border: 0;
   border-radius: 12px;
   background: var(--elevated);

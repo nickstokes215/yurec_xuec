@@ -105,6 +105,21 @@
   function writeJson(key, v) {
     try { localStorage.setItem(key, JSON.stringify(v)); } catch (e) {}
   }
+  function ytLearnDone() {
+    try { if (localStorage.getItem("yurec-learn-done-yt") === "1") return true; } catch (e) {}
+    return !!readJson(TUT_KEY, false);
+  }
+  function ytLearnOff() {
+    if (!ytLearnDone()) return false;
+    try { return localStorage.getItem("yurec-learn-off-yt") === "1"; } catch (e) { return false; }
+  }
+  function ytLearnMark() {
+    try { localStorage.setItem("yurec-learn-done-yt", "1"); } catch (e) {}
+  }
+  function ytLearnSet(off) {
+    if (!ytLearnDone()) return;
+    try { localStorage.setItem("yurec-learn-off-yt", off ? "1" : "0"); } catch (e) {}
+  }
   function soundOn() {
     try { return localStorage.getItem("yurec-sound") !== "0"; } catch (e) { return true; }
   }
@@ -443,7 +458,7 @@
       return r;
     }
     function sayCoach() {
-      if (coachStep >= 4 || phase !== "play") { coach.hidden = true; return; }
+      if (ytLearnOff() || coachStep >= 4 || phase !== "play") { coach.hidden = true; return; }
       var linesC = [
         "Веди пальцем влево и вправо — фигура едет по стакану.",
         "Короткий тап по стакану или кнопка ↻ — поворот.",
@@ -528,7 +543,8 @@
         '<p class="av-sheet"><b>пройдено: ' + clearedCount() + " / " + LEVELS.length + '</b><span>рекорд: ' + bestScore() + '</span></p>';
       html += '<div class="av-diffs" id="yt-diffs"></div>' +
         '<div class="av-help-rule" role="separator"><span>Помощь</span></div>' +
-        '<button type="button" class="av-info yt-help yt-help-about" id="yt-about">Как играть</button>' +
+        '<button type="button" class="av-info yt-help yt-help-about" id="yt-learn">Обучение</button>' +
+        '<button type="button" class="av-info yt-help yt-help-about" id="yt-about"' + (ytLearnOff() ? " hidden" : "") + '>Как играть</button>' +
         '<button type="button" class="av-info yt-help yt-help-hall" id="yt-hall">Таблица рекордов</button>' +
         '<button type="button" class="av-info yt-help yt-help-prizes" id="yt-prizes">Призы</button>' +
         '<div class="av-help-rule" role="separator"><span>Разработка</span></div>' +
@@ -555,6 +571,8 @@
         box.appendChild(b);
       });
       menu.querySelector("#yt-about").onclick = function () { openAbout(); };
+      var ytLearnBtn = menu.querySelector("#yt-learn");
+      if (ytLearnBtn) ytLearnBtn.onclick = function () { openLearn(); };
       menu.querySelector("#yt-hall").onclick = function () { openHall(); };
       menu.querySelector("#yt-prizes").onclick = function () { openPrizes(); };
       menu.querySelector("#yt-cheat").onclick = function () {
@@ -606,6 +624,26 @@
         '<button type="button" class="av-menu-btn" id="yt-back">Назад</button>';
       sheet.querySelector("#yt-back").onclick = closeSheet;
       try { localStorage.setItem(TUT_KEY, "1"); } catch (e) {}
+      ytLearnMark();
+    }
+    function openLearn() {
+      var done = ytLearnDone();
+      var off = ytLearnOff();
+      sheet.hidden = false;
+      menu.hidden = true;
+      sheet.innerHTML =
+        '<p class="av-dos">C:\\SHOTMAN> урок</p><h3>Обучение</h3>' +
+        '<p class="av-lead">Подсказки и «Как играть» можно выключить. Кнопка живая только после того, как урок пройден до конца хотя бы один раз.</p>' +
+        (off ? '<p class="av-lead">Сейчас выключено. Инструкции не лезут.</p>' : "") +
+        (done
+          ? '<button type="button" class="av-menu-btn" id="yt-learn-go">' + (off ? "Включить обучение" : "Выключить обучение") + "</button>"
+          : '<p class="av-lead">Сначала открой «Как играть» и дочитай. Пока урок не закрыт, выключить нельзя.</p><button type="button" class="av-menu-btn" id="yt-learn-lesson">Открыть урок</button>') +
+        '<button type="button" class="av-menu-btn" id="yt-learn-back">Назад</button>';
+      var go = sheet.querySelector("#yt-learn-go");
+      if (go) go.onclick = function () { ytLearnSet(!ytLearnOff()); closeSheet(); paintMenu(); };
+      var les = sheet.querySelector("#yt-learn-lesson");
+      if (les) les.onclick = function () { openAbout(); };
+      sheet.querySelector("#yt-learn-back").onclick = function () { closeSheet(); paintMenu(); };
     }
     function openHall() {
       var list = hallRead();
@@ -1277,7 +1315,7 @@
 
     paintMenu();
     markMatch(false);
-    if (!readJson(TUT_KEY, false)) openAbout();
+    if (!ytLearnOff() && !readJson(TUT_KEY, false)) openAbout();
     raf = requestAnimationFrame(loop);
 
     return {

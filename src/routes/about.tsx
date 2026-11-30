@@ -176,6 +176,7 @@ function AboutPage() {
           развлекательный характер и не преследует цели кого-либо оскорбить. Все совпадения с
           реальными лицами и событиями случайны.
         </p>
+        {verNote ? <p className="mt-3 text-center text-[12px] text-gold">{verNote}</p> : null}
         <button
           type="button"
           onClick={() => {
@@ -185,12 +186,11 @@ function AboutPage() {
             const native = (window as Window & { YurecNative?: { toast?: (t: string) => void } }).YurecNative;
             try { native?.toast?.(line); } catch { /* нет тоста */ }
           }}
-          className="mt-4 w-full bg-transparent text-center text-sm leading-relaxed text-muted"
+          className="mt-1 w-full bg-transparent text-center text-sm leading-relaxed text-muted"
         >
           Версия: {APP_VERSION}
         </button>
-        {verNote ? <p className="mt-1 text-center text-[12px] text-gold">{verNote}</p> : null}
-        <p className="mt-1 text-sm leading-relaxed text-muted">
+        <p className="mt-0 text-sm leading-relaxed text-muted">
           Дата релиза: {BUILD_AT}
           <br />
           Лицензия: {license}
