@@ -7453,7 +7453,7 @@ function renderSvoya() {
   }
   if (s === "intro") {
     var gm = svoyaMaster();
-    html += '<div class="svoya-intro" role="status"><img src="' + (gm ? "game/svoya-gm.jpg?v=1.123" : "game/svoya-player.jpg?v=1.123") + '" alt="" />' +
+    html += '<div class="svoya-intro" role="status"><img src="' + (gm ? "game/svoya-gm.jpg?v=1.124" : "game/svoya-player.jpg?v=1.124") + '" alt="" />' +
       "<p>" + (gm ? "Гроссмейстер Шотмана выходит к табло." : "Юрец готовится сыграть в свою игру.") + "</p></div>";
   } else if (s === "hub") {
     html += '<div class="svoya-hub"><button type="button" class="svoya-cover" id="svoya-zoom"><img src="game/svoya.jpg" alt="" /></button>' +

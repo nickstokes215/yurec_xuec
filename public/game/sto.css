@@ -933,6 +933,20 @@
   font-size: 12px;
   line-height: 1.35;
 }
+#sto-root .sto-mark {
+  flex: 0 0 54px;
+  width: 54px;
+  height: 54px;
+  margin-left: 8px;
+  align-self: center;
+}
+#sto-root .sto-mark svg {
+  display: block;
+  width: 54px;
+  height: 54px;
+  border-radius: 14px;
+  box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.28);
+}
 #sto-root .big-count-num {
   font-size: 42px;
   font-weight: 900;

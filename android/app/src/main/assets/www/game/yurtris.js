@@ -629,32 +629,45 @@
     function openPrizes() {
       var got = prizes();
       var html = '<p class="av-dos">C:\\SHOTMAN> prizes</p><h3>Призы</h3>';
-      var i, on;
+      var i, on, p;
       for (i = 0; i < PRIZES.length; i++) {
-        on = got.indexOf(PRIZES[i].id) >= 0;
-        html += '<article class="yt-prize' + (on ? "" : " is-off") + '">' +
-          '<button type="button" class="yt-zoom" data-src="game/' + esc(PRIZES[i].img) + '" data-title="' + esc(PRIZES[i].title) + '">' +
-          '<img src="game/' + esc(PRIZES[i].img) + '" alt="" /></button>' +
-          "<div><b>" + esc(PRIZES[i].title) + "</b><span>" + esc(PRIZES[i].desc) + (on ? " · есть" : " · ещё нет") + "</span></div></article>";
+        p = PRIZES[i];
+        on = got.indexOf(p.id) >= 0;
+        html += '<article class="yt-prize' + (on ? "" : " is-off") + '">';
+        if (on) {
+          html += '<button type="button" class="yt-zoom" data-open="1" data-src="game/' + esc(p.img) + '" data-title="' + esc(p.title) + '" data-desc="' + esc(p.desc) + '">' +
+            '<img src="game/' + esc(p.img) + '" alt="" /></button>';
+        } else {
+          html += '<button type="button" class="yt-zoom is-locked" data-open="0" data-title="' + esc(p.title) + '" data-desc="' + esc(p.desc) + '">' +
+            '<span class="yt-lock">закрыт</span></button>';
+        }
+        html += "<div><b>" + esc(p.title) + "</b><span>" + (on ? "открыт · жми, двор расскажет" : "ещё нет · картинка спрятана") + "</span></div></article>";
       }
       html += '<button type="button" class="av-menu-btn" id="yt-back">Назад</button>';
       sheet.innerHTML = html;
       sheet.hidden = false;
       menu.hidden = true;
-      var pics = sheet.querySelectorAll(".yt-zoom");
+      var cards = sheet.querySelectorAll(".yt-prize");
       var pi;
-      for (pi = 0; pi < pics.length; pi++) {
-        pics[pi].onclick = function () { openPrizePic(this.getAttribute("data-src"), this.getAttribute("data-title")); };
+      for (pi = 0; pi < cards.length; pi++) {
+        cards[pi].onclick = function () {
+          var btn = this.querySelector(".yt-zoom");
+          if (!btn) return;
+          openPrizePic(btn.getAttribute("data-src"), btn.getAttribute("data-title"), btn.getAttribute("data-desc"), btn.getAttribute("data-open"));
+        };
       }
       sheet.querySelector("#yt-back").onclick = closeSheet;
     }
-    function openPrizePic(src, title) {
+    function openPrizePic(src, title, desc, open) {
       var oldBox = document.getElementById("yt-light");
       if (oldBox && oldBox.parentNode) oldBox.parentNode.removeChild(oldBox);
       var box = document.createElement("div");
       box.id = "yt-light";
       box.className = "yt-lightbox";
-      box.innerHTML = '<img src="' + src + '" alt="" /><b>' + esc(title || "") + '</b><button type="button">Закрыть</button>';
+      var pic = open === "1" && src
+        ? '<img src="' + src + '" alt="" />'
+        : '<p class="yt-lock-note">Приз ещё не взят. Картинку двор не показывает.</p>';
+      box.innerHTML = pic + '<b>' + esc(title || "") + '</b><p class="yt-tale">' + esc(desc || "") + '</p><button type="button">Закрыть</button>';
       box.addEventListener("click", function (e) {
         if (e.target === box || (e.target && e.target.tagName === "BUTTON")) {
           if (box.parentNode) box.parentNode.removeChild(box);

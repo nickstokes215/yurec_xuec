@@ -2325,8 +2325,15 @@
         const recs = loadRecords();
         const best = recs.length ? recs[0].score : 0;
         const tones = ["av-diff-easy", "av-diff-mid", "av-diff-hard", "av-diff-love", "av-diff-secret"];
+        const marks = [
+          '<svg viewBox="0 0 64 64" aria-hidden="true"><rect width="64" height="64" rx="14" fill="#8a3a22"/><text x="32" y="42" text-anchor="middle" font-size="28" font-weight="700" fill="#fff4ea">×1</text></svg>',
+          '<svg viewBox="0 0 64 64" aria-hidden="true"><rect width="64" height="64" rx="14" fill="#8a6a10"/><text x="32" y="42" text-anchor="middle" font-size="28" font-weight="700" fill="#fff6d0">×2</text></svg>',
+          '<svg viewBox="0 0 64 64" aria-hidden="true"><rect width="64" height="64" rx="14" fill="#2f6a32"/><text x="32" y="42" text-anchor="middle" font-size="28" font-weight="700" fill="#eaffea">×3</text></svg>',
+          '<svg viewBox="0 0 64 64" aria-hidden="true"><rect width="64" height="64" rx="14" fill="#8a2450"/><text x="32" y="42" text-anchor="middle" font-size="26" font-weight="700" fill="#ffe6f0">+?</text></svg>',
+          '<svg viewBox="0 0 64 64" aria-hidden="true"><rect width="64" height="64" rx="14" fill="#1a1408"/><rect x="28" y="8" width="8" height="8" rx="2" fill="#e8c36a"/><rect x="22" y="16" width="20" height="30" rx="4" fill="#f7fbff" stroke="#e8c36a" stroke-width="2"/><text x="32" y="36" text-anchor="middle" font-size="12" font-weight="700" fill="#1a1408">100</text></svg>'
+        ];
         const rounds = STAGES.map((st, i) =>
-          '<div class="av-diff ' + tones[i] + '"><span class="av-diff-txt"><b>' + (i + 1) + '. ' + st.name.replace(/^Раунд \d+ · /, "").replace(/^Финал · /, "") + '</b><span class="sto-card-lines">' + st.card.map(escapeHtml).join('<br>') + '</span></span></div>'
+          '<div class="av-diff ' + tones[i] + '"><span class="av-diff-txt"><b>' + (i + 1) + '. ' + st.name.replace(/^Раунд \d+ · /, "").replace(/^Финал · /, "") + '</b><span class="sto-card-lines">' + st.card.map(escapeHtml).join('<br>') + '</span></span><span class="sto-mark">' + marks[i] + '</span></div>'
         ).join("");
         appStage.innerHTML = `
           <p class="av-dos">C:\\SHOTMAN> sto</p>

@@ -888,6 +888,9 @@
     var ufoDropWin = false;
     var loseCause = "";
     var boomT = 0;
+    var dissolveT = 0;
+    var finaleT = 0;
+    var ufoTold = false;
     var boomQueue = [];
     var boomX = W / 2;
     var boomY = H / 2;
@@ -950,13 +953,16 @@
     }
     function say(text, hold) { banner = text; bannerT = hold == null ? 2.4 : hold; }
     function paintHud() {
-      var hearts = "";
-      var hi;
-      for (hi = 0; hi < Math.max(0, lives); hi++) hearts += "♥";
-      if (!hearts) hearts = "×0";
       var lvlN = CHAIN.indexOf(levelId) + 1;
       if (lvlN < 1) lvlN = 1;
-      hud.querySelector(".av-score-z").innerHTML = '<span class="av-lvl-row"><span class="av-lvl-q">' + lvlN + '</span> ' + hearts + '</span>';
+      var cols = ["#ff4d6d", "#ff8a3d", "#ffe14a", "#5dff9a", "#7ec8ff", "#e0a6ff"];
+      var hearts = "";
+      var hi, n = Math.max(0, lives);
+      if (!n) hearts = '<i class="ark-heart is-dead">♥</i>';
+      else {
+        for (hi = 0; hi < n; hi++) hearts += '<i class="ark-heart" style="color:' + cols[hi % cols.length] + '">♥</i>';
+      }
+      hud.querySelector(".av-score-z").innerHTML = '<span class="av-lvl-row"><span class="av-lvl-cube">' + lvlN + '</span><span class="av-live-cube">' + hearts + '</span></span>';
       hud.querySelector(".av-score-y").textContent = String(score);
       shotBtn.hidden = true;
     }
@@ -1183,7 +1189,7 @@
         (spec[id] || d.sub) + "</p></div>";
       var rules = '<div class="ark-rules"><p class="av-man-h">Как играть</p>' +
         '<p class="ark-teach">Снизу харя — это ракетка. Палец водит её по низу поля. На подаче шарик прилип к харе. Тычок по полю, не по морде, запускает его. Жёлтые точки показывают, куда он полетит.</p>' +
-        '<p class="ark-teach">Кирпич с полосками бьётся несколько раз. Золотой слиток шаром не берётся: блестит, букв на нём нет, это промах, не разбитие. Жизнь висит справа сверху, номер уровня — в квадратных кавычках слева. Шарик улетел вниз — минус жизнь. Ноль жизней — уровень с начала.</p>' +
+        '<p class="ark-teach">Кирпич с полосками бьётся несколько раз. Золотой слиток шаром не берётся: блестит, букв на нём нет, это промах, не разбитие. Номер уровня — в своём кубике, рядом второй кубик с цветными сердечками, это жизни. Шарик улетел вниз — минус жизнь. Ноль жизней — поле взрывается, растворяется, и только потом финал захода.</p>' +
         '<p class="ark-teach">Кубики падают из кирпичей. Хорошие: тормоза, шире харя, жизнь, лазер, огонь, водка, фольга. Плохие: газ, карлик, клей, двойня. Лазер — кнопка «Огонь». Луч прошивает всё на пути, даже золото, и снимает у босса половину здоровья. Граната, дробь и бутылка в ракетку — взрыв и минус жизнь. Если ещё жив, пять секунд звёздочки в глазах: такой удар не берёт. Шарик вниз это не закрывает.</p>' +
         '<p class="ark-teach">Если тридцать секунд шарик не попадает в обычный кирпич, с неба один раз падают клей и лазер, и двор говорит, что шлёт дары. Золото время не обнуляет. За уровень таких даров не больше двух. «Пауза» справа. Кнопка «Назад» сначала ставит паузу.</p></div>';
       return '<p class="av-dos">C:\\SHOTMAN> урок</p>' +
@@ -1244,22 +1250,29 @@
       var live = levelId === "kostya" && !coachOn && (phase === "play" || phase === "serve");
       kitEl.hidden = !live;
     }
-    function armSvetaBoom(x, y) {
-      if (phase === "boom" || phase === "over") return;
-      loseCause = "sveta";
+    function armOutro(x, y, cause, line) {
+      if (phase === "boom" || phase === "dissolve" || phase === "finale" || phase === "over") return;
+      if (cause) loseCause = cause;
       phase = "boom";
       boomT = 3;
+      dissolveT = 1.15;
+      finaleT = 1.6;
       boomX = x;
       boomY = y;
       boomQueue = [];
       var i;
       for (i = 0; i < bricks.length; i++) if (bricks[i].alive) boomQueue.push(bricks[i]);
+      balls = [];
       boomField(x, y);
-      say("Светлана мертва. Поле взрывается.", 3.2);
+      say(line, 3.2);
       beep(70, 0.22, 0.08);
+      buzz([80, 40, 80], true);
       kitEl.hidden = true;
       paused = false;
       last = 0;
+    }
+    function armSvetaBoom(x, y) {
+      armOutro(x, y, "sveta", "Светлана мертва. Поле взрывается.");
     }
     function onBossDead() {
       if (!boss || boss._dead) return;
@@ -1391,6 +1404,7 @@
       skyAidN = keep ? skyAidN : 0;
       if (!keep) { giftT = 0; giftLine = ""; }
       ufoDropWin = false;
+      ufoTold = false;
       loseCause = keep ? loseCause : "";
       facePop = 0;
       rainT = 0;
@@ -1433,6 +1447,8 @@
       }
       spawnFloaters(id);
       boomT = 0;
+      dissolveT = 0;
+      finaleT = 0;
       boomQueue = [];
       matchAt = Date.now();
       quipT = 8;
@@ -1854,7 +1870,33 @@
           pp.vy += 180 * dt;
           if (pp.t > (pp.life || 0.45)) particles.splice(pi, 1);
         }
-        if (boomT <= 0) finish(false);
+        if (boomT <= 0) {
+          phase = "dissolve";
+          dissolveT = 1.15;
+          return;
+        }
+        return;
+      }
+      if (phase === "dissolve") {
+        dissolveT -= dt;
+        var di, dp;
+        for (di = particles.length - 1; di >= 0; di--) {
+          dp = particles[di];
+          dp.t += dt;
+          dp.x += dp.vx * dt;
+          dp.y += dp.vy * dt;
+          dp.vy += 140 * dt;
+          if (dp.t > (dp.life || 0.45)) particles.splice(di, 1);
+        }
+        if (dissolveT <= 0) {
+          phase = "finale";
+          finaleT = 1.6;
+        }
+        return;
+      }
+      if (phase === "finale") {
+        finaleT -= dt;
+        if (finaleT <= 0) finish(false);
         return;
       }
       if (bannerT > 0) bannerT -= dt;
@@ -1965,8 +2007,7 @@
               addPart(paddle.x, paddle.y - 4, "#fff", 8, 0.45);
               var wound = e.kind === "grenade" ? "Граната в харю" : (e.kind === "bottle" ? (levelId === "kostya" ? "Бутылка в Костю" : "Бутылка в Юрца") : (e.from === "lysy" ? "Лысый вмазал" : "Дробь"));
               if (lives <= 0) {
-                say(wound + "! Всё.");
-                finish(false);
+                armOutro(paddle.x, paddle.y, "", wound + "! Всё. Поле взрывается.");
                 return;
               }
               mercyT = 5;
@@ -1992,7 +2033,7 @@
             paintHud();
             buzz([40, 30, 40], true);
             say("Яйцо в помойку. −жизнь. ×" + lives);
-            if (lives <= 0) { finish(false); return; }
+            if (lives <= 0) { armOutro(e.x, paddle.y, "", "Яйцо в помойку. Поле взрывается."); return; }
             continue;
           }
           continue;
@@ -2036,7 +2077,10 @@
           } else if (boss.kind === "ufo") {
             enemies.push({ x: boss.x, y: boss.y + boss.r, vx: (Math.random() - 0.5) * 70, fall: 230 + Math.random() * 50, r: 8, kind: "grenade" });
             boss.spit = 3 + Math.random();
-            say("НЛО кидает гранату! Увернись!");
+            if (!ufoTold) {
+              ufoTold = true;
+              say("НЛО кидает гранату! Увернись!", 2.8);
+            }
           } else {
             enemies.push({ x: boss.x, y: boss.y + boss.r, vx: 0, fall: 200 + Math.random() * 80, r: 9, kind: "egg" });
             say("Ящер плюётся!");
@@ -2243,7 +2287,7 @@
             lives -= 1;
             paintHud();
             buzz([30, 40, 30], true);
-            if (lives <= 0) { finish(false); return; }
+            if (lives <= 0) { armOutro(b.x, H - 30, "", "Шарик в помойку. Поле взрывается."); return; }
             say("Ракетка сгорела. Осталось ×" + lives);
             resetServe();
           }
@@ -2384,6 +2428,10 @@
       var ih = img.naturalHeight || img.height;
       ctx.drawImage(img, iw * sx, ih * sy, iw * sw, ih * sh, cx - rw, cy - rh, rw * 2, rh * 2);
       ctx.restore();
+    }
+    function drawAvatar(img, cx, cy, r, crop) {
+      var c = crop || [0.18, 0.0, 0.64, 0.42];
+      drawFaceClip(img, cx, cy, r, r * 1.05, c[0], c[1], c[2], c[3]);
     }
 
     function drawScene() {
@@ -2704,22 +2752,15 @@
           ctx.beginPath(); ctx.ellipse(boss.x, boss.y - 11, 18, 13, 0, 0, Math.PI * 2); ctx.fill();
           if (imgs.nlo || imgs.zinaida) {
             var uimg = imgs.nlo || imgs.zinaida;
-            ctx.save();
-            ctx.beginPath(); ctx.arc(boss.x, boss.y - 11, 12, 0, Math.PI * 2); ctx.clip();
-            ctx.drawImage(uimg, boss.x - 14, boss.y - 25, 28, 28);
-            ctx.restore();
+            var ucrop = uimg === imgs.nlo ? [0.28, 0.06, 0.44, 0.4] : [0.18, 0.0, 0.64, 0.42];
+            drawAvatar(uimg, boss.x, boss.y - 11, 13, ucrop);
           }
         } else {
           var bcol = boss.kind === "batya" ? "#c46a3a" : boss.kind === "yurec" ? "#c43b6e" : "#6a9a52";
           var bimg = boss.kind === "batya" ? imgs.batya : boss.kind === "yurec" ? imgs.yurec : imgs.zinaida;
           ctx.fillStyle = bcol;
           ctx.beginPath(); ctx.ellipse(boss.x, boss.y, boss.r * 1.15, boss.r * 0.72, 0, 0, Math.PI * 2); ctx.fill();
-          if (bimg) {
-            ctx.save();
-            ctx.beginPath(); ctx.arc(boss.x, boss.y, boss.r * 0.85, 0, Math.PI * 2); ctx.clip();
-            ctx.drawImage(bimg, boss.x - boss.r, boss.y - boss.r, boss.r * 2, boss.r * 2);
-            ctx.restore();
-          }
+          if (bimg) drawAvatar(bimg, boss.x, boss.y, boss.r * 0.9);
         }
         ctx.fillStyle = "rgba(0,0,0,0.55)";
         ctx.fillRect(W / 2 - 70, 12, 140, 8);
@@ -2748,14 +2789,7 @@
           ctx.strokeStyle = "rgba(120,210,255,0.95)";
           ctx.lineWidth = 2;
           ctx.stroke();
-          if (fimg) {
-            ctx.save();
-            ctx.beginPath();
-            ctx.arc(ff.x, ff.y - 6, ff.r * 0.5, 0, Math.PI * 2);
-            ctx.clip();
-            ctx.drawImage(fimg, ff.x - ff.r * 0.55, ff.y - 6 - ff.r * 0.55, ff.r * 1.1, ff.r * 1.1);
-            ctx.restore();
-          }
+          if (fimg) drawAvatar(fimg, ff.x, ff.y - 6, ff.r * 0.48);
         } else {
           ctx.fillStyle = ff.sacred ? "#e8c36a" : ff.bottle ? "#8a909a" : "#c46a3a";
           ctx.beginPath(); ctx.ellipse(ff.x, ff.y, ff.r * 1.12, ff.r * 0.72, 0, 0, Math.PI * 2); ctx.fill();
@@ -2764,10 +2798,8 @@
             ctx.lineWidth = 2;
             ctx.stroke();
           }
-          if (fimg) {
-            ctx.beginPath(); ctx.arc(ff.x, ff.y, ff.r * 0.86, 0, 0, Math.PI * 2); ctx.clip();
-            ctx.drawImage(fimg, ff.x - ff.r, ff.y - ff.r, ff.r * 2, ff.r * 2);
-          } else {
+          if (fimg) drawAvatar(fimg, ff.x, ff.y, ff.r * 0.86);
+          else {
             ctx.fillStyle = "#111";
             ctx.font = "800 16px Manrope, sans-serif";
             ctx.textAlign = "center";
@@ -2797,19 +2829,13 @@
           ctx.beginPath(); ctx.ellipse(h.x, h.y, 24, 8, 0, 0, Math.PI * 2); ctx.fill();
           ctx.fillStyle = "#fff";
           ctx.beginPath(); ctx.ellipse(h.x, h.y - 6, 11, 7, 0, 0, Math.PI * 2); ctx.fill();
-          if (imgs.zinaida) {
-            ctx.beginPath(); ctx.arc(h.x, h.y - 6, 6, 0, Math.PI * 2); ctx.clip();
-            ctx.drawImage(imgs.zinaida, h.x - 8, h.y - 14, 16, 16);
-          }
+          if (imgs.zinaida) drawAvatar(imgs.zinaida, h.x, h.y - 6, 7);
         } else {
           var hcol = h.kind === "batya" ? "#c46a3a" : "#c46a28";
           var himg = h.kind === "batya" ? imgs.batya : imgs.lysy;
           ctx.fillStyle = hcol;
           ctx.beginPath(); ctx.ellipse(h.x, h.y, h.r * 1.1, h.r * 0.7, 0, 0, Math.PI * 2); ctx.fill();
-          if (himg) {
-            ctx.beginPath(); ctx.arc(h.x, h.y, h.r * 0.82, 0, Math.PI * 2); ctx.clip();
-            ctx.drawImage(himg, h.x - h.r, h.y - h.r, h.r * 2, h.r * 2);
-          }
+          if (himg) drawAvatar(himg, h.x, h.y, h.r * 0.82);
         }
         ctx.restore();
       }
@@ -2985,6 +3011,29 @@
         var bi;
         for (bi = 0; bi < packed.lines.length; bi++) ctx.fillText(packed.lines[bi], W / 2, ly0 + bi * (packed.size + 6));
         ctx.textBaseline = "alphabetic";
+      }
+      if (phase === "dissolve") {
+        var fade = 1 - Math.max(0, dissolveT) / 1.15;
+        ctx.fillStyle = "rgba(8,6,8," + Math.min(1, Math.max(0, fade)).toFixed(3) + ")";
+        ctx.fillRect(0, 0, W, H);
+      }
+      if (phase === "finale") {
+        ctx.fillStyle = "#07060a";
+        ctx.fillRect(0, 0, W, H);
+        var grow = 1 - Math.max(0, finaleT) / 1.6;
+        var sca = 0.35 + Math.min(1, grow * 1.35) * 0.85;
+        ctx.save();
+        ctx.translate(W / 2, H * 0.46);
+        ctx.scale(sca, sca);
+        ctx.fillStyle = "#ffe14a";
+        ctx.font = "900 54px Manrope, sans-serif";
+        ctx.textAlign = "center";
+        ctx.textBaseline = "middle";
+        ctx.fillText("ФИНИШ", 0, 0);
+        ctx.font = "700 18px Manrope, sans-serif";
+        ctx.fillStyle = "#f4e4a1";
+        ctx.fillText("двор закрыл заход", 0, 48);
+        ctx.restore();
       }
     }
 
