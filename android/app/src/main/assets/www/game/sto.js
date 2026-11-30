@@ -2254,6 +2254,7 @@
         if (normalizeText(ci ? ci.value : '') === 'хакер') {
           if (stoCheat) stoCheat.hidden = true;
           activateHackerCheat();
+          try { window.dispatchEvent(new Event('yurec-matrix')); } catch (eM) {}
           if (state.screen === 'menu' || state.screen === 'bar') render();
         } else {
           SoundFX.miss();

@@ -69,7 +69,7 @@ export function readAdminShown() {
 
 /** Семь тычков подряд по строке версии, как в системных настройках Android. */
 export function bumpAdminTap(): string {
-  if (readAdminShown()) return "";
+  if (readAdminShown()) return "Не нужно. Админка уже открыта.";
   const now = Date.now();
   if (now - adminTapAt > 2000) adminTapN = 0;
   adminTapAt = now;
@@ -83,10 +83,31 @@ export function bumpAdminTap(): string {
       /* память закрыта */
     }
     for (const fn of adminShowListeners) fn();
+    try {
+      window.dispatchEvent(new Event("yurec-matrix"));
+    } catch {
+      /* нет окна */
+    }
     return "Админка открыта.";
   }
   if (left < 5) return left === 1 ? "Ещё один шаг до админки." : "Ещё " + left + " шага до админки.";
   return "";
+}
+
+export function hideAdmin() {
+  try {
+    localStorage.removeItem(ADMIN_SHOW_KEY);
+  } catch {
+    /* память закрыта */
+  }
+  adminTapN = 0;
+  adminTapAt = 0;
+  for (const fn of adminShowListeners) fn();
+  try {
+    window.dispatchEvent(new Event("yurec-rain"));
+  } catch {
+    /* нет окна */
+  }
 }
 
 export function useAdminShown() {
@@ -369,6 +390,16 @@ export function pinQuoteWidget(): "ok" | "need" | "old" | "web" {
   return "web";
 }
 
+export function pinVoiceWidget(): "ok" | "need" | "old" | "web" {
+  const native = (window as Window & { YurecNative?: { pinVoiceWidget?: () => string | void } }).YurecNative;
+  if (native && typeof native.pinVoiceWidget === "function") {
+    const r = native.pinVoiceWidget();
+    if (r === "need" || r === "old") return r;
+    return "ok";
+  }
+  return "web";
+}
+
 function readScrub(): boolean {
   if (scrubCache !== undefined) return scrubCache;
   try {
@@ -559,6 +590,7 @@ export function unlockDeveloper(input: string): boolean {
     emit(devListeners);
     window.dispatchEvent(new Event("yurec-license-changed"));
     window.dispatchEvent(new Event("yurec-fireworks"));
+    window.dispatchEvent(new Event("yurec-matrix"));
   });
   return true;
 }

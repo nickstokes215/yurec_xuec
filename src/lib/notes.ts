@@ -5,6 +5,8 @@ const AT = "yurec-notes-at";
 const ASKED = "yurec-notes-asked";
 const PLAN_KEY = "yurec-notes-plan";
 const CLOCK_KEY = "yurec-notes-clock";
+const MASTER_KEY = "yurec-notes-master";
+const BOOT_KEY = "yurec-upd-boot";
 const DAY = 24 * 60 * 60 * 1000;
 const LATEST = "https://api.github.com/repos/nickstokes215/yurec_xuec/releases/latest";
 
@@ -49,6 +51,8 @@ type Native = {
   notesTestKind?: (kind: string) => string;
   notesClock?: (minutes: number) => string;
   notesPlan?: (json: string) => string;
+  notesMaster?: (on: boolean) => void;
+  notesBootCheck?: (on: boolean) => void;
 };
 
 function bridge(): Native | null {
@@ -103,6 +107,61 @@ function asChan(raw: unknown, fallback: NoteChan): NoteChan {
   const mode = o.mode === "span" || o.mode === "clock" || o.mode === "random" ? o.mode : fallback.mode;
   const min = typeof o.min === "number" && o.min >= -1 && o.min <= 1439 ? o.min : fallback.min;
   return { on: typeof o.on === "boolean" ? o.on : fallback.on, mode, min };
+}
+
+export function readNotesMaster() {
+  try {
+    return localStorage.getItem(MASTER_KEY) !== "0";
+  } catch {
+    return true;
+  }
+}
+
+export function readBootUpdate() {
+  try {
+    return localStorage.getItem(BOOT_KEY) !== "0";
+  } catch {
+    return true;
+  }
+}
+
+function pushNativeFlags() {
+  const native = bridge();
+  try {
+    native?.notesBootCheck?.(readBootUpdate());
+  } catch {
+    /* мост молчит */
+  }
+  try {
+    native?.notesMaster?.(readNotesMaster());
+  } catch {
+    /* мост молчит */
+  }
+}
+
+export function setNotesMaster(on: boolean) {
+  try {
+    localStorage.setItem(MASTER_KEY, on ? "1" : "0");
+  } catch {
+    /* память закрыта */
+  }
+  pushNativeFlags();
+  if (!on) {
+    clearTimer("day");
+    clearTimer("dev");
+    clearTimer("upd");
+    return;
+  }
+  armWeb(false);
+}
+
+export function setBootUpdate(on: boolean) {
+  try {
+    localStorage.setItem(BOOT_KEY, on ? "1" : "0");
+  } catch {
+    /* память закрыта */
+  }
+  pushNativeFlags();
 }
 
 export function readNotesPlan(): NotePlan {
@@ -226,6 +285,7 @@ export function notesPermText(how: string) {
 }
 
 export function peekUpdate() {
+  if (!readNotesMaster() || !readBootUpdate()) return;
   if (bridge()?.notesPlan) return;
   if (typeof Notification === "undefined" || Notification.permission !== "granted") return;
   if (!readNotesPlan().upd.on) return;
@@ -297,6 +357,12 @@ function clearTimer(id: "day" | "dev" | "upd") {
 }
 
 function armWeb(forceNextDay: boolean) {
+  if (!readNotesMaster()) {
+    clearTimer("day");
+    clearTimer("dev");
+    clearTimer("upd");
+    return;
+  }
   if (typeof Notification === "undefined" || Notification.permission !== "granted") return;
   if (bridge()?.notesPlan) return;
   const plan = readNotesPlan();
@@ -334,6 +400,13 @@ function armChan(id: "day" | "dev" | "upd", chan: NoteChan, forceNextDay: boolea
 }
 
 export async function notesBoot() {
+  pushNativeFlags();
+  if (!readNotesMaster()) {
+    clearTimer("day");
+    clearTimer("dev");
+    clearTimer("upd");
+    return;
+  }
   watchPeek();
   syncNativeDev();
   const plan = readNotesPlan();

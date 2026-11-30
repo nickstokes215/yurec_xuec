@@ -8,4 +8,8 @@
     <string name="widget_quote_label">Цитата дня из Жизни Юрца</string>
     <string name="widget_hero_desc">Герой дня из Жизни Юрца</string>
     <string name="widget_hero_label">Герой дня из Жизни Юрца</string>
+    <string name="widget_voice_kicker">Голос двора · Жизнь Юрца</string>
+    <string name="widget_voice_desc">Случайная реплика героя</string>
+    <string name="widget_voice_label">Голос двора</string>
+    <string name="widget_voice_play">Слушать случайный голос</string>
 </resources>

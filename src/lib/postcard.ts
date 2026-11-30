@@ -317,6 +317,58 @@ function cover(ctx: CanvasRenderingContext2D, img: HTMLImageElement, x: number, 
   ctx.drawImage(img, x + (w - dw) / 2, y + (h - dh) / 2, dw, dh);
 }
 
+function containFrame(img: HTMLImageElement, photoK: number) {
+  const maxW = Math.min(980, Math.round(920 * Math.max(0.55, photoK)));
+  const maxH = Math.min(760, Math.round(700 * Math.max(0.55, photoK)));
+  const aw = img.width || 1;
+  const ah = img.height || 1;
+  let w = maxW;
+  let h = Math.round((w * ah) / aw);
+  if (h > maxH) {
+    h = maxH;
+    w = Math.round((h * aw) / ah);
+  }
+  return { w: Math.max(120, w), h: Math.max(120, h) };
+}
+
+function stampSpot(
+  rng: () => number,
+  plate: { x: number; y: number; w: number; h: number },
+  photo: { x: number; y: number; w: number; h: number } | null,
+  r: number,
+  inset: number,
+): [number, number] {
+  const cands: Array<[number, number]> = [];
+  if (photo) {
+    cands.push([photo.x + r * 0.7, photo.y + r * 0.7]);
+    cands.push([photo.x + photo.w - r * 0.7, photo.y + r * 0.7]);
+    cands.push([photo.x + r * 0.85, photo.y + Math.min(photo.h * 0.22, r * 1.3)]);
+    cands.push([photo.x + photo.w - r * 0.85, photo.y + Math.min(photo.h * 0.22, r * 1.3)]);
+  }
+  cands.push([150, 160], [930, 160], [160, 1280]);
+  for (let i = cands.length - 1; i > 0; i--) {
+    const j = Math.floor(rng() * (i + 1));
+    const tmp = cands[i]!;
+    cands[i] = cands[j]!;
+    cands[j] = tmp;
+  }
+  const hits = (x: number, y: number, rect: { x: number; y: number; w: number; h: number }, pad: number) => {
+    const nx = Math.max(rect.x - pad, Math.min(x, rect.x + rect.w + pad));
+    const ny = Math.max(rect.y - pad, Math.min(y, rect.y + rect.h + pad));
+    const dx = x - nx;
+    const dy = y - ny;
+    return dx * dx + dy * dy < (r + 4) * (r + 4);
+  };
+  const cap = { x: 640, y: 1440 - inset - 90, w: 440, h: 120 };
+  for (const [x, y] of cands) {
+    if (x < r + 10 || y < r + 10 || x > 1080 - r - 10 || y > 1440 - r - 10) continue;
+    if (hits(x, y, plate, 10)) continue;
+    if (hits(x, y, cap, 0)) continue;
+    return [x, y];
+  }
+  return [Math.max(r + 16, inset + 24), Math.max(r + 16, inset + 24)];
+}
+
 export function paintPostcard(
   ctx: CanvasRenderingContext2D,
   img: HTMLImageElement | null,
@@ -367,17 +419,18 @@ export function paintPostcard(
   }
 
   const photoK = (prefs.photo || 100) / 100;
-  const photoW = Math.round(840 * photoK);
-  const photoH = Math.round(500 * photoK);
-  const photoX = Math.round((1080 - photoW) / 2);
-  const photoY = Math.round(120 + 48 * Math.min(photoK, 1.3));
   const hasImg = !!img;
+  const fitted = hasImg && img ? containFrame(img, photoK) : { w: Math.round(840 * Math.min(photoK, 1.2)), h: Math.round(500 * Math.min(photoK, 1.2)) };
+  const photoW = fitted.w;
+  const photoH = fitted.h;
+  const photoX = Math.round((1080 - photoW) / 2);
+  const photoY = Math.round(110 + 36 * Math.min(photoK, 1.3));
 
   if (hasImg && img) {
     ctx.save();
     roundRect(ctx, photoX, photoY, photoW, photoH, 28);
     ctx.clip();
-    cover(ctx, img, photoX, photoY, photoW, photoH);
+    ctx.drawImage(img, photoX, photoY, photoW, photoH);
     ctx.restore();
     ctx.strokeStyle = paper.mute;
     ctx.lineWidth = 8;
@@ -438,16 +491,14 @@ export function paintPostcard(
   ctx.restore();
 
   const stampK = (prefs.stamp || 100) / 100;
-  const spots: Array<[number, number]> = [
-    [210, 220],
-    [870, 200],
-    [180, 640],
-    [900, 660],
-    [230, 1160],
-    [850, 1180],
-    [540, 210],
-  ];
-  const spot = spots[Math.floor(rng() * spots.length)] || spots[0]!;
+  const stampR = 118 * stampK;
+  const spot = stampSpot(
+    rng,
+    { x: plateX, y: plateY, w: plateW, h: plateH },
+    hasImg ? { x: photoX, y: photoY, w: photoW, h: photoH } : null,
+    stampR,
+    inset,
+  );
   ctx.save();
   ctx.translate(spot[0], spot[1]);
   ctx.rotate(-0.7 + rng() * 1.4);

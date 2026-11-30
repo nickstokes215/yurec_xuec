@@ -28,6 +28,32 @@ export function NewsHost() {
     if (seen !== APP_VERSION) setOpen(true);
   }, []);
 
+  useEffect(() => {
+    if (!open) return;
+    const html = document.documentElement;
+    const y = window.scrollY || 0;
+    html.classList.add("modal-lock");
+    document.body.style.top = `-${y}px`;
+    const block = (e: Event) => {
+      const t = e.target;
+      if (t instanceof Element && t.closest(".news-card")) return;
+      e.preventDefault();
+    };
+    document.addEventListener("touchmove", block, { passive: false });
+    document.addEventListener("wheel", block, { passive: false });
+    return () => {
+      html.classList.remove("modal-lock");
+      document.body.style.top = "";
+      document.removeEventListener("touchmove", block);
+      document.removeEventListener("wheel", block);
+      try {
+        window.scrollTo(0, y);
+      } catch {
+        /* ignore */
+      }
+    };
+  }, [open]);
+
   function close(goHistory: boolean) {
     try {
       localStorage.setItem(NEWS_KEY, APP_VERSION);

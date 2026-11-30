@@ -47,7 +47,7 @@ import {
   type PostcardPrefs,
 } from "@/lib/postcard";
 import { APP_VERSION, GITHUB_APK_URL } from "@/data/catalog";
-import { notesAsk, notesHHMM, notesHint, notesMinutes, notesPermText, notesPermission, notesTest, readNotesPlan, rollMinute, setNotesPlan, type NoteChan, type NotePlan } from "@/lib/notes";
+import { notesAsk, notesHHMM, notesHint, notesMinutes, notesPermText, notesPermission, notesTest, readBootUpdate, readNotesMaster, readNotesPlan, rollMinute, setBootUpdate, setNotesMaster, setNotesPlan, type NoteChan, type NotePlan } from "@/lib/notes";
 import { useTheme, type ThemeChoice } from "@/lib/use-theme";
 import { FONT_DEFAULT, FONT_FACES, FONT_MAX, FONT_MIN, fontFaceById, setReaderFace, setReaderFont, useReaderFont, type FontSource } from "@/lib/use-font";
 import {
@@ -56,6 +56,7 @@ import {
   scriptUrl,
   studioUrl,
   bumpAdminTap,
+  hideAdmin,
   useAdminShown,
   SUPPORT_MAIL,
   SUPPORT_TG,
@@ -73,6 +74,7 @@ import {
   useAiKeep,
   useWidgetHours,
   pinQuoteWidget,
+  pinVoiceWidget,
   readWidgetCard,
   setWidgetCard,
   WIDGET_HOURS,
@@ -238,6 +240,9 @@ function SettingsPage() {
   const [wipeChat, setWipeChat] = useState(false);
   const [notesMsg, setNotesMsg] = useState("");
   const [notesPlan, setNotesPlanUi] = useState<NotePlan>(readNotesPlan);
+  const [notesMaster, setNotesMasterUi] = useState(readNotesMaster);
+  const [bootUpd, setBootUpdUi] = useState(readBootUpdate);
+  const [voiceNote, setVoiceNote] = useState("");
   const [aiNote, setAiNote] = useState("");
   const fileRef = useRef<HTMLInputElement>(null);
   const mainRef = useRef<HTMLElement>(null);
@@ -641,6 +646,30 @@ function SettingsPage() {
       <section className="mt-3 rounded-2xl bg-surface px-4 py-4 shadow-[0_0_0_1px_rgba(255,255,255,0.06)]">
         <p className="flex items-center justify-center gap-1.5 text-[11px] font-medium tracking-[0.14em] text-muted uppercase">
           <Volume2 className="size-3.5" />
+          Голос двора
+        </p>
+        <p className="mt-1 text-center text-[13px] leading-relaxed text-subtle">
+          То же, что плеер в разделе «Герои»: случайная реплика по кнопке воспроизведения. Только на рабочем столе.
+        </p>
+        <button
+          type="button"
+          onClick={() => {
+            const how = pinVoiceWidget();
+            if (how === "ok") setVoiceNote("Android спросит: добавить «Голос двора» на рабочий стол.");
+            else if (how === "old") setVoiceNote("Зажми пустое место на рабочем столе → Виджеты → Голос двора.");
+            else if (how === "need") setVoiceNote("Добавь вручную: долгий тап по столу → виджеты.");
+            else setVoiceNote("Виджет ставится в телефонной сборке.");
+          }}
+          className="mt-3 flex h-12 w-full items-center justify-center rounded-xl bg-gold px-4 text-sm font-medium text-gold-fg"
+        >
+          Добавить «Голос двора» на рабочий стол
+        </button>
+        {voiceNote ? <p className="mt-2 text-center text-[12px] text-gold">{voiceNote}</p> : null}
+      </section>
+
+      <section className="mt-3 rounded-2xl bg-surface px-4 py-4 shadow-[0_0_0_1px_rgba(255,255,255,0.06)]">
+        <p className="flex items-center justify-center gap-1.5 text-[11px] font-medium tracking-[0.14em] text-muted uppercase">
+          <Volume2 className="size-3.5" />
           Мультимедиа
         </p>
         <p className="mt-1 text-center text-[13px] leading-relaxed text-subtle">
@@ -960,8 +989,28 @@ function SettingsPage() {
           Уведомления
         </p>
         <p className="mt-1 text-center text-[13px] leading-relaxed text-subtle">
-          Три канала, у каждого свой час. Двор стучит раз в сутки. Разработка — только с лицензией разработчика. Обновления смотрят GitHub при открытии сборника и раз в сутки.
+          {notesMaster
+            ? "Три канала, у каждого свой час. Двор стучит раз в сутки. Разработка — только с лицензией разработчика. Обновления смотрят GitHub при открытии сборника и раз в сутки."
+            : "Уведомления выключены. Каналы спрятаны, стуки не приходят."}
         </p>
+        <button
+          type="button"
+          role="switch"
+          aria-checked={notesMaster}
+          onClick={() => {
+            const next = !notesMaster;
+            setNotesMaster(next);
+            setNotesMasterUi(next);
+          }}
+          className="mt-3 flex h-12 w-full items-center justify-between rounded-xl bg-elevated px-4 text-sm font-medium"
+        >
+          <span>Уведомления</span>
+          <span className={cn("rounded-full px-3 py-1 text-xs", notesMaster ? "bg-accent text-accent-fg" : "bg-surface")}>
+            {notesMaster ? "включены" : "выключены"}
+          </span>
+        </button>
+        {notesMaster ? (
+        <>
         <button
           type="button"
           onClick={() => void notesAsk().then((how) => setNotesMsg(notesHint(how)))}
@@ -1016,11 +1065,32 @@ function SettingsPage() {
         />
         <button
           type="button"
+          role="switch"
+          aria-checked={bootUpd}
+          onClick={() => {
+            const next = !bootUpd;
+            setBootUpdate(next);
+            setBootUpdUi(next);
+          }}
+          className="mt-3 flex h-12 w-full items-center justify-between rounded-xl bg-elevated px-4 text-sm font-medium"
+        >
+          <span>Проверять обновления при запуске</span>
+          <span className={cn("rounded-full px-3 py-1 text-xs", bootUpd ? "bg-accent text-accent-fg" : "bg-surface")}>
+            {bootUpd ? "включено" : "выключено"}
+          </span>
+        </button>
+        <p className="mt-2 text-center text-[12px] leading-relaxed text-subtle">
+          Если выключить, при открытии сборника GitHub не спрашивается. Суточный стук канала «Обновления» остаётся.
+        </p>
+        <button
+          type="button"
           onClick={() => void notesTest("all").then((how) => setNotesMsg(notesHint(how)))}
           className="mt-4 flex h-11 w-full items-center justify-center rounded-xl bg-gold px-4 text-sm font-medium text-gold-fg"
         >
           Проверить все уведомления
         </button>
+        </>
+        ) : null}
         {notesMsg ? <p className="mt-2 text-center text-[12px] text-gold">{notesMsg}</p> : null}
       </section>
 
@@ -1065,7 +1135,7 @@ function SettingsPage() {
         </a>
         <Link
           to="/apk"
-          className="mt-2 flex h-11 w-full items-center justify-center rounded-xl bg-elevated px-4 text-sm font-medium"
+          className="mt-2 flex h-11 w-full items-center justify-center rounded-xl bg-[#f0d78c] px-4 text-sm font-medium text-[#1a1408]"
         >
           Инструкция по установке
         </Link>
@@ -1082,13 +1152,6 @@ function SettingsPage() {
       />
 
 
-      <Link
-        to="/about"
-        className="mt-5 flex h-14 w-full items-center justify-center rounded-2xl bg-[#c9a227] text-[16px] font-semibold text-[#1a1408]"
-      >
-        О приложении
-      </Link>
-
       <section className="mt-3 rounded-2xl bg-surface px-4 py-4 shadow-[0_0_0_1px_rgba(255,255,255,0.06)]">
         <p className="flex items-center justify-center gap-1.5 text-[11px] font-medium tracking-[0.14em] text-muted uppercase">
           <KeyRound className="size-3.5" />
@@ -1104,6 +1167,13 @@ function SettingsPage() {
           Открыть лицензию
         </Link>
       </section>
+
+      <Link
+        to="/about"
+        className="mt-5 flex h-14 w-full items-center justify-center rounded-2xl bg-[#c9a227] text-[16px] font-semibold text-[#1a1408]"
+      >
+        О приложении
+      </Link>
 
       <button
         type="button"
@@ -1142,7 +1212,7 @@ function SettingsPage() {
         <button
           type="button"
           onClick={() => openDevOnly(deskUrl())}
-          className="mt-3 flex h-11 w-full items-center justify-center rounded-xl bg-[#3d2a5c] px-4 text-sm font-medium text-white"
+          className="mt-3 flex h-11 w-full items-center justify-center rounded-xl bg-[#c47a3a] px-4 text-sm font-medium text-[#1a120c]"
         >
           Открыть стол
         </button>
@@ -1157,17 +1227,17 @@ function SettingsPage() {
         </p>
         <button
           type="button"
-          onClick={() => openDevOnly(studioUrl())}
-          className="mt-3 flex h-11 w-full items-center justify-center rounded-xl bg-yt px-4 text-sm font-medium text-yt-fg"
+          onClick={() => openDevOnly(scriptUrl())}
+          className="mt-3 flex h-11 w-full items-center justify-center rounded-xl bg-[#2f6f4e] px-4 text-sm font-medium text-[#f4f8f2]"
         >
-          Открыть студию
+          Открыть сценарий
         </button>
         <button
           type="button"
-          onClick={() => openDevOnly(scriptUrl())}
-          className="mt-2 flex h-11 w-full items-center justify-center rounded-xl bg-[#3d2a5c] px-4 text-sm font-medium text-white"
+          onClick={() => openDevOnly(studioUrl())}
+          className="mt-2 flex h-11 w-full items-center justify-center rounded-xl bg-[#8f3d55] px-4 text-sm font-medium text-[#fff4ea]"
         >
-          Открыть сценарий
+          Открыть студию
         </button>
       </section>
       <SettingsCard
@@ -1213,7 +1283,7 @@ function SettingsPage() {
         <button
           type="button"
           onClick={() => setBookOpen(true)}
-          className="mt-2 flex h-11 w-full items-center justify-center rounded-xl bg-[#6d4ad4] px-4 text-sm font-medium text-[#f6f0ff]"
+          className="mt-2 flex h-11 w-full items-center justify-center rounded-xl bg-[#3d5c4a] px-4 text-sm font-medium text-[#eaf3e4]"
         >
           Коды доступа
         </button>
@@ -1243,6 +1313,17 @@ function SettingsPage() {
             : "Только с лицензией разработчика. Нажми — спросит код."}
         </p>
       </section>
+      <button
+        type="button"
+        onClick={() => {
+          hideAdmin();
+          setVerNote("");
+          setAdminNote("");
+        }}
+        className="mt-4 flex h-12 w-full items-center justify-center rounded-xl bg-[#1a3a4a] px-4 text-sm font-medium text-[#d7eef2]"
+      >
+        Закрыть админку
+      </button>
 
         </>
       ) : null}
@@ -1652,7 +1733,7 @@ function SettingsCard({
           ? "bg-yt text-yt-fg"
           : tone === "call"
             ? "bg-[#1f6b45] text-white"
-            : "bg-[#3d2a5c] text-white";
+            : "bg-[#1d4e89] text-[#f3f7ff]";
   const inner = (
     <span className="inline-flex items-center gap-2">
       {icon}

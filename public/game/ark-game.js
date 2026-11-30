@@ -783,6 +783,7 @@
         cheatModal.hidden = true;
         cheatMsg.textContent = "Все уровни открыты. Даже бабка вышла из бака.";
         cheatIn.value = "";
+        try { window.dispatchEvent(new Event("yurec-matrix")); } catch (eM) {}
       } else if (window.YurecGate && window.YurecGate.life(v)) {
         lives += 2;
         cheatModal.hidden = true;

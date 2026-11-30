@@ -44,6 +44,11 @@ export function applyAdminCheat(raw: string): CheatKind | false {
   }
   if (matchCheat(raw)) {
     unlockAllPlay();
+    try {
+      window.dispatchEvent(new Event("yurec-matrix"));
+    } catch {
+      /* нет окна */
+    }
     return "hack";
   }
   if (matchDev(raw)) {

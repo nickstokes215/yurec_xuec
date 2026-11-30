@@ -662,6 +662,13 @@ mark.find-cur {
 .btn.log { background: #6f7178; color: #f3f1ea; }
 .btn.ideas { background: #3d4a5c; color: #ffffff; }
 .btn.gold { background: #c9a227; color: #1a1408; }
+.btn.install { background: #f0d78c; color: #1a1408; }
+.btn.desk { background: #c47a3a; color: #1a120c; }
+.btn.script { background: #2f6f4e; color: #f4f8f2; }
+.btn.studio { background: #8f3d55; color: #fff4ea; }
+.btn.devchat { background: #1d4e89; color: #f3f7ff; }
+.btn.codes { background: #3d5c4a; color: #eaf3e4; }
+.btn.rain { background: #1a3a4a; color: #d7eef2; }
 .btn.violet { background: #6d4ad4; color: #f6f0ff; }
 .btn.danger { background: #b42318; color: #fff; }
 .btn.soft-ends { background: #3d6b78; color: #d7eef2; }
@@ -1136,6 +1143,31 @@ html[data-wide="1"] .ends li { margin-top: 0; }
   animation-name: yurec-rain;
   animation-timing-function: linear;
   animation-iteration-count: infinite;
+}
+.matrix-layer {
+  position: fixed;
+  inset: 0;
+  z-index: 130;
+  pointer-events: none;
+  overflow: hidden;
+  background: rgba(0, 12, 0, 0.45);
+}
+.matrix-col {
+  position: absolute;
+  top: -50%;
+  white-space: pre;
+  font-family: ui-monospace, "Courier New", monospace;
+  font-size: 13px;
+  line-height: 1.05;
+  color: #7dff9a;
+  text-shadow: 0 0 8px #14ff4a;
+  animation-name: yurec-matrix;
+  animation-timing-function: linear;
+  animation-iteration-count: infinite;
+}
+@keyframes yurec-matrix {
+  from { transform: translateY(-8%); }
+  to { transform: translateY(130%); }
 }
 .issue-card .pad { padding: 16px 18px; }
 
@@ -2535,6 +2567,7 @@ html.av-nodock [data-app-dock] {
   place-items: center;
   padding: 18px;
   background: rgba(0, 0, 0, 0.62);
+  touch-action: none;
 }
 .news-card {
   width: min(420px, 100%);
@@ -2544,6 +2577,9 @@ html.av-nodock [data-app-dock] {
   border-radius: 18px;
   background: #16141a;
   box-shadow: 0 0 0 1px rgba(232, 195, 106, 0.45);
+  touch-action: pan-y;
+  overscroll-behavior: contain;
+  -webkit-overflow-scrolling: touch;
 }
 .news-card h3 { margin: 4px 0 10px; font-size: 22px; }
 .news-list {

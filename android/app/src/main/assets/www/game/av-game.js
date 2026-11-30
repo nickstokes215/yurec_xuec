@@ -774,6 +774,7 @@
         cheatModal.hidden = true;
         cheatMsg.textContent = "Все уровни открыты. Даже Костя вышел с икрой.";
         cheatIn.value = "";
+        try { window.dispatchEvent(new Event("yurec-matrix")); } catch (eM) {}
       } else if (window.YurecGate && window.YurecGate.sticky(v)) {
         stickyMode = !stickyMode;
         cheatModal.hidden = true;

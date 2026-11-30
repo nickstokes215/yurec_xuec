@@ -78,7 +78,6 @@ public class YurecNotes {
         if (code != REQ_NOTES || activity == null) return;
         if (results != null && results.length > 0 && results[0] == PackageManager.PERMISSION_GRANTED) {
             arm(activity);
-            checkUpdate(activity);
         }
     }
 
@@ -89,7 +88,6 @@ public class YurecNotes {
         if (canPost(activity)) {
             arm(activity);
             prefs(activity).edit().putLong("peek", System.currentTimeMillis()).apply();
-            checkUpdate(activity);
             return "ok";
         }
         if (Build.VERSION.SDK_INT < 33) {
@@ -147,6 +145,12 @@ public class YurecNotes {
     }
 
     private static void arm(Context ctx) {
+        if (!masterOn(ctx)) {
+            scheduleChan(ctx, "day", ACTION_DAILY, 81, false);
+            scheduleChan(ctx, "dev", ACTION_DEV, 82, false);
+            scheduleChan(ctx, "upd", ACTION_UPD, 83, false);
+            return;
+        }
         ensureChannels(ctx);
         SharedPreferences p = prefs(ctx);
         long now = System.currentTimeMillis();
@@ -154,7 +158,32 @@ public class YurecNotes {
         scheduleChan(ctx, "day", ACTION_DAILY, 81, false);
         scheduleChan(ctx, "dev", ACTION_DEV, 82, false);
         scheduleChan(ctx, "upd", ACTION_UPD, 83, false);
-        if (chanOn(ctx, "upd", true)) checkUpdate(ctx);
+        if (bootOn(ctx) && chanOn(ctx, "upd", true)) checkUpdate(ctx);
+    }
+
+    public static boolean masterOn(Context ctx) {
+        return prefs(ctx).getBoolean("master", true);
+    }
+
+    public static boolean bootOn(Context ctx) {
+        return prefs(ctx).getBoolean("boot", true);
+    }
+
+    public static void setMaster(Context ctx, boolean on) {
+        if (ctx == null) return;
+        prefs(ctx).edit().putBoolean("master", on).apply();
+        if (on) {
+            if (canPost(ctx)) arm(ctx);
+        } else {
+            scheduleChan(ctx, "day", ACTION_DAILY, 81, false);
+            scheduleChan(ctx, "dev", ACTION_DEV, 82, false);
+            scheduleChan(ctx, "upd", ACTION_UPD, 83, false);
+        }
+    }
+
+    public static void setBootCheck(Context ctx, boolean on) {
+        if (ctx == null) return;
+        prefs(ctx).edit().putBoolean("boot", on).apply();
     }
 
     /** Старый мост: минуты двора. Меньше нуля — стук через сутки, без своего часа. */
@@ -185,7 +214,7 @@ public class YurecNotes {
     }
 
     public static void onForeground(Context ctx) {
-        if (ctx == null) return;
+        if (ctx == null || !masterOn(ctx) || !bootOn(ctx)) return;
         long now = System.currentTimeMillis();
         long last = prefs(ctx).getLong("peek", 0L);
         if (now - last < 10L * 60L * 1000L) return;
@@ -325,6 +354,7 @@ public class YurecNotes {
             @Override
             public void run() {
                 try {
+                    if (!masterOn(ctx)) return;
                     if (!"granted".equals(perm(ctx))) return;
                     if (!chanOn(ctx, "upd", true)) return;
                     String tag = latestTag();
@@ -448,6 +478,7 @@ public class YurecNotes {
             AlarmManager am = (AlarmManager) ctx.getSystemService(Context.ALARM_SERVICE);
             if (am == null) return;
             am.cancel(pi);
+            if (!masterOn(ctx)) return;
             long when = nextWhen(ctx, id, forceNextDay);
             if (when <= 0L) return;
             if (Build.VERSION.SDK_INT >= 23) am.setAndAllowWhileIdle(AlarmManager.RTC, when, pi);
@@ -545,6 +576,7 @@ public class YurecNotes {
         @Override
         public void onReceive(Context ctx, Intent intent) {
             if (intent == null || ctx == null) return;
+            if (!masterOn(ctx)) return;
             String action = intent.getAction();
             if (!canPost(ctx)) return;
             ensureChannels(ctx);
@@ -575,7 +607,7 @@ public class YurecNotes {
         public void onReceive(Context ctx, Intent intent) {
             if (intent == null || ctx == null) return;
             if (!Intent.ACTION_BOOT_COMPLETED.equals(intent.getAction())) return;
-            if (!canPost(ctx)) return;
+            if (!masterOn(ctx) || !canPost(ctx)) return;
             ensureChannels(ctx);
             scheduleChan(ctx, "day", ACTION_DAILY, 81, false);
             scheduleChan(ctx, "dev", ACTION_DEV, 82, false);

@@ -22,6 +22,7 @@ import {
 import { type ReactNode, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { FireworksHost } from "@/components/fireworks";
 import { RainHost } from "@/components/rain";
+import { MatrixHost } from "@/components/matrix";
 import { StarfallHost } from "@/components/starfall";
 import { TourHost } from "@/components/tour";
 import { NewsHost } from "@/components/news-note";
@@ -673,6 +674,7 @@ export function AppShell({ children }: { children: ReactNode }) {
       {showToTop ? <ScrollTop media={isMedia} /> : null}
       <FireworksHost />
       <RainHost />
+      <MatrixHost />
       <StarfallHost />
       <TourHost />
       <NewsHost />

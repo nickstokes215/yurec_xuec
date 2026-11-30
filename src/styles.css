@@ -697,6 +697,31 @@ html[data-theme="light"] .reader-scrub-thumb { background: #3a3530; }
   animation-timing-function: linear;
   animation-iteration-count: infinite;
 }
+.matrix-layer {
+  position: fixed;
+  inset: 0;
+  z-index: 130;
+  pointer-events: none;
+  overflow: hidden;
+  background: rgba(0, 12, 0, 0.45);
+}
+.matrix-col {
+  position: absolute;
+  top: -50%;
+  white-space: pre;
+  font-family: ui-monospace, "Courier New", monospace;
+  font-size: 13px;
+  line-height: 1.05;
+  color: #7dff9a;
+  text-shadow: 0 0 8px #14ff4a;
+  animation-name: yurec-matrix;
+  animation-timing-function: linear;
+  animation-iteration-count: infinite;
+}
+@keyframes yurec-matrix {
+  from { transform: translateY(-8%); }
+  to { transform: translateY(130%); }
+}
 
 .paper-stage { perspective: 1400px; overflow: hidden; }
 .paper-leaf { transform-origin: left center; backface-visibility: hidden; }
@@ -1299,6 +1324,7 @@ html.av-nodock .dock-inner {
   place-items: center;
   padding: 18px;
   background: rgba(0, 0, 0, 0.62);
+  touch-action: none;
 }
 .news-card {
   width: min(420px, 100%);
@@ -1308,6 +1334,9 @@ html.av-nodock .dock-inner {
   border-radius: 18px;
   background: #16141a;
   box-shadow: 0 0 0 1px rgba(232, 195, 106, 0.45);
+  touch-action: pan-y;
+  overscroll-behavior: contain;
+  -webkit-overflow-scrolling: touch;
 }
 .news-card h3 {
   margin: 4px 0 10px;

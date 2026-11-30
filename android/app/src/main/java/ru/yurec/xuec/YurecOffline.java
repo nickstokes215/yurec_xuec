@@ -865,6 +865,21 @@ public class YurecOffline {
     }
 
     @JavascriptInterface
+    public String pinVoiceWidget() {
+        return VoiceWidget.pin(ctx);
+    }
+
+    @JavascriptInterface
+    public void notesMaster(boolean on) {
+        YurecNotes.setMaster(ctx, on);
+    }
+
+    @JavascriptInterface
+    public void notesBootCheck(boolean on) {
+        YurecNotes.setBootCheck(ctx, on);
+    }
+
+    @JavascriptInterface
     public void toast(String text) {
         final String line = text == null ? "" : text;
         ui.post(() -> Toast.makeText(ctx, line, Toast.LENGTH_SHORT).show());

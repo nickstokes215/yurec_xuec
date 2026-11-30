@@ -1250,6 +1250,7 @@
         unlockAll();
         cheatModal.hidden = true;
         if (inp) inp.value = "";
+        try { root.dispatchEvent(new Event("yurec-matrix")); } catch (eM) {}
         paintMenu();
         var msg = menu.querySelector("#yt-cheat-msg");
         if (msg) {
