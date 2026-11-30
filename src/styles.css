@@ -1922,6 +1922,18 @@ html[data-wide="1"] .av-diffs {
   box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.18);
   margin-top: 12px;
 }
+.av-info.av-learn-open {
+  margin-top: 12px;
+  background: #3d4d73;
+  color: #e8eef8;
+}
+.av-info.av-learn-open + .av-info { margin-top: 12px; }
+.av-menu-btn + .av-menu-btn { margin-top: 12px; }
+.av-menu-btn.av-learn-go {
+  justify-content: center;
+  background: #3d4d73;
+  color: #e8eef8;
+}
 .av-manual {
   position: absolute;
   inset: 0;
@@ -2694,6 +2706,8 @@ a.svoya-back,
 .svoya-btn.hero { background: var(--color-hero); color: var(--color-hero-fg); }
 .svoya-btn.tg { background: var(--color-tg); color: var(--color-tg-fg); }
 .svoya-btn.off { background: var(--color-off); color: var(--color-off-fg); }
+.svoya-btn.learn { margin-top: 12px; background: #3d4d73; color: #e8eef8; }
+.svoya-btn.learn + .svoya-btn { margin-top: 12px; }
 .svoya-btn.danger { background: var(--color-danger); color: var(--color-danger-fg); }
 .svoya-cheat { display: flex; gap: 8px; margin-top: 10px; align-items: center; }
 .svoya-cheat .av-cheat-in { flex: 1; margin: 0; min-width: 0; }

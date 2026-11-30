@@ -836,8 +836,9 @@
 #sto-root .av-diffs { margin-top: 12px; gap: 10px; }
 #sto-root .av-info.sto-help,
 #sto-root .av-cheat-btn,
-#sto-root .av-reset { margin-top: 10px; }
+#sto-root .av-reset { margin-top: 12px; }
 #sto-root .sto-help-rules { background: #3d5c4a; color: #eaf3e4; }
+#sto-root .av-info.av-learn-open { background: #3d4d73; color: #e8eef8; }
 #sto-root .sto-help-rec { background: #5c3d7a; color: #f6eefe; }
 #sto-root .sto-help-bar { background: #1d6b66; color: #e7fffb; }
 #sto-root .question-box, #sto-root .feedback-bar, #sto-root .card-front, #sto-root .tv-input, #sto-root .host-bubble, #sto-root .big-row {

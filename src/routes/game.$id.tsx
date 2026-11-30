@@ -23,8 +23,6 @@ import { recordEnding, resetGameProgress, unlockAllEndings, useGameProgress, wri
 import { cn } from "@/lib/utils";
 import { playMatrix } from "@/components/matrix";
 import { playRain } from "@/components/rain";
-import { LearnCard, useLearnTick } from "@/components/learn-card";
-import { learnOff } from "@/lib/learn-gate";
 import { clearQuestTimer, finishQuestTimer, questFlavor, startQuestTimer } from "@/lib/game-stats";
 import { matchCheat } from "@/lib/secret-gate";
 
@@ -177,7 +175,6 @@ function TitleScreen({
   const [readEnd, setReadEnd] = useState<string | null>(null);
   const readNode = readEnd ? endingNode(script, readEnd) : undefined;
   const readMeta = readEnd ? endingMeta(script, readEnd) : undefined;
-  useLearnTick();
   const allEnds = endings.length >= script.endings.length && script.endings.length > 0;
 
   return (
@@ -220,7 +217,7 @@ function TitleScreen({
       <section className="mt-8">
         <div className="flex items-end justify-between gap-3">
           <h3 className="font-sans text-sm font-semibold">Концовки</h3>
-          <p className={cn("text-[11px] font-semibold tabular-nums", allEnds ? "text-[#5dff9a]" : "text-[#e8c36a]")}>
+          <p className={cn("text-[11px] font-semibold tabular-nums", allEnds ? "text-[#8fbf73]" : "text-[#c9b27a]")}>
             {endings.length} / {script.endings.length}
           </p>
         </div>
@@ -255,13 +252,6 @@ function TitleScreen({
         </ul>
       </section>
 
-      <div className="av-help-rule" role="separator">
-        <span>Помощь</span>
-      </div>
-      <LearnCard
-        id="quest"
-        lesson="Ты — Юрец. Каждый выбор двигает день. Серые кнопки закрыты, пока двор не готов: раньше там была подсказка, зачем. Концовки копятся на карточке уровня. Дочитай это и отметь урок, если хочешь потом выключить подсказки."
-      />
       <div className="av-help-rule mt-4" role="separator">
         <span>служебный вход</span>
       </div>
@@ -424,7 +414,6 @@ function PlayScreen({
   choices: { label: string; to: string; delta?: GameStats; need?: GameStats }[];
   onChoose: (to: string, delta?: GameStats) => void;
 }) {
-  useLearnTick();
   useLayoutEffect(() => {
     window.scrollTo(0, 0);
   }, [title, text]);
@@ -445,7 +434,7 @@ function PlayScreen({
           <div className="mt-6 flex flex-col gap-2">
             {choices.map((c, i) => {
               const ok = meetsNeed(stats, c.need);
-              const hint = learnOff("quest") ? "" : needHint(script, c.need);
+              const hint = needHint(script, c.need);
               return (
                 <button
                   key={`${c.to}-${i}`}
@@ -513,7 +502,7 @@ function EndingScreen({
         <h3 className="font-sans text-sm font-semibold">Статистика дня</h3>
         <p className="mt-1 text-[12px] text-subtle">
           {steps} {steps === 1 ? "выбор" : steps < 5 ? "выбора" : "выборов"} · концовок{" "}
-          <span className={found >= script.endings.length && script.endings.length ? "font-semibold text-[#5dff9a]" : "font-semibold text-[#e8c36a]"}>
+          <span className={found >= script.endings.length && script.endings.length ? "font-semibold text-[#8fbf73]" : "font-semibold text-[#c9b27a]"}>
             {found} / {script.endings.length}
           </span>
         </p>

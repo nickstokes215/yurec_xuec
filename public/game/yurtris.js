@@ -543,7 +543,7 @@
         '<p class="av-sheet"><b>пройдено: ' + clearedCount() + " / " + LEVELS.length + '</b><span>рекорд: ' + bestScore() + '</span></p>';
       html += '<div class="av-diffs" id="yt-diffs"></div>' +
         '<div class="av-help-rule" role="separator"><span>Помощь</span></div>' +
-        '<button type="button" class="av-info yt-help yt-help-about" id="yt-learn">Обучение</button>' +
+        '<button type="button" class="av-info yt-help av-learn-open" id="yt-learn">Обучение</button>' +
         '<button type="button" class="av-info yt-help yt-help-about" id="yt-about"' + (ytLearnOff() ? " hidden" : "") + '>Как играть</button>' +
         '<button type="button" class="av-info yt-help yt-help-hall" id="yt-hall">Таблица рекордов</button>' +
         '<button type="button" class="av-info yt-help yt-help-prizes" id="yt-prizes">Призы</button>' +
@@ -636,7 +636,7 @@
         '<p class="av-lead">Подсказки и «Как играть» можно выключить. Кнопка живая только после того, как урок пройден до конца хотя бы один раз.</p>' +
         (off ? '<p class="av-lead">Сейчас выключено. Инструкции не лезут.</p>' : "") +
         (done
-          ? '<button type="button" class="av-menu-btn" id="yt-learn-go">' + (off ? "Включить обучение" : "Выключить обучение") + "</button>"
+          ? '<button type="button" class="av-menu-btn av-learn-go" id="yt-learn-go">' + (off ? "Включить обучение" : "Выключить обучение") + "</button>"
           : '<p class="av-lead">Сначала открой «Как играть» и дочитай. Пока урок не закрыт, выключить нельзя.</p><button type="button" class="av-menu-btn" id="yt-learn-lesson">Открыть урок</button>') +
         '<button type="button" class="av-menu-btn" id="yt-learn-back">Назад</button>';
       var go = sheet.querySelector("#yt-learn-go");

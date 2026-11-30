@@ -6432,9 +6432,7 @@ function renderCrossword() {
       '<img src="' + esc(photoSrc(CW.cover)) + '" alt="" style="width:100%;height:100%;object-fit:cover" /></button>' +
       '<h2 style="font-size:28px;margin-top:16px">' + esc(CW.title) + "</h2>" +
       '<p class="muted" style="font-family:var(--serif);font-size:16px;line-height:1.6;margin-top:12px">' + esc(CW.pitch) + "</p>" +
-      '<button class="' + (solved ? "btn wide" : "btn play wide") + '" id="cw-start" style="margin-top:20px;' + (solved ? "background:#229ed9;color:#fff" : "") + '">' + (solved ? "Открыть сетку" : "Разгадывать") + "</button>" +
-      '<div class="av-help-rule" role="separator"><span>Помощь</span></div>' +
-      (learnOpenMap.cw ? learnBox("cw", true) : '<button type="button" class="btn wide" data-learn-open="cw">Обучение</button>') +
+      '<button class="' + (solved ? "btn wide" : "btn play wide") + '" id="cw-start" style="margin-top:20px;' + (solved ? "background:#3d5c4a;color:#eaf3e4" : "") + '">' + (solved ? "Открыть сетку" : "Разгадывать") + "</button>" +
       '<div class="av-help-rule" role="separator"><span>служебный вход</span></div>' +
       '<button class="btn tg wide" id="cw-cheat" style="margin-top:8px">Чит-код</button>' +
       '<button class="btn danger wide" id="cw-wipe" style="margin-top:8px">Сбросить кроссворд</button>',
@@ -6450,9 +6448,9 @@ function renderCrossword() {
       var bag = cwHintBag();
       var left = Math.max(0, bag.cap - bag.used);
       var dead = left <= 0 || cwHintOpen() <= 0;
-      return '<div class="xwrap">' + (learnOffId("cw") ? "" : '<div class="xhelp-row"><button type="button" class="xhelp" id="cw-hint"' +
+      return '<div class="xwrap"><div class="xhelp-row"><button type="button" class="xhelp" id="cw-hint"' +
         (dead ? " disabled" : "") +
-        ' aria-label="Подсказка">? ' + left + "</button></div>");
+        ' aria-label="Подсказка">? ' + left + "</button></div>";
     })() +
     '<div class="xgrid" id="cw-grid" style="grid-template-columns:repeat(' + CW.cols + ',minmax(0,1fr))">';
   var r, c, cell, k, cls, done;
@@ -6514,7 +6512,6 @@ function bindCrossword() {
   on($("#cw-again"), "click", function () { cwPhase = "play"; paint(); });
   on($("#cw-wipe"), "click", function () { openWipeModal("crossword"); });
   on($("#cw-cheat"), "click", function () { openCheatModal("cw"); });
-  bindLearn("cw");
   on($("#cw-hint"), "click", function () { cwRevealHint(); });
   on($("#cw-crown"), "click", function () {
     var now = Date.now();
@@ -7510,7 +7507,7 @@ function renderSvoya() {
     if (svoyaOpen(run) || svoyaDone(run)) html += '<button type="button" class="svoya-btn hero" id="svoya-new">' + (svoyaUi.anew ? "Точно сначала? Партия сгорит" : "Начать заново") + "</button>";
     else html += '<button type="button" class="svoya-btn gold" id="svoya-play">Играть</button>';
     html += '<div class="av-help-rule" role="separator"><span>Помощь</span></div>' +
-      (learnOpenMap.svoya ? learnBox("svoya", false) : '<button type="button" class="svoya-btn off" data-learn-open="svoya">Обучение</button>') +
+      '<button type="button" class="svoya-btn learn" id="svoya-learn">Обучение</button>' +
       (learnOffId("svoya") ? "" : '<button type="button" class="svoya-btn off" id="svoya-rules">Правила</button>') +
       '<button type="button" class="svoya-btn tg" id="svoya-hall">Таблица рекордов</button>' +
       '<button type="button" class="svoya-btn gold" id="svoya-fame">Зал славы</button>' +
@@ -7632,6 +7629,16 @@ function renderSvoya() {
       html += "</ol>";
     } else html += '<p class="svoya-pitch">Пока пусто. Первый, кто доиграет, станет царём сетки.</p>';
     html += '<button type="button" class="svoya-btn gold" id="svoya-back">Назад</button></div>';
+  } else if (s === "learn") {
+    var doneL = learnDoneId("svoya");
+    var offL = learnOffId("svoya");
+    html += '<div class="svoya-hub"><p class="svoya-kicker">Урок</p><h2>Обучение</h2>' +
+      '<p class="svoya-pitch">Подсказки и «Как играть» можно выключить. Кнопка живая только после того, как урок пройден до конца хотя бы один раз.</p>' +
+      (offL ? '<p class="svoya-pitch">Сейчас выключено. Инструкции не лезут.</p>' : "") +
+      (doneL
+        ? '<button type="button" class="svoya-btn learn" id="svoya-learn-go">' + (offL ? "Включить обучение" : "Выключить обучение") + "</button>"
+        : '<p class="svoya-pitch">Сначала пройди уроки на табло. Пока они не закрыты, выключить нельзя.</p>') +
+      '<button type="button" class="svoya-btn gold" id="svoya-back">Назад</button></div>';
   } else if (s === "rules") {
     html += '<div class="svoya-hub"><p class="svoya-kicker">Регламент</p><h2>Правила</h2>' +
       '<p class="svoya-pitch">Перо. Только если после финала на табло 5000 или выше. Плюс меньше порога перо не отдаёт.</p>' +
@@ -7754,7 +7761,8 @@ function bindSvoya() {
     }
   });
   on($("#svoya-rules"), "click", function () { svoyaUi.screen = "rules"; paint(); });
-  bindLearn("svoya");
+  on($("#svoya-learn"), "click", function () { svoyaUi.screen = "learn"; paint(); });
+  on($("#svoya-learn-go"), "click", function () { learnSetId("svoya", !learnOffId("svoya")); paint(); });
   on($("#svoya-wipe"), "click", function () {
     if (!svoyaUi.wipe) { svoyaUi.wipe = true; paint(); return; }
     try {
@@ -8057,9 +8065,6 @@ function renderGameTitle() {
       '<i class="dot' + (open ? " on" : "") + '"></i></li>';
   }
   html += "</ul>";
-  html += '<div class="av-help-rule" role="separator"><span>Помощь</span></div>';
-  if (learnOpenMap.quest) html += learnBox("quest", true);
-  else html += '<button type="button" class="btn wide" data-learn-open="quest">Обучение</button>';
   html += '<div class="av-help-rule" role="separator"><span>служебный вход</span></div>';
   html += '<button class="btn tg wide" id="g-cheat">Чит-код</button>';
   html += '<button class="btn danger wide" id="g-wipe" style="margin-top:8px">Сбросить прогресс уровня</button>';
@@ -8083,8 +8088,7 @@ function renderGamePlay(node) {
     var hint = gNeedHint(ch[i].need);
     html += '<button class="choice' + (ok ? "" : " off") + '" data-to="' + esc(ch[i].to) + '" data-i="' + i + '"' +
       (ok ? "" : " disabled") + ">" + esc(ch[i].label);
-    if (!ok && hint && !learnOffId("quest")) html += '<span class="need">закрыто · ' + esc(hint) + "</span>";
-    else if (!ok) html += '<span class="need">закрыто</span>';
+    if (!ok && hint) html += '<span class="need">закрыто · ' + esc(hint) + "</span>";
     html += "</button>";
   }
   html += "</div></div></div>";
@@ -9352,7 +9356,6 @@ function bindGame() {
   on($("#g-reset"), "click", function () { gStart(null); });
   on($("#g-wipe"), "click", function () { openWipeModal("level"); });
   on($("#g-cheat"), "click", function () { openCheatModal("level"); });
-  bindLearn("quest");
   var endRows = document.querySelectorAll(".ends li[data-end]");
   for (var ei = 0; ei < endRows.length; ei++) {
     endRows[ei].addEventListener("click", function () {

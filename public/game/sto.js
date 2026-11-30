@@ -2318,6 +2318,7 @@
         else if (state.screen === 'prep-big') renderBigPrep();
         else if (state.screen === 'big') renderBigGame();
         else if (state.screen === 'exit') renderExit();
+        else if (state.screen === 'learn') renderLearn();
       }
 
       function renderMenu() {
@@ -2344,7 +2345,7 @@
           <button type="button" class="av-menu-btn sto-play" id="btnStart">Играть</button>
           <div class="av-diffs">${rounds}</div>
           <div class="av-help-rule" role="separator"><span>Помощь</span></div>
-          <button type="button" class="av-info sto-help sto-help-rules" id="btnLearn">Обучение</button>
+          <button type="button" class="av-info sto-help av-learn-open" id="btnLearn">Обучение</button>
           <button type="button" class="av-info sto-help sto-help-rules" id="btnRules"${stoLearnOff() ? " hidden" : ""}>Как играть</button>
           <button type="button" class="av-info sto-help sto-help-rec" id="btnRecords">Таблица рекордов</button>
           <button type="button" class="av-info sto-help sto-help-bar" id="btnBar">Бар призов</button>
@@ -2473,6 +2474,24 @@
         document.getElementById('btnRulesStart').addEventListener('click', startNewGame);
       }
 
+      function stoLearnDone() {
+        try {
+          if (localStorage.getItem('yurec-learn-done-sto') === '1') return true;
+          return localStorage.getItem('yurec-sto-lesson') === '1';
+        } catch (e) { return false; }
+      }
+      function stoLearnOff() {
+        if (!stoLearnDone()) return false;
+        try { return localStorage.getItem('yurec-learn-off-sto') === '1'; } catch (e) { return false; }
+      }
+      function stoLearnMark() {
+        try { localStorage.setItem('yurec-learn-done-sto', '1'); } catch (e) {}
+      }
+      function stoLearnSet(off) {
+        if (!stoLearnDone()) return;
+        try { localStorage.setItem('yurec-learn-off-sto', off ? '1' : '0'); } catch (e) {}
+      }
+
       function renderLearn() {
         const done = stoLearnDone();
         const off = stoLearnOff();
@@ -2481,7 +2500,7 @@
           <h3>Обучение</h3>
           <p class="av-lead">Подсказки и «Как играть» можно выключить. Кнопка живая только после того, как урок пройден до конца хотя бы один раз.</p>
           <p class="av-lead">${off ? "Сейчас выключено. Инструкции не лезут." : (done ? "Урок уже пройден. Можно заткнуть подсказки." : "Сначала открой «Как играть» и нажми «Урок пройден».")}</p>
-          ${done ? '<button type="button" class="av-menu-btn" id="btnLearnToggle">' + (off ? "Включить обучение" : "Выключить обучение") + "</button>" : '<button type="button" class="av-menu-btn" id="btnLearnLesson">Открыть урок</button>'}
+          ${done ? '<button type="button" class="av-menu-btn av-learn-go" id="btnLearnToggle">' + (off ? "Включить обучение" : "Выключить обучение") + "</button>" : '<button type="button" class="av-menu-btn" id="btnLearnLesson">Открыть урок</button>'}
           <button type="button" class="av-menu-btn" id="btnLearnBack">Назад</button>
         `;
         var tog = document.getElementById('btnLearnToggle');

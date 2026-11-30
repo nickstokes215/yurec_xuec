@@ -16,8 +16,6 @@ import { cn } from "@/lib/utils";
 import { playFireworks } from "@/components/fireworks";
 import { playMatrix } from "@/components/matrix";
 import { playRain } from "@/components/rain";
-import { LearnCard, useLearnTick } from "@/components/learn-card";
-import { learnOff } from "@/lib/learn-gate";
 import {
   clearCrosswordTimer,
   crosswordFlavor,
@@ -259,18 +257,11 @@ export function CrosswordPage({ id }: { id: string }) {
           onClick={begin}
           className={cn(
             "mt-6 grid h-12 w-full place-items-center rounded-xl text-sm font-medium",
-            solved ? "bg-[#229ed9] text-white" : "bg-hero text-hero-fg",
+            solved ? "bg-[#3d5c4a] text-[#eaf3e4]" : "bg-hero text-hero-fg",
           )}
         >
           {solved ? "Открыть сетку" : "Разгадывать"}
         </button>
-        <div className="av-help-rule mt-4" role="separator">
-          <span>Помощь</span>
-        </div>
-        <LearnCard
-          id="cw"
-          lesson="Клетки заполняются с клавиатуры двора. Золотые клетки собирают слово внизу. Кнопка со знаком вопроса открывает одну букву. Дочитай и отметь урок, если хочешь потом выключить подсказки."
-        />
         <div className="av-help-rule mt-4" role="separator">
           <span>служебный вход</span>
         </div>
@@ -303,8 +294,6 @@ function CrosswordPlay({
   onWin: () => void;
   onWipe: () => void;
 }) {
-  useLearnTick();
-  const hintsOff = learnOff("cw");
   const fillKey = fillStoreKey(data.id);
   const secretKey = secretStoreKey(data.id);
   const grid = useMemo(() => buildCrosswordGrid(data), [data]);
@@ -516,7 +505,6 @@ function CrosswordPlay({
       </p>
 
       <div className="xwrap mt-4">
-      {hintsOff ? null : (
       <div className="xhelp-row">
         <button
           type="button"
@@ -528,7 +516,6 @@ function CrosswordPlay({
           ? {hintLeft}
         </button>
       </div>
-      )}
       <div
         className={cn("xgrid", data.cols >= 12 && "xgrid-dense")}
         style={{ gridTemplateColumns: `repeat(${data.cols}, minmax(0, 1fr))` }}

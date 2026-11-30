@@ -1025,9 +1025,9 @@ button.back { border: 0; background: none; padding: 0; cursor: pointer; font: in
   font-variant-numeric: tabular-nums;
   color: var(--subtle);
 }
-.cw-status.is-solved { color: #5dff9a; }
-.quest-ends { color: #e8c36a; font-weight: 700; }
-.quest-ends.all { color: #5dff9a; }
+.cw-status.is-solved { color: #8fbf73; }
+.quest-ends { color: #c9b27a; font-weight: 700; }
+.quest-ends.all { color: #8fbf73; }
 .starfall-close {
   display: flex;
   align-items: center;
@@ -1049,7 +1049,7 @@ button.back { border: 0; background: none; padding: 0; cursor: pointer; font: in
   background: #b4532a; color: #fff;
 }
 .lcard .go.on { background: var(--elevated); color: var(--fg); }
-.lcard .go.open-grid { background: #229ed9; color: #fff; }
+.lcard .go.open-grid { background: #3d5c4a; color: #eaf3e4; }
 .read-col { max-width: 42rem; margin-inline: auto; }
 
 @media (min-width: 560px) {
@@ -3177,6 +3177,18 @@ html[data-wide="1"] .av-diffs {
   box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.18);
   margin-top: 12px;
 }
+.av-info.av-learn-open {
+  margin-top: 12px;
+  background: #3d4d73;
+  color: #e8eef8;
+}
+.av-info.av-learn-open + .av-info { margin-top: 12px; }
+.av-menu-btn + .av-menu-btn { margin-top: 12px; }
+.av-menu-btn.av-learn-go {
+  justify-content: center;
+  background: #3d4d73;
+  color: #e8eef8;
+}
 .av-manual {
   position: absolute;
   inset: 0;
@@ -3940,6 +3952,8 @@ a.svoya-back {
 .svoya-btn.hero { background: #b4532a; color: #fff; }
 .svoya-btn.tg { background: #229ed9; color: #fff; }
 .svoya-btn.off { background: #2f8f4e; color: #e8f8ee; }
+.svoya-btn.learn { margin-top: 12px; background: #3d4d73; color: #e8eef8; }
+.svoya-btn.learn + .svoya-btn { margin-top: 12px; }
 .svoya-btn.danger { background: #b42318; color: #fff; }
 .svoya-cheat { display: flex; gap: 8px; margin-top: 10px; align-items: center; }
 .svoya-cheat .av-cheat-in { flex: 1; margin: 0; min-width: 0; }

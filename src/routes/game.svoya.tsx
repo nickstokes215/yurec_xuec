@@ -7,8 +7,8 @@ import { SVOYA_COVER, SVOYA_FEATHER_MIN, SVOYA_HUB_BLURB, SVOYA_LESSONS, SVOYA_P
 import { playFireworks } from "@/components/fireworks";
 import { playRain } from "@/components/rain";
 import { playMatrix } from "@/components/matrix";
-import { LearnCard, useLearnTick } from "@/components/learn-card";
-import { learnOff } from "@/lib/learn-gate";
+import { useLearnTick } from "@/components/learn-card";
+import { learnDone, learnOff, learnSetOff } from "@/lib/learn-gate";
 import { isSoundOn, isVibrateOn } from "@/lib/use-settings";
 import { isMaster, readFeathers } from "@/lib/svoya-stats";
 import "@/lib/secret-gate";
@@ -41,7 +41,7 @@ import {
 
 export const Route = createFileRoute("/game/svoya")({ component: SvoyaPage });
 
-type Screen = "hub" | "intro" | "board" | "q" | "gap" | "bet" | "auc" | "fin" | "hall" | "fame" | "aim" | "rules";
+type Screen = "hub" | "intro" | "board" | "q" | "gap" | "bet" | "auc" | "fin" | "hall" | "fame" | "aim" | "rules" | "learn";
 
 function lastOf(run: SvoyaRun | null) {
   if (!run) return 3;
@@ -382,7 +382,9 @@ function SvoyaPage() {
           <div className="av-help-rule" role="separator">
             <span>Помощь</span>
           </div>
-          <LearnCard id="svoya" />
+          <button type="button" className="svoya-btn learn" onClick={() => setScreen("learn")}>
+            Обучение
+          </button>
           {learnOff("svoya") ? null : (
           <button type="button" className="svoya-btn off" onClick={() => setScreen("rules")}>
             Правила
@@ -810,6 +812,31 @@ function SvoyaPage() {
               {SVOYA_LESSONS[run.round]!.ok}
             </button>
           </div>
+        </div>
+      ) : null}
+
+      {screen === "learn" ? (
+        <div className="svoya-hub">
+          <p className="svoya-kicker">Урок</p>
+          <h2>Обучение</h2>
+          <p className="svoya-pitch">
+            Подсказки и «Как играть» можно выключить. Кнопка живая только после того, как урок пройден до конца хотя бы один раз.
+          </p>
+          {learnOff("svoya") ? <p className="svoya-pitch">Сейчас выключено. Инструкции не лезут.</p> : null}
+          {learnDone("svoya") ? (
+            <button
+              type="button"
+              className="svoya-btn learn"
+              onClick={() => learnSetOff("svoya", !learnOff("svoya"))}
+            >
+              {learnOff("svoya") ? "Включить обучение" : "Выключить обучение"}
+            </button>
+          ) : (
+            <p className="svoya-pitch">Сначала пройди уроки на табло. Пока они не закрыты, выключить нельзя.</p>
+          )}
+          <button type="button" className="svoya-btn gold" onClick={() => setScreen("hub")}>
+            Назад
+          </button>
         </div>
       ) : null}
 

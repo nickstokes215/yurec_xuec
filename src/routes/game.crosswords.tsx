@@ -67,11 +67,11 @@ function CrosswordCard({
         </button>
         <Link to="/game/$id" params={{ id }} className="flex flex-1 flex-col px-4 pt-3 pb-4">
           <p className="min-h-[10rem] flex-1 font-serif text-[14px] leading-relaxed text-muted">{pitch}</p>
-          <p className={cn("mt-3 text-center text-[15px] font-semibold tabular-nums", open ? "text-[#5dff9a]" : "text-subtle")}>{open ? "разгадан" : "не разгадан"}</p>
+          <p className={cn("mt-3 text-center text-[15px] font-semibold tabular-nums", open ? "text-[#8fbf73]" : "text-subtle")}>{open ? "разгадан" : "не разгадан"}</p>
           <span
             className={cn(
               "mt-3 grid h-12 w-full place-items-center rounded-xl text-[15px] font-semibold tracking-wide",
-              open ? "bg-[#229ed9] text-white" : "bg-hero text-hero-fg shadow-[0_0_0_1px_rgba(232,195,106,0.35)]",
+              open ? "bg-[#3d5c4a] text-[#eaf3e4]" : "bg-hero text-hero-fg shadow-[0_0_0_1px_rgba(232,195,106,0.35)]",
             )}
           >
             {open ? "Открыть сетку" : "Разгадывать"}

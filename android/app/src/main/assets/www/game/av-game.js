@@ -750,7 +750,7 @@
         '<p class="av-lead">Подсказки и «Как играть» можно выключить. Кнопка живая только после того, как урок пройден до конца хотя бы один раз.</p>' +
         (off ? '<p class="av-lead">Сейчас выключено. Инструкции не лезут.</p>' : "") +
         (done
-          ? '<button type="button" class="av-menu-btn" id="av-learn-go">' + (off ? "Включить обучение" : "Выключить обучение") + "</button>"
+          ? '<button type="button" class="av-menu-btn av-learn-go" id="av-learn-go">' + (off ? "Включить обучение" : "Выключить обучение") + "</button>"
           : '<p class="av-lead">Сначала доиграй первый урок на корте до живой игры. Пока он не закрыт, выключить нельзя.</p>') +
         '<button type="button" class="av-menu-btn" id="av-learn-back">Назад</button>';
       var go = coachEl.querySelector("#av-learn-go");
