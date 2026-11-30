@@ -392,7 +392,7 @@
     '<p class="av-man-p">Золотые стойки не ломаются. Это рикошет. Палочки на кирпиче — сколько ударов осталось.</p>' +
     '<p class="av-man-p">Подача: пунктир — куда полетит. Ракетка слева — бьёт влево-вверх, справа — вправо. Без рандома. Кромкой отбиваешь — угол такой же, как нарисован.</p>' +
     '<p class="av-man-p">Осталось 3 кирпича — каждые 20 секунд с неба плюшка. Два — 15 секунд. Один — 10. Двор не даёт мурыжить вечность.</p>' +
-    '<p class="av-man-p">Если 30 секунд игры или семь пустых ударов подряд ни один кирпич не разбит, с неба падают клей и лазер. Золото — промах, не разбитие. Удар, после которого кирпич ещё стоит, тоже промах.</p>' +
+    '<p class="av-man-p">Клей и лазер парой с неба падают только если тридцать секунд не попадаешь в обычный кирпич. Золото это время не сбрасывает: можно долбить его хоть вечность. Двор пишет, что шлёт дары. За уровень так бывает не больше двух раз.</p>' +
     '<p class="av-man-h">Десять уровней · спойлеры</p>' +
     lvlRow("1", "Квартира", "Стены комнат. Шарик уже злой. Здесь учатся бить и ловить кубики.") +
     lvlRow("2", "Олимпик", "Лысый летает и не стреляет. Сбил его — пять жизней. Пока он жив, смена не закрыта.") +
@@ -881,7 +881,9 @@
     var helpFlags = { lysy: false, ufo: false, batya: false };
     var rainT = 0;
     var dryT = 0;
-    var missRun = 0;
+    var skyAidN = 0;
+    var giftT = 0;
+    var giftLine = "";
     var ufoDropWin = false;
     var loseCause = "";
     var boomT = 0;
@@ -1052,7 +1054,7 @@
           return { x: f.x, y: f.y, vx: f.vx, r: f.r, hp: f.hp, max: f.max, t: f.t || 0, kind: f.kind, spitEvery: f.spitEvery || 0, must: !!f.must, sacred: !!f.sacred, gift: f.gift || "", bottle: !!f.bottle };
         }),
         laserShots: laserShots, glue: !!glue, glueT: glueT, fireball: fireball, freeze: freeze, vodkaT: vodkaT, vodkaEver: !!vodkaEver, magnet: magnet,
-        serveStuck: !!serveStuck, helpFlags: helpFlags, matchAt: matchAt, dirty: !!dirty, dryT: dryT, missRun: missRun
+        serveStuck: !!serveStuck, helpFlags: helpFlags, matchAt: matchAt, dirty: !!dirty, dryT: dryT, skyAidN: skyAidN
       };
       try { localStorage.setItem(SNAP, JSON.stringify(s)); } catch (e) {}
     }
@@ -1180,7 +1182,7 @@
         '<p class="ark-teach">Снизу харя — это ракетка. Палец водит её по низу поля. На подаче шарик прилип к харе. Тычок по полю, не по морде, запускает его. Жёлтые точки показывают, куда он полетит.</p>' +
         '<p class="ark-teach">Кирпич с полосками бьётся несколько раз. Золотой с буквой «З» шаром не берётся: это промах, не разбитие. Жизнь висит справа сверху. Шарик улетел вниз — минус жизнь. Ноль жизней — уровень с начала.</p>' +
         '<p class="ark-teach">Кубики падают из кирпичей. Хорошие: тормоза, шире харя, жизнь, лазер, огонь, водка, фольга. Плохие: газ, карлик, клей, двойня. Лазер — кнопка «Огонь». Луч прошивает всё на пути, даже золото, и снимает у босса половину здоровья.</p>' +
-        '<p class="ark-teach">Если тридцать секунд или семь пустых попаданий подряд ни один кирпич не разбит, с неба падают клей и лазер. Золото и удар без разбития считаются промахом. «Пауза» справа. Кнопка «Назад» сначала ставит паузу.</p></div>';
+        '<p class="ark-teach">Если тридцать секунд шарик не попадает в обычный кирпич, с неба один раз падают клей и лазер, и двор говорит, что шлёт дары. Золото время не обнуляет. За уровень таких даров не больше двух. «Пауза» справа. Кнопка «Назад» сначала ставит паузу.</p></div>';
       return '<p class="av-dos">C:\\SHOTMAN> урок</p>' +
         "<h3>" + d.label + "</h3>" +
         yard +
@@ -1382,7 +1384,8 @@
       if (!keep) pendingVodka = false;
       if (!keep) vodkaEver = false;
       dryT = keep ? dryT : 0;
-      missRun = keep ? missRun : 0;
+      skyAidN = keep ? skyAidN : 0;
+      if (!keep) { giftT = 0; giftLine = ""; }
       ufoDropWin = false;
       loseCause = keep ? loseCause : "";
       facePop = 0;
@@ -1469,7 +1472,7 @@
       glue = !!s.glue; glueT = s.glueT || 0;
       fireball = s.fireball || 0; freeze = s.freeze || 0;
       vodkaT = s.vodkaT || 0; vodkaEver = !!s.vodkaEver; magnet = s.magnet || 0;
-      dryT = s.dryT || 0; missRun = s.missRun || 0;
+      dryT = s.dryT || 0; skyAidN = s.skyAidN || 0;
       serveStuck = !!s.serveStuck;
       if (s.helpFlags) helpFlags = s.helpFlags;
       matchAt = s.matchAt || Date.now();
@@ -1718,32 +1721,27 @@
       buzz(18);
     }
 
-    function dropSkyAid(why) {
+    function dropSkyAid() {
+      if (skyAidN >= 2 || phase !== "play") return;
+      skyAidN += 1;
       dryT = 0;
-      missRun = 0;
       caps.push({ x: W * 0.34, y: 30, kind: "glue", vy: 105 });
       caps.push({ x: W * 0.66, y: 30, kind: "laser", vy: 105 });
-      say(why || "Долго без разбитого кирпича. С неба клей и лазер.", 3.6);
-    }
-    function noteBreak() {
-      dryT = 0;
-      missRun = 0;
-    }
-    function noteMiss() {
-      missRun += 1;
-      if (missRun >= 7) dropSkyAid("Семь пустых подряд. С неба клей и лазер.");
+      giftLine = skyAidN >= 2 ? "Двор шлёт дары с небес. Второй и последний раз." : "Двор шлёт дары с небес.";
+      giftT = 4.8;
+      say(giftLine, 4.8);
     }
     function hitBrick(br, force) {
       if (!br.alive) return;
       if (br.gold && !force) {
         beep(140, 0.04, 0.03);
-        noteMiss();
-        if (!goldTold) {
+        if (!goldTold && giftT <= 0) {
           goldTold = true;
           say("Золото не ломается. Ищи щель. Лазер его прошивает.");
         }
         return;
       }
+      dryT = 0;
       if (br.gold && force) {
         br.gold = false;
         br.hp = 1;
@@ -1752,7 +1750,6 @@
       addPart(br.x + br.w / 2, br.y + br.h / 2, cfg.bg[2], 5);
       buzz(12);
       if (br.hp <= 0) {
-        noteBreak();
         var wasLife = !!br.life;
         br.alive = false;
         score += 50;
@@ -1794,10 +1791,7 @@
           if (vodkaFly) ufoDropWin = true;
           else if (!ufoDropWin) finish(true);
         }
-      } else {
-        noteMiss();
-        beep(300, 0.05, 0.04);
-      }
+      } else beep(300, 0.05, 0.04);
     }
 
     function bouncePaddle(b) {
@@ -1853,10 +1847,6 @@
         return;
       }
       if (bannerT > 0) bannerT -= dt;
-      if (phase === "play") {
-        dryT += dt;
-        if (dryT >= 30) dropSkyAid("Тридцать секунд без разбитого кирпича. С неба клей и лазер.");
-      }
       if (phase === "play" || phase === "serve") {
         quipT -= dt;
         if (quipT <= 0) {
@@ -2319,6 +2309,11 @@
         var vodkaLeft = false, ui;
         for (ui = 0; ui < caps.length; ui++) if (caps[ui].kind === "vodka") vodkaLeft = true;
         if (!vodkaLeft) finish(true);
+      }
+      if (giftT > 0) giftT = Math.max(0, giftT - dt);
+      if (phase === "play" && skyAidN < 2) {
+        dryT += dt;
+        if (dryT >= 30) dropSkyAid();
       }
     }
 
@@ -2874,8 +2869,9 @@
         ctx.restore();
         if (imgs.yurec) drawFaceClip(imgs.yurec, b.x, b.y, b.r * 0.72, b.r * 0.82, 0.14, 0.06, 0.7, 0.6);
       }
-      if (bannerT > 0 && banner && !coachOn) {
-        var packed = bannerLines(banner, W - 44);
+      var plate = (giftT > 0 && giftLine) ? giftLine : ((bannerT > 0 && banner) ? banner : "");
+      if (plate && !coachOn) {
+        var packed = bannerLines(plate, W - 44);
         var boxH = packed.lines.length > 1 ? 64 : 46;
         var boxY = H * 0.36;
         ctx.fillStyle = "rgba(0,0,0,0.78)";
