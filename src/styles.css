@@ -2552,6 +2552,33 @@ html[data-wide="1"] .chat-log {
   padding: 0.35rem 0.7rem 1.2rem;
   overflow: auto;
 }
+.svoya-intro {
+  position: fixed;
+  inset: 0;
+  z-index: 40;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 14px;
+  padding: 24px;
+  background: #0b0b0c;
+}
+.svoya-intro img {
+  width: min(78vw, 360px);
+  aspect-ratio: 3 / 4;
+  object-fit: cover;
+  border-radius: 18px;
+  box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.08);
+}
+.svoya-intro p {
+  margin: 0;
+  max-width: 18rem;
+  text-align: center;
+  font-family: var(--font-serif);
+  font-size: 18px;
+  line-height: 1.35;
+}
 a.svoya-back,
 .svoya-back {
   position: relative;

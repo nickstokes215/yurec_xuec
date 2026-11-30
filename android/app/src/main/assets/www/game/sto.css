@@ -824,7 +824,7 @@
   -webkit-overflow-scrolling: touch;
   max-width: none;
   margin: 0;
-  padding: 8px 10px 12px;
+  padding: 42px 10px 12px;
   background: transparent;
 }
 #sto-root .studio-spotlights { display: none; }
@@ -916,4 +916,26 @@
 #sto-root .bottle-modal-name { font-size: 22px; font-weight: 900; color: var(--gold); margin-bottom: 4px; }
 #sto-root .bottle-modal-desc { font-size: 13px; color: var(--cyan-tv); font-weight: 800; margin-bottom: 8px; }
 #sto-root .bottle-modal-tale { font-size: 14px; line-height: 1.45; color: #eef5ff; margin: 0 0 14px; text-align: left; }
-#sto-root .av-diff { cursor: default; }
+#sto-root .av-diff { cursor: default; align-items: flex-start; height: auto; min-height: 56px; }
+#sto-root .av-diff-txt,
+#sto-root .av-diff b,
+#sto-root .av-diff span {
+  white-space: normal;
+  overflow: visible;
+  text-overflow: unset;
+  overflow-wrap: anywhere;
+}
+#sto-root .sto-card-lines {
+  display: block;
+  white-space: normal;
+  overflow: visible;
+  text-overflow: unset;
+  font-size: 12px;
+  line-height: 1.35;
+}
+#sto-root .big-count-num {
+  font-size: 42px;
+  font-weight: 900;
+  line-height: 1;
+  margin-bottom: 4px;
+}

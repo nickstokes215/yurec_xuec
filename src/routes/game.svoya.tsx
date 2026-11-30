@@ -1,6 +1,7 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { ArrowLeft } from "lucide-react";
 import { useEffect, useMemo, useState, useSyncExternalStore } from "react";
+import { APP_VERSION } from "@/data/catalog";
 import { catTitle, ensureSvoya, svoyaReady } from "@/data/svoya";
 import { SVOYA_COVER, SVOYA_FEATHER_MIN, SVOYA_HUB_BLURB, SVOYA_LESSONS, SVOYA_PRIZE_LOSE, SVOYA_PRIZE_SHORT, SVOYA_PRIZES, SVOYA_RULES, SVOYA_TITLE, svoyaPrize, svoyaPrizeSrc, type SvoyaPrizeId } from "@/data/svoya-meta";
 import { playFireworks } from "@/components/fireworks";
@@ -37,7 +38,7 @@ import {
 
 export const Route = createFileRoute("/game/svoya")({ component: SvoyaPage });
 
-type Screen = "hub" | "board" | "q" | "gap" | "bet" | "auc" | "fin" | "hall" | "fame" | "aim" | "rules";
+type Screen = "hub" | "intro" | "board" | "q" | "gap" | "bet" | "auc" | "fin" | "hall" | "fame" | "aim" | "rules";
 
 function lastOf(run: SvoyaRun | null) {
   if (!run) return 3;
@@ -185,6 +186,12 @@ function SvoyaPage() {
   }, [screen]);
 
   useEffect(() => {
+    if (screen !== "intro") return;
+    const id = window.setTimeout(() => setScreen("aim"), 4000);
+    return () => window.clearTimeout(id);
+  }, [screen]);
+
+  useEffect(() => {
     if (screen !== "fin" || !run?.ended || finFx) return;
     setFinFx(true);
     if (run.score > 0 && !run.forfeit) playFireworks();
@@ -320,6 +327,13 @@ function SvoyaPage() {
         Игры
       </Link>
 
+      {screen === "intro" ? (
+        <div className="svoya-intro" role="status">
+          <img src={master ? `/game/svoya-gm.jpg?v=${APP_VERSION}` : `/game/svoya-player.jpg?v=${APP_VERSION}`} alt="" />
+          <p>{master ? "Гроссмейстер Шотмана выходит к табло." : "Юрец готовится сыграть в свою игру."}</p>
+        </div>
+      ) : null}
+
       {screen === "hub" ? (
         <div className="svoya-hub">
           <button type="button" className="svoya-cover" onClick={() => openZoom(SVOYA_COVER)} aria-label="Открыть обложку">
@@ -357,7 +371,7 @@ function SvoyaPage() {
               {newAsk ? "Точно сначала? Партия сгорит" : "Начать заново"}
             </button>
           ) : (
-            <button type="button" className="svoya-btn gold" disabled={!packOn} onClick={() => setScreen("aim")}>
+            <button type="button" className="svoya-btn gold" disabled={!packOn} onClick={() => setScreen("intro")}>
               {packOn ? "Играть" : "Колода грузится…"}
             </button>
           )}

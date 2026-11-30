@@ -34,35 +34,40 @@
           name: 'Раунд 1 · Одинарная игра',
           type: 'standard',
           mult: 1,
-          brief: 'Первый раунд — Одинарная игра! Угадай 6 ответов на табло (очки 1 к 1, до 3 промахов). За одной плашкой спрятан сюрприз (+30), а за полное табло — бонус +100 очков!'
+          brief: 'Первый раунд — Одинарная игра! Угадай 6 ответов на табло (очки 1 к 1, до 3 промахов). За одной плашкой спрятан сюрприз (+30), а за полное табло — бонус +100 очков!',
+          card: ['Одинарная игра.', 'Шесть ответов, очки 1 к 1.', 'До трёх промахов.', 'Сюрприз +30. Полное табло +100.']
         },
         {
           id: 'double',
           name: 'Раунд 2 · Двойная игра',
           type: 'standard',
           mult: 2,
-          brief: 'Второй раунд — Двойная игра! Все очки за открытые строчки умножаются на 2. До 3 промахов, за полное табло — бонус +100 очков!'
+          brief: 'Второй раунд — Двойная игра! Все очки за открытые строчки умножаются на 2. До 3 промахов, за полное табло — бонус +100 очков!',
+          card: ['Двойная игра.', 'Очки строчек ×2.', 'До трёх промахов.', 'Полное табло — ещё +100.']
         },
         {
           id: 'triple',
           name: 'Раунд 3 · Тройная игра',
           type: 'standard',
           mult: 3,
-          brief: 'Третий раунд — Тройная игра! Множитель ×3. Банк этого раунда может выйти большим, но после раунда снова ноль.'
+          brief: 'Третий раунд — Тройная игра! Множитель ×3. Банк этого раунда может выйти большим, но после раунда снова ноль.',
+          card: ['Тройная игра.', 'Множитель ×3.', 'Банк раунда может быть большим.', 'После раунда банк снова ноль.']
         },
         {
           id: 'reverse',
           name: 'Раунд 4 · Игра наоборот',
           type: 'reverse',
           mult: 1,
-          brief: 'Игра наоборот! Всего 1 попытка. Угадай самый редкий ответ (6-я строчка) и забери 240 очков!'
+          brief: 'Игра наоборот! Всего 1 попытка. Угадай самый редкий ответ (6-я строчка) и забери 240 очков!',
+          card: ['Игра наоборот.', 'Одна попытка.', 'Нужен самый редкий ответ.', 'Шестая строчка — 240 очков.']
         },
         {
           id: 'big',
           name: 'Финал · Большая игра',
           type: 'big',
           mult: 1,
-          brief: 'Финал! 45 секунд на 5 вопросов. Банк прошлых раундов уже сгорел. Набери 100+ очков самого финала — забираешь трофейную бутылку и вписываешь имя в Топ-10. При 150+ итог финала удваивается ×2!'
+          brief: 'Финал! 45 секунд на 5 вопросов. Банк прошлых раундов уже сгорел. Набери 100+ очков самого финала — забираешь трофейную бутылку и вписываешь имя в Топ-10. При 150+ итог финала удваивается ×2!',
+          card: ['Большая игра.', '45 секунд, пять вопросов.', 'Нужно 100+ очков финала.', '150+ — итог ×2. Бутылка в бар.']
         }
       ];
 
@@ -1579,6 +1584,8 @@
         bigPhase: 'input',
         bigRevealIdx: 0,
         bigScore: 0,
+        bigCountdown: 3,
+        bigHold: false,
         bigWon: false,
         bigDoubled: false,
         bigFinalTotal: 0,
@@ -2162,17 +2169,30 @@
       function enterBigGamePause(reason) {
         clearOverlaysAndTimers();
         state.bigPhase = 'pause';
+        state.bigCountdown = 3;
+        state.bigHold = false;
         SoundFX.drumroll();
-        hostSay(`${reason} Выдыхаем... 3.5 секунды интриги, и начинаем оглашать результаты!`, 3500, 'neutral');
+        hostSay(reason + ' Обратный отсчёт: три секунды.', 2600, 'neutral');
         render();
-
-        TimerRegistry.setTimeout(() => {
-          state.bigPhase = 'reveal';
-          state.bigRevealIdx = 0;
-          state.bigScore = 0;
-          hostSay('Нажимай кнопку «Открыть ответ №1 ▶», чтобы увидеть свои очки!', 3000, 'happy');
-          render();
-        }, 3500);
+        const tick = (n) => {
+          if (state.bigPhase !== 'pause') return;
+          state.bigCountdown = n;
+          const el = document.getElementById('bigCountNum');
+          if (el) el.textContent = String(n);
+          if (n <= 1) {
+            TimerRegistry.setTimeout(() => {
+              if (state.bigPhase !== 'pause') return;
+              state.bigPhase = 'reveal';
+              state.bigRevealIdx = 0;
+              state.bigScore = 0;
+              hostSay('Нажимай кнопку «Открыть ответ №1 ▶», чтобы увидеть свои очки!', 2800, 'happy');
+              render();
+            }, 1000);
+            return;
+          }
+          TimerRegistry.setTimeout(() => tick(n - 1), 1000);
+        };
+        TimerRegistry.setTimeout(() => tick(2), 1000);
       }
 
       function revealNextBigAnswer() {
@@ -2181,9 +2201,32 @@
         if (i >= 5) return;
 
         const ans = state.bigAnswers[i];
-        const top1 = state.bigQuestions[i].answers[0];
+        const q = state.bigQuestions[i];
+        const ranked = q.answers.slice().sort((a, b) => b.points - a.points);
+        const top1 = ranked[0];
+        const top2 = ranked[1];
+        const gotTop = !!(ans.matchedLabel && top1 && ans.matchedLabel === top1.label);
         state.bigScore += ans.points;
         state.bigRevealIdx += 1;
+
+        if (i === 4) {
+          const line = gotTop && top2
+            ? `Ответ №5: «${ans.text || 'Пас'}» — самый популярный, +${ans.points}! Следом шёл «${top2.label}» (${top2.points}).`
+            : `Ответ №5: «${ans.text || 'Пас'}» — +${ans.points}. Самый популярный: «${top1.label}» (${top1.points}).`;
+          if (ans.points > 0) {
+            SoundFX.hit();
+            Haptics.hit();
+            if (ans.points >= 25) spawnFloatingPoints(`+${ans.points}`);
+          } else SoundFX.miss();
+          hostSay(line, 4200, ans.points > 0 ? 'happy' : 'shock');
+          state.bigHold = true;
+          render();
+          TimerRegistry.setTimeout(() => {
+            state.bigHold = false;
+            finalizeBigGame();
+          }, 4200);
+          return;
+        }
 
         if (ans.points >= 25) {
           SoundFX.hit();
@@ -2283,7 +2326,7 @@
         const best = recs.length ? recs[0].score : 0;
         const tones = ["av-diff-easy", "av-diff-mid", "av-diff-hard", "av-diff-love", "av-diff-secret"];
         const rounds = STAGES.map((st, i) =>
-          '<div class="av-diff ' + tones[i] + '"><span class="av-diff-txt"><b>' + (i + 1) + '. ' + st.name.replace(/^Раунд \d+ · /, "").replace(/^Финал · /, "") + '</b><span>' + st.brief + '</span></span></div>'
+          '<div class="av-diff ' + tones[i] + '"><span class="av-diff-txt"><b>' + (i + 1) + '. ' + st.name.replace(/^Раунд \d+ · /, "").replace(/^Финал · /, "") + '</b><span class="sto-card-lines">' + st.card.map(escapeHtml).join('<br>') + '</span></span></div>'
         ).join("");
         appStage.innerHTML = `
           <p class="av-dos">C:\\SHOTMAN> sto</p>
@@ -2630,7 +2673,9 @@
             </form>
           `;
         } else if (state.bigPhase === 'pause') {
-          topSection = '<div class="feedback-bar is-warn" style="text-align:center;">🥁 Подсчитываем голоса улицы Шотмана... 3.5 секунды!</div>';
+          topSection = '<div class="feedback-bar is-warn big-count" style="text-align:center;"><div class="big-count-num" id="bigCountNum">' + state.bigCountdown + '</div>Обратный отсчёт</div>';
+        } else if (state.bigPhase === 'reveal' && state.bigHold) {
+          topSection = '<div class="feedback-bar is-warn" style="text-align:center;">Александр договаривает пятый ответ. Потом — итог.</div>';
         } else if (state.bigPhase === 'reveal') {
           topSection = `
             <div class="feedback-bar is-hit" style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;">

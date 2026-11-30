@@ -6700,7 +6700,7 @@ function renderGamesHub() {
     crosswords: { id: "crosswords", href: "#/game/crosswords", cover: "game/crosswords.jpg", title: "Шотманские кроссворды", score: "разгадано: " + cwOpen + " / " + CWS.length, blurb: "Кроссворд из киоска на Шотмана. Гоша орёт золотые клетки. Не знаешь слово — ври, как Юрец." },
     av: { id: "av", href: "#/game/av", cover: "game/av.jpg", title: "Помойкобол", score: "отбито: " + avBeatenCount() + " / 6", blurb: "Юрец снизу, колобок сверху. Пилюли с помойки, лазер и просрочка. Кто взял яд — сам сдох. Двор орёт с каждого гола." },
     ark: { id: "ark", href: "#/game/ark", cover: "game/ark.jpg", title: "Алконоид", score: "разбито: " + arkBeatenCount() + " / 10", blurb: "Харя Юрца — ракетка. Десять дворов: от квартиры до Кости. Батя с дробовиком, аптека, камера. Юрец всё равно легенда." },
-    yt: { id: "yt", href: "#/game/yt", cover: "game/yt.jpg", title: "Юртрис", score: "пройдено: " + ytProgress().n + " / 10<br>рекорд: " + ytProgress().best, blurb: "Ламповый тетрис девяностых. Фигурки — цвета героев Шотмана. Десять уровней: сначала скорость, потом мусор снизу." },
+    yt: { id: "yt", href: "#/game/yt", cover: "game/yt.jpg?v=1.123", title: "Юртрис", score: "пройдено: " + ytProgress().n + " / 10<br>рекорд: " + ytProgress().best, blurb: "Ламповый тетрис девяностых. Фигурки — цвета героев Шотмана. Десять уровней: сначала скорость, потом мусор снизу." },
     sto: { id: "sto", href: "#/game/sto", cover: "game/sto.jpg?v=1.117", title: "100 к 1 бутылке", score: "бутылки: " + stoProgress().n + " / 10<br>рекорд: " + stoProgress().best, blurb: "Телешоу двора. Шесть ответов на табло, три промаха, финал на время. Приз — бутылка в бар." },
     svoya: { id: "svoya", href: "#/game/svoya", cover: "game/svoya.jpg", title: "Юрца игра", score: "перья: " + svoyaFeatherIds().length + " / 10<br>рекорд: " + svoyaBest(), blurb: "Своя игра Шотмана. Три раунда, спрятанные коты и аукционы, финал. Перо выбираешь сам, но забрать его можно только от 5000." }
   };
@@ -6956,7 +6956,7 @@ function stopSto() {
 function renderSto() {
   var html = '<a class="back av-back" href="#/game">← Игры</a>' +
     '<div id="sto-root" class="av-host"></div>';
-  return shell(html, "game", null, { hideDock: true }).replace('<div class="page">', '<div class="page av-fill">');
+  return shell(html, "game", null, { hideDock: true }).replace('<div class="page">', '<div class="page av-fill sto-fill">');
 }
 function bindSto() {
   stopSto();
@@ -6965,7 +6965,7 @@ function bindSto() {
   stoHandle = window.YurecSto.mount(el);
 }
 
-var svoyaUi = { screen: "hub", qid: null, picked: null, name: "", wipe: false, anew: false, named: false, bet: 0, fx: false, fameRead: "" };
+var svoyaUi = { screen: "hub", qid: null, picked: null, name: "", wipe: false, anew: false, named: false, bet: 0, fx: false, fameRead: "", cheatOpen: false, cheatMsg: "", introTimer: 0 };
 var svoyaStoriesWin = [
   "Юрец сгрёб фишки в жилетку Олимпика и потащил их в ларёк. Толик не понял номинал, но налил «Путинки» как императору. К утру фишки стали пробками, а Юрец орёт, что выиграл Максидом.",
   "Выигрыш он понёс Светке «на дрель». Светка повесила трубку на слове «номинал». Юрец купил тушёнку, чмокнул портрет и объявил себя акционером Шотмана.",
@@ -7428,6 +7428,20 @@ function svoyaRoundOpen(run) {
   for (i = 0; i < cur.cells.length; i++) if (!cur.cells[i].done) return true;
   return false;
 }
+function svoyaBeginIntro() {
+  svoyaUi.screen = "intro";
+  if (svoyaUi.introTimer) window.clearTimeout(svoyaUi.introTimer);
+  paint();
+  svoyaUi.introTimer = window.setTimeout(function () {
+    svoyaUi.introTimer = 0;
+    if (svoyaUi.screen !== "intro") return;
+    var h = "";
+    try { h = location.hash || ""; } catch (e) { h = ""; }
+    if (h.indexOf("/game/svoya") < 0) return;
+    svoyaUi.screen = "aim";
+    paint();
+  }, 4000);
+}
 function renderSvoya() {
   var pack = svoyaPack();
   var run = svoyaRun();
@@ -7437,7 +7451,11 @@ function renderSvoya() {
     html += '<div class="svoya-hub"><p class="svoya-pitch">Колода грузится…</p></div></div>';
     return shell(html, "game", null, { hideDock: true });
   }
-  if (s === "hub") {
+  if (s === "intro") {
+    var gm = svoyaMaster();
+    html += '<div class="svoya-intro" role="status"><img src="' + (gm ? "game/svoya-gm.jpg?v=1.123" : "game/svoya-player.jpg?v=1.123") + '" alt="" />' +
+      "<p>" + (gm ? "Гроссмейстер Шотмана выходит к табло." : "Юрец готовится сыграть в свою игру.") + "</p></div>";
+  } else if (s === "hub") {
     html += '<div class="svoya-hub"><button type="button" class="svoya-cover" id="svoya-zoom"><img src="game/svoya.jpg" alt="" /></button>' +
       '<p class="svoya-kicker">Игры двора</p><h2>Юрца игра</h2>' +
       '<p class="svoya-blurb">Своя игра Шотмана. Три раунда, финал, перо выбираешь сам. Забрать его можно только от 5000. Все десять — и ты магистр.</p>' +
@@ -7645,7 +7663,7 @@ function bindSvoya() {
     }
   }
   on($("#svoya-zoom"), "click", function () { openZoom("game/svoya.jpg"); });
-  on($("#svoya-play"), "click", function () { svoyaUi.screen = "aim"; paint(); });
+  on($("#svoya-play"), "click", function () { svoyaBeginIntro(); });
   on($("#svoya-cont"), "click", function () {
     var run = svoyaRun();
     if (!run) { svoyaUi.screen = "hub"; paint(); return; }
