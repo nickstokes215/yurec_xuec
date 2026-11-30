@@ -156,6 +156,13 @@ export function noteVisit(path: string) {
   else if (p === "/changelog" || p.startsWith("/changelog/")) noteFlag("journal");
   else if (p === "/offline" || p.startsWith("/offline/")) noteFlag("offline");
   else if (p === "/zashkvary" || p.startsWith("/zashkvary/")) noteFlag("zash");
+  else if (p === "/wall" || p.startsWith("/wall/")) noteFlag("wall");
+  else if (p === "/ideas" || p.startsWith("/ideas/")) noteFlag("ideas");
+  else if (p === "/channel" || p.startsWith("/channel/")) noteFlag("channel");
+  else if (p === "/videos/shorts" || p.startsWith("/videos/shorts/")) noteFlag("shorts");
+  else if (p === "/videos/call" || p.startsWith("/videos/call/")) noteFlag("calls");
+  else if (p === "/game/sto" || p.startsWith("/game/sto/")) noteFlag("sto");
+  else if (p === "/game/yt" || p.startsWith("/game/yt/")) noteFlag("yt");
   else if (p.startsWith("/press/") || p === "/videos/press" || p.startsWith("/videos/press")) noteFlag("press");
   else if (p.startsWith("/characters/") && p !== "/characters/" && p !== "/characters") {
     const id = decodeURIComponent(p.slice("/characters/".length).split("/")[0] || "");
@@ -299,12 +306,160 @@ function chatHasUser(): boolean {
   }
 }
 
+function jsonArr(key: string): unknown[] {
+  try {
+    const raw = JSON.parse(localStorage.getItem(key) || "[]") as unknown;
+    return Array.isArray(raw) ? raw : [];
+  } catch {
+    return [];
+  }
+}
+
+function maxField(key: string, field: string): number {
+  let best = 0;
+  for (const row of jsonArr(key)) {
+    if (!row || typeof row !== "object") continue;
+    const n = Number((row as Record<string, unknown>)[field]);
+    if (n > best) best = n;
+  }
+  return best;
+}
+
+function lossSum(key: string): number {
+  try {
+    const raw = JSON.parse(localStorage.getItem(key) || "{}") as Record<string, { l?: number }>;
+    let n = 0;
+    for (const row of Object.values(raw)) n += Number(row && row.l) || 0;
+    return n;
+  } catch {
+    return 0;
+  }
+}
+
+function lsGet(key: string): string {
+  try {
+    return localStorage.getItem(key) || "";
+  } catch {
+    return "";
+  }
+}
+
+function hasPrize(id: string): boolean {
+  return jsonArr("yurec-yt-prizes").some((x) => x === id);
+}
+
+function ytCleared10(): boolean {
+  try {
+    const raw = JSON.parse(localStorage.getItem("yurec-yt-clears") || "{}") as Record<string, unknown>;
+    return Boolean(raw["10"]);
+  } catch {
+    return false;
+  }
+}
+
+function extraAch(id: string, readSize: number, chars: Record<string, number>): boolean | null {
+  const featherN = readFeathers().length;
+  const svoyaTop = bestScore();
+  switch (id) {
+    case "perya":
+      return featherN >= 10;
+    case "porog":
+      return svoyaTop >= 5000;
+    case "magistr":
+      return svoyaTop >= 15000;
+    case "pyatpartiy":
+      return playsCount() >= 5;
+    case "yturok":
+      return lsGet("yurec-yt-seen-tut") === "1";
+    case "ytline":
+      return hasPrize("first-line");
+    case "ytquad":
+      return hasPrize("yurtris-quad");
+    case "ytpyat":
+      return maxField("yurec-yt-scores", "score") >= 5000;
+    case "ytdesyat":
+      return maxField("yurec-yt-scores", "score") >= 10000;
+    case "ytimp":
+      return hasPrize("champion-10") || ytCleared10();
+    case "stoigra":
+      return flag("sto");
+    case "stourok":
+      return lsGet("yurec-sto-lesson") === "1";
+    case "stoimya":
+      return jsonArr("yurec_100to1_records_v6").length >= 1;
+    case "stodva":
+      return maxField("yurec_100to1_records_v6", "score") >= 150;
+    case "butylka":
+      return jsonArr("yurec_100to1_bar_v6").length >= 1;
+    case "barotkryt":
+      return jsonArr("yurec_100to1_bar_v6").length >= 10;
+    case "desyatpor":
+      return lossSum("yurec-av-stats") + lossSum("yurec-ark-stats") >= 10;
+    case "zhalost":
+      return lossSum("yurec-ark-stats") >= 3;
+    case "desyatsetok":
+      return CROSSWORDS.filter((cw) => endingsOf(cw.id).length > 0).length >= 10;
+    case "trifinal":
+      return QUEST_IDS.some((qid) => endingsOf(qid).length >= 3);
+    case "poldvora":
+      return Object.keys(chars).length >= 15;
+    case "stena":
+      return flag("wall");
+    case "idei":
+      return flag("ideas");
+    case "kanal":
+      return flag("channel");
+    case "shorty":
+      return flag("shorts");
+    case "zvonok":
+      return flag("calls");
+    case "vidzhet":
+      return lsGet("yurec-widget-card") === "1" || lsGet("yurec-widget-interval") !== "";
+    case "vibr":
+      return lsGet("yurec-vibrate") === "0";
+    case "negasni":
+      return lsGet("yurec-keep-awake") === "0";
+    case "shrift":
+      return lsGet("yurec-font") !== "" && lsGet("yurec-font") !== "19";
+    case "otkrytka":
+      return lsGet("yurec-postcard") !== "";
+    case "vkarmane":
+      return jsonArr("yurec-offline-ids").length >= 1;
+    case "poltinnik":
+      return readSize >= 50;
+    case "sotnya":
+      return readSize >= 100;
+    case "lyudmila":
+      return Boolean(chars.lyudmila);
+    case "drobovik":
+      return Boolean(chars.drobovik);
+    case "xiaomi":
+      return Boolean(chars.xiaomi);
+    case "kurtka":
+      return Boolean(chars.kurtka);
+    case "zhileto":
+      return Boolean(chars.zhiletka);
+    case "bamsi":
+      return Boolean(chars.bamsi);
+    case "leva":
+      return Boolean(chars.leva);
+    case "nitka":
+      return Boolean(chars.nitka);
+    case "raduga":
+      return Boolean(chars.raduga);
+    default:
+      return null;
+  }
+}
+
 function qualified(id: string): boolean {
   const base = readBase();
   const meta = readMeta();
   const read = new Set(base ? meta.seen : readSlugs("yurec-read"));
   const av = liveWins("yurec-av-wins", base ? base.av : undefined);
   const ark = liveWins("yurec-ark-wins", base ? base.ark : undefined);
+  const extra = extraAch(id, read.size, meta.chars);
+  if (extra !== null) return extra;
   switch (id) {
     case "rjumka":
       return read.size >= 1;
@@ -496,17 +651,6 @@ function qualified(id: string): boolean {
       } catch {
         return false;
       }
-    case "pero_yurec":
-    case "pero_gosha":
-    case "pero_tolik":
-    case "pero_shotman":
-    case "pero_nlo":
-    case "pero_sveta":
-    case "pero_zina":
-    case "pero_lysy":
-    case "pero_tsar":
-    case "pero_batya":
-      return readFeathers().some((fid) => fid === id.slice(5));
     default:
       return false;
   }

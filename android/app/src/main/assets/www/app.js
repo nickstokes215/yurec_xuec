@@ -3167,6 +3167,13 @@ function noteAchVisit(path) {
   else if (p === "/changelog") noteAchFlag("journal");
   else if (p === "/offline") noteAchFlag("offline");
   else if (p === "/zashkvary") noteAchFlag("zash");
+  else if (p === "/wall") noteAchFlag("wall");
+  else if (p === "/ideas") noteAchFlag("ideas");
+  else if (p === "/channel") noteAchFlag("channel");
+  else if (p === "/videos/shorts") noteAchFlag("shorts");
+  else if (p === "/videos/call") noteAchFlag("calls");
+  else if (p === "/game/sto") noteAchFlag("sto");
+  else if (p === "/game/yt") noteAchFlag("yt");
   else if (p.indexOf("/press/") === 0 || p === "/videos/press") noteAchFlag("press");
   else if (p.indexOf("/characters/") === 0 && p !== "/characters/" && p !== "/characters") {
     var cid = decodeURIComponent((p.split("/")[2] || "").split("?")[0]);
@@ -3330,6 +3337,103 @@ function winsOf(key) {
     return raw && typeof raw === "object" ? raw : {};
   } catch (e) { return {}; }
 }
+function achLs(key) {
+  try { return localStorage.getItem(key) || ""; } catch (e) { return ""; }
+}
+function achArr(key) {
+  try {
+    var raw = JSON.parse(localStorage.getItem(key) || "[]");
+    return Array.isArray(raw) ? raw : [];
+  } catch (e) { return []; }
+}
+function achMax(key, field) {
+  var arr = achArr(key), i, n, best = 0;
+  for (i = 0; i < arr.length; i++) {
+    if (!arr[i] || typeof arr[i] !== "object") continue;
+    n = Number(arr[i][field]);
+    if (n > best) best = n;
+  }
+  return best;
+}
+function achLoss(key) {
+  var n = 0, k, raw;
+  try { raw = JSON.parse(localStorage.getItem(key) || "{}"); } catch (e) { return 0; }
+  for (k in raw) if (raw[k] && typeof raw[k] === "object") n += Number(raw[k].l) || 0;
+  return n;
+}
+function achHasPrize(pid) {
+  return achArr("yurec-yt-prizes").indexOf(pid) !== -1;
+}
+function achExtra(id, readSize, chars) {
+  var feathers, hall, i, top = 0, cws, solved, quests, bestEnds, ends, ch;
+  chars = chars || {};
+  if (id === "perya" || id === "porog" || id === "magistr" || id === "pyatpartiy") {
+    feathers = achArr("yurec-svoya-feathers");
+    hall = achArr("yurec-svoya-hall");
+    for (i = 0; i < hall.length; i++) if (hall[i] && Number(hall[i].score) > top) top = Number(hall[i].score);
+  }
+  if (id === "perya") return feathers.length >= 10;
+  if (id === "porog") return top >= 5000;
+  if (id === "magistr") return top >= 15000;
+  if (id === "pyatpartiy") return Number(achLs("yurec-svoya-plays") || "0") >= 5;
+  if (id === "yturok") return achLs("yurec-yt-seen-tut") === "1";
+  if (id === "ytline") return achHasPrize("first-line");
+  if (id === "ytquad") return achHasPrize("yurtris-quad");
+  if (id === "ytpyat") return achMax("yurec-yt-scores", "score") >= 5000;
+  if (id === "ytdesyat") return achMax("yurec-yt-scores", "score") >= 10000;
+  if (id === "ytimp") {
+    if (achHasPrize("champion-10")) return true;
+    try { return !!JSON.parse(achLs("yurec-yt-clears") || "{}")["10"]; } catch (e1) { return false; }
+  }
+  if (id === "stoigra") return !!readAchMeta().f.sto;
+  if (id === "stourok") return achLs("yurec-sto-lesson") === "1";
+  if (id === "stoimya") return achArr("yurec_100to1_records_v6").length >= 1;
+  if (id === "stodva") return achMax("yurec_100to1_records_v6", "score") >= 150;
+  if (id === "butylka") return achArr("yurec_100to1_bar_v6").length >= 1;
+  if (id === "barotkryt") return achArr("yurec_100to1_bar_v6").length >= 10;
+  if (id === "desyatpor") return achLoss("yurec-av-stats") + achLoss("yurec-ark-stats") >= 10;
+  if (id === "zhalost") return achLoss("yurec-ark-stats") >= 3;
+  if (id === "desyatsetok") {
+    cws = window.YUREC_CROSSWORDS || [];
+    solved = 0;
+    for (i = 0; i < cws.length; i++) if (endingsOf(cws[i].id).length) solved++;
+    return solved >= 10;
+  }
+  if (id === "trifinal") {
+    quests = ["day", "olimpik", "tsar", "mirage", "dinner"];
+    bestEnds = 0;
+    for (i = 0; i < quests.length; i++) {
+      ends = endingsOf(quests[i]).length;
+      if (ends > bestEnds) bestEnds = ends;
+    }
+    return bestEnds >= 3;
+  }
+  if (id === "poldvora") return Object.keys(chars).length >= 15;
+  ch = readAchMeta().f || {};
+  if (id === "stena") return !!ch.wall;
+  if (id === "idei") return !!ch.ideas;
+  if (id === "kanal") return !!ch.channel;
+  if (id === "shorty") return !!ch.shorts;
+  if (id === "zvonok") return !!ch.calls;
+  if (id === "vidzhet") return achLs("yurec-widget-card") === "1" || achLs("yurec-widget-interval") !== "";
+  if (id === "vibr") return achLs("yurec-vibrate") === "0";
+  if (id === "negasni") return achLs("yurec-keep-awake") === "0";
+  if (id === "shrift") return achLs("yurec-font") !== "" && achLs("yurec-font") !== "19";
+  if (id === "otkrytka") return achLs("yurec-postcard") !== "";
+  if (id === "vkarmane") return achArr("yurec-offline-ids").length >= 1;
+  if (id === "poltinnik") return readSize >= 50;
+  if (id === "sotnya") return readSize >= 100;
+  if (id === "lyudmila") return !!chars.lyudmila;
+  if (id === "drobovik") return !!chars.drobovik;
+  if (id === "xiaomi") return !!chars.xiaomi;
+  if (id === "kurtka") return !!chars.kurtka;
+  if (id === "zhileto") return !!chars.zhiletka;
+  if (id === "bamsi") return !!chars.bamsi;
+  if (id === "leva") return !!chars.leva;
+  if (id === "nitka") return !!chars.nitka;
+  if (id === "raduga") return !!chars.raduga;
+  return null;
+}
 function achQualified(id) {
   var b = achBase();
   var metaEarly = readAchMeta();
@@ -3342,6 +3446,8 @@ function achQualified(id) {
   var stories = window.STORIES || [];
   var cws = window.YUREC_CROSSWORDS || [];
   var quests = ["day", "olimpik", "tsar", "mirage", "dinner"];
+  var extra = achExtra(id, read.length, metaEarly.chars || {});
+  if (extra !== null) return extra;
   if (id === "rjumka") return read.length >= 1;
   if (id === "serii") {
     for (i = 0; i < stories.length; i++) if (stories[i].kind === "episode" && !set[stories[i].slug]) return false;
@@ -3521,12 +3627,6 @@ function achQualified(id) {
   }
   if (id === "avchamp") {
     try { return localStorage.getItem("yurec-av-clean") === "1"; } catch (e5) { return false; }
-  }
-  if (id.indexOf("pero_") === 0) {
-    try {
-      var feathers = JSON.parse(localStorage.getItem("yurec-svoya-feathers") || "[]");
-      return Array.isArray(feathers) && feathers.indexOf(id.slice(5)) !== -1;
-    } catch (e6) { return false; }
   }
   return false;
 }
