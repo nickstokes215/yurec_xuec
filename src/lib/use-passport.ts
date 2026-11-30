@@ -201,7 +201,7 @@ export function collectPassport(): PassportData {
     { k: "Алконоид", v: `${arkN} / ${ARK_CHAIN.length}`, gold: arkN === ARK_CHAIN.length },
     { k: "Юрца игра", v: `${svoyaPlays() ? `рекорд ${svoyaBest()}` : "ещё не играл"}, перья ${feathers} / 10`, gold: feathers >= 10 || svoyaBest() >= 15000 },
     { k: "Юртрис", v: `пройдено ${ytN} / 10${ytBest ? `, рекорд ${ytBest}` : ""}`, gold: ytN >= 10 },
-    { k: "100 к 1 бутылке", v: `рекорд ${stoBest}, бутылок ${Math.min(stoN, 5)} / 5`, gold: stoN >= 5 },
+    { k: "100 к 1 бутылке", v: `рекорд ${stoBest}, бутылок ${Math.min(stoN, 10)} / 10`, gold: stoN >= 10 },
     { k: "Мир Юрца", v: `патруль ${worldBest}, точек ${worldPins}`, gold: worldPins > 0 },
     { k: "Стена подъезда", v: wallN ? ruNoun(wallN, "надпись", "надписи", "надписей") : "мел ещё сухой", gold: wallN >= 10 },
     { k: "Зашквары двора", v: `${achN} / ${ACH_TOTAL}`, gold: achN >= ACH_TOTAL },

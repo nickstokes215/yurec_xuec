@@ -5550,7 +5550,7 @@ function collectPassport() {
     { k: "Алконоид", v: arkN + " / " + arkIds.length, gold: arkN === arkIds.length },
     { k: "Юрца игра", v: (svoyaPlays() ? ("рекорд " + svoyaBest()) : "ещё не играл") + ", перья " + svoyaFeatherN() + " / 10", gold: svoyaFeatherN() >= 10 || svoyaBest() >= 15000 },
     { k: "Юртрис", v: "пройдено " + yt.n + " / 10" + (yt.best ? ", рекорд " + yt.best : ""), gold: yt.n >= 10 },
-    { k: "100 к 1 бутылке", v: "рекорд " + sto.best + ", бутылок " + Math.min(sto.n, 5) + " / 5", gold: sto.n >= 5 },
+    { k: "100 к 1 бутылке", v: "рекорд " + sto.best + ", бутылок " + Math.min(sto.n, 10) + " / 10", gold: sto.n >= 10 },
     { k: "Мир Юрца", v: "патруль " + world.best + ", точек " + world.pins, gold: world.pins > 0 },
     { k: "Стена подъезда", v: wallN ? ruNoun(wallN, "надпись", "надписи", "надписей") : "мел ещё сухой", gold: wallN >= 10 },
     { k: "Зашквары двора", v: achCount() + " / " + ACH_ITEMS.length, gold: achCount() >= ACH_ITEMS.length },
@@ -6803,7 +6803,7 @@ function renderGamesHub() {
     av: { id: "av", href: "#/game/av", cover: "game/av.jpg", title: "Помойкобол", score: "отбито: " + avBeatenCount() + " / 6", blurb: "Юрец снизу, колобок сверху. Пилюли с помойки, лазер и просрочка. Кто взял яд — сам сдох. Двор орёт с каждого гола." },
     ark: { id: "ark", href: "#/game/ark", cover: "game/ark.jpg", title: "Алконоид", score: "разбито: " + arkBeatenCount() + " / 10", blurb: "Харя Юрца — ракетка. Десять дворов: от квартиры до Кости. Батя с дробовиком, аптека, камера. Юрец всё равно легенда." },
     yt: { id: "yt", href: "#/game/yt", cover: "game/yt.jpg", title: "Юртрис", score: "пройдено: " + ytProgress().n + " / 10<br>рекорд: " + ytProgress().best, blurb: "Ламповый тетрис девяностых. Фигурки — цвета героев Шотмана. Десять уровней: сначала скорость, потом мусор снизу." },
-    sto: { id: "sto", href: "#/game/sto", cover: "game/sto.jpg?v=1.117", title: "100 к 1 бутылке", score: "бутылки: " + stoProgress().n + " / 5<br>рекорд: " + stoProgress().best, blurb: "Телешоу двора. Шесть ответов на табло, три промаха, финал на время. Приз — бутылка в бар." },
+    sto: { id: "sto", href: "#/game/sto", cover: "game/sto.jpg?v=1.117", title: "100 к 1 бутылке", score: "бутылки: " + stoProgress().n + " / 10<br>рекорд: " + stoProgress().best, blurb: "Телешоу двора. Шесть ответов на табло, три промаха, финал на время. Приз — бутылка в бар." },
     svoya: { id: "svoya", href: "#/game/svoya", cover: "game/svoya.jpg", title: "Юрца игра", score: "перья: " + svoyaFeatherIds().length + " / 10<br>рекорд: " + svoyaBest(), blurb: "Своя игра Шотмана. Три раунда, спрятанные коты и аукционы, финал. Десять перьев, выбираешь сам." }
   };
   var ids = orderedGameIds();

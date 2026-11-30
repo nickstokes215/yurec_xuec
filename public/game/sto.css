@@ -806,15 +806,37 @@
       margin-bottom: 6px;
     }
   
-#sto-root { position: relative; min-height: 100%; color: var(--fg); }
-#sto-root .studio-shell { max-width: none; margin: 0; padding: 0 0 8px; background: transparent; }
+#sto-root {
+  position: relative;
+  flex: 1 1 auto;
+  min-height: 0;
+  max-height: 100%;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  color: var(--fg);
+}
+#sto-root .studio-shell {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow-x: hidden;
+  overflow-y: auto;
+  -webkit-overflow-scrolling: touch;
+  max-width: none;
+  margin: 0;
+  padding: 8px 10px 12px;
+  background: transparent;
+}
 #sto-root .studio-spotlights { display: none; }
 #sto-root .tv-header { background: var(--surface); border-color: var(--gold); box-shadow: none; }
-#sto-root .tv-stage { background: transparent; border: 0; box-shadow: none; padding: 4px 0 8px; }
+#sto-root .tv-stage { background: transparent; border: 0; box-shadow: none; padding: 8px 2px 12px; }
 #sto-root h3 { text-align: center; margin: 4px 0 0; }
 #sto-root .av-lead, #sto-root .av-sheet { text-align: center; }
-#sto-root .sto-play { justify-content: center; background: var(--gold); color: #1a1408; font-weight: 800; margin-top: 8px; }
-#sto-root .av-info.sto-help { margin-top: 12px; }
+#sto-root .sto-play { justify-content: center; background: var(--gold); color: #1a1408; font-weight: 800; margin: 12px 0 4px; }
+#sto-root .av-diffs { margin-top: 12px; gap: 10px; }
+#sto-root .av-info.sto-help,
+#sto-root .av-cheat-btn,
+#sto-root .av-reset { margin-top: 10px; }
 #sto-root .sto-help-rules { background: #3d5c4a; color: #eaf3e4; }
 #sto-root .sto-help-rec { background: #5c3d7a; color: #f6eefe; }
 #sto-root .sto-help-bar { background: #1d6b66; color: #e7fffb; }
@@ -825,8 +847,73 @@
 #sto-root .tv-btn { background: var(--elevated); color: var(--fg); border-color: transparent; }
 #sto-root .tv-btn-gold, #sto-root .av-cheat-go { background: var(--gold); color: #1a1408; }
 #sto-root .card-back { background: #163528; }
-#sto-root .host-dock { position: sticky; bottom: 0; z-index: 6; background: var(--bg); }
+#sto-root .card-face > div { min-width: 0; flex: 1; }
+#sto-root .card-label {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  min-width: 0;
+}
+#sto-root .round-banner { gap: 10px; margin-bottom: 12px; }
+#sto-root .input-row { flex-wrap: wrap; gap: 10px; margin: 4px 0 12px; }
+#sto-root .input-row .tv-btn { min-height: 44px; padding: 10px 14px; }
+#sto-root .footer-actions {
+  justify-content: stretch;
+  align-items: stretch;
+  gap: 10px;
+  margin: 12px 0 8px;
+  padding: 0;
+}
+#sto-root .footer-actions .tv-btn {
+  flex: 1 1 148px;
+  min-height: 44px;
+  white-space: normal;
+  text-align: center;
+  line-height: 1.25;
+  padding: 10px 12px;
+}
+#sto-root .host-dock {
+  position: relative;
+  left: auto;
+  right: auto;
+  bottom: auto;
+  transform: none;
+  width: auto;
+  max-width: none;
+  flex: 0 0 auto;
+  z-index: 6;
+  margin: 0;
+  padding: 8px 10px 8px;
+  gap: 10px;
+  background: var(--bg);
+  border-top: 1px solid rgba(255, 212, 82, 0.35);
+  box-sizing: border-box;
+}
+#sto-root .host-avatar-box { width: 58px; height: 58px; }
+#sto-root .host-bubble { padding: 8px 10px; }
 #sto-root .bottle-icon { height: 92px; display: flex; align-items: center; justify-content: center; }
 #sto-root .bottle-icon img { width: 72px; height: 72px; object-fit: cover; border-radius: 12px; }
 #sto-root .bottle-card:not(.is-owned) .bottle-icon img { filter: grayscale(1) brightness(0.45); }
+#sto-root button.bottle-card {
+  width: 100%;
+  font: inherit;
+  color: inherit;
+  cursor: pointer;
+  appearance: none;
+  -webkit-appearance: none;
+}
+#sto-root button.bottle-card.is-owned:active { transform: translateY(1px); }
+#sto-root .bottle-modal { border-color: var(--gold); text-align: center; max-height: min(86dvh, 640px); overflow-y: auto; }
+#sto-root .bottle-modal img {
+  width: min(220px, 70vw);
+  height: min(220px, 70vw);
+  object-fit: cover;
+  border-radius: 16px;
+  border: 2px solid var(--gold);
+  margin: 0 auto 10px;
+  display: block;
+}
+#sto-root .bottle-modal-name { font-size: 22px; font-weight: 900; color: var(--gold); margin-bottom: 4px; }
+#sto-root .bottle-modal-desc { font-size: 13px; color: var(--cyan-tv); font-weight: 800; margin-bottom: 8px; }
+#sto-root .bottle-modal-tale { font-size: 14px; line-height: 1.45; color: #eef5ff; margin: 0 0 14px; text-align: left; }
 #sto-root .av-diff { cursor: default; }
