@@ -177,6 +177,13 @@ export function readNotesPlan(): NotePlan {
     const upd = asChan(raw.upd, fb.upd);
     if (dev.mode === "span") dev.mode = "clock";
     if (upd.mode === "span") upd.mode = "clock";
+    if (upd.date && !dev.date) {
+      dev.date = upd.date;
+      delete upd.date;
+      const moved = { day, dev, upd };
+      writePlan(moved);
+      return moved;
+    }
     return { day, dev, upd };
   } catch {
     return fb;
@@ -386,12 +393,12 @@ function armChan(id: "day" | "dev" | "upd", chan: NoteChan, forceNextDay: boolea
   clearTimer(id);
   if (id === "dev" && !isDeveloper()) return;
   if (!chan.on) return;
-  if (id === "upd" && chan.date && /^\d{4}-\d{2}-\d{2}$/.test(chan.date)) {
+  if (id === "dev" && chan.date && /^\d{4}-\d{2}-\d{2}$/.test(chan.date)) {
     const min = chan.min >= 0 && chan.min <= 1439 ? chan.min : 8 * 60;
     const wait = datedWait(chan.date, min);
     if (wait < 0) return;
     timers[id] = window.setTimeout(() => {
-      void checkUpdateWeb();
+      show(DEV_LINE, "yurec-dev");
     }, wait);
     return;
   }

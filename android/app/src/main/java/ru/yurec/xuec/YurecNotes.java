@@ -264,11 +264,13 @@ public class YurecNotes {
         ed.putInt(id + "_min", min);
         if ("random".equals(mode) && min >= 0) ed.putInt(id + "_roll", min);
         if ("day".equals(id)) ed.putInt("clock", "span".equals(mode) ? -1 : min);
-        if ("upd".equals(id)) {
+        if ("dev".equals(id)) {
             String date = o.optString("date", "");
-            if (date != null && date.matches("\\d{4}-\\d{2}-\\d{2}")) ed.putString("upd_date", date);
-            else ed.remove("upd_date");
+            if (date != null && date.matches("\\d{4}-\\d{2}-\\d{2}")) ed.putString("dev_date", date);
+            else ed.remove("dev_date");
+            ed.remove("upd_date");
         }
+        if ("upd".equals(id)) ed.remove("upd_date");
         ed.apply();
     }
 
@@ -296,8 +298,9 @@ public class YurecNotes {
         o.put("on", p.getBoolean(id + "_on", defOn));
         o.put("mode", mode);
         o.put("min", min);
-        if ("upd".equals(id)) {
-            String date = p.getString("upd_date", "");
+        if ("dev".equals(id)) {
+            String date = p.getString("dev_date", "");
+            if (date == null || !date.matches("\\d{4}-\\d{2}-\\d{2}")) date = p.getString("upd_date", "");
             if (date != null && date.matches("\\d{4}-\\d{2}-\\d{2}")) o.put("date", date);
         }
         return o;
@@ -334,8 +337,9 @@ public class YurecNotes {
             clock = roll;
         }
         if (clock < 0 || clock > 1439) clock = 480;
-        if ("upd".equals(id)) {
-            String date = p.getString("upd_date", "");
+        if ("dev".equals(id)) {
+            String date = p.getString("dev_date", "");
+            if (date == null || !date.matches("\\d{4}-\\d{2}-\\d{2}")) date = p.getString("upd_date", "");
             if (date != null && date.matches("\\d{4}-\\d{2}-\\d{2}")) {
                 String[] parts = date.split("-");
                 Calendar day = Calendar.getInstance();

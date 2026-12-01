@@ -3361,6 +3361,16 @@ function achLoss(key) {
   for (k in raw) if (raw[k] && typeof raw[k] === "object") n += Number(raw[k].l) || 0;
   return n;
 }
+function achWorldNum(key) {
+  var raw = achLs(key).replace(/^\s+|\s+$/g, "");
+  if (!raw) return 0;
+  var n = Number(raw);
+  if (!isNaN(n)) return n;
+  try {
+    var v = JSON.parse(raw);
+    return typeof v === "number" ? v : Number(v) || 0;
+  } catch (e) { return 0; }
+}
 function achHasPrize(pid) {
   return achArr("yurec-yt-prizes").indexOf(pid) !== -1;
 }
@@ -3420,7 +3430,13 @@ function achExtra(id, readSize, chars) {
   if (id === "negasni") return achLs("yurec-keep-awake") === "0";
   if (id === "shrift") return achLs("yurec-font") !== "" && achLs("yurec-font") !== "19";
   if (id === "otkrytka") return achLs("yurec-postcard") !== "";
-  if (id === "vkarmane") return achArr("yurec-offline-ids").length >= 1;
+  if (id === "vkarmane") return achArr("yurec-offline-ids").length >= 1 || achArr("yurec-world-visited").length >= 5;
+  if (id === "mir") return achLs("yurec-world-open") === "1";
+  if (id === "patrul") return achWorldNum("yurec-world-best") >= 3;
+  if (id === "goshapol") return achWorldNum("yurec-world-gosha-best") >= 1;
+  if (id === "oborona") return achWorldNum("yurec-world-vodka-best") >= 1;
+  if (id === "mel") return achArr("yurec-wall").length >= 1;
+  if (id === "desyatmel") return achArr("yurec-wall").length >= 10;
   if (id === "poltinnik") return readSize >= 50;
   if (id === "sotnya") return readSize >= 100;
   if (id === "lyudmila") return !!chars.lyudmila;
@@ -3503,8 +3519,9 @@ function achQualified(id) {
     return true;
   }
   if (id === "zhilet") {
-    if (b) return !!metaEarly.f.relic;
-    try { return localStorage.getItem(PAID_KEY) === "1" || localStorage.getItem(DEV_KEY) === "1"; } catch (e) { return false; }
+    var vest = !!(metaEarly.chars && metaEarly.chars.zhiletka);
+    if (b) return !!metaEarly.f.relic || vest;
+    try { return vest || localStorage.getItem(PAID_KEY) === "1"; } catch (e) { return vest; }
   }
   if (id === "groza") {
     if (b) return !!metaEarly.f.reegg;
@@ -4484,6 +4501,13 @@ function readNotesPlan() {
     var upd = notesChan(raw.upd, fb.upd);
     if (dev.mode === "span") dev.mode = "clock";
     if (upd.mode === "span") upd.mode = "clock";
+    if (upd.date && !dev.date) {
+      dev.date = upd.date;
+      delete upd.date;
+      var moved = { day: notesChan(raw.day, fb.day), dev: dev, upd: upd };
+      writeNotesPlan(moved);
+      return moved;
+    }
     return { day: notesChan(raw.day, fb.day), dev: dev, upd: upd };
   } catch (e) { return fb; }
 }
@@ -4552,15 +4576,15 @@ function notesLane(id, title, text, allowSpan) {
       '<span>Своё время</span><span class="pill' + (own ? " on" : "") + '">' + (own ? "включено" : "выключено") + "</span></button>";
   }
   html += '<div class="notes-when"><span>Когда стучать</span><input type="time" data-note-time="' + id + '" value="' + shown + '"' + (timed ? "" : " disabled") + " /></div>";
-  if (id === "upd") {
+  if (id === "dev") {
     var hasDate = chan.date && /^\d{4}-\d{2}-\d{2}$/.test(chan.date);
     html += '<button type="button" class="set-switch" data-note-date="' + id + '" role="switch" aria-checked="' + (hasDate ? "true" : "false") + '" style="margin-top:8px">' +
       '<span>Своя дата</span><span class="pill' + (hasDate ? " on" : "") + '">' + (hasDate ? "включено" : "выключено") + "</span></button>";
     if (hasDate) {
       html += '<div class="notes-when"><span>Какой день</span><input type="date" data-note-day="' + id + '" value="' + chan.date + '" /></div>' +
-        '<p class="subtle">Один раз: ' + chan.date + " в " + shown + ". Потом молчит, пока дату не сменишь или не снимешь.</p>";
+        '<p class="subtle">Один раз: ' + chan.date + " в " + shown + ". День сброса лимитов. Потом молчит, пока дату не сменишь или не снимешь.</p>";
     } else {
-      html += '<p class="subtle">Без даты стук каждый день в выбранный час.</p>';
+      html += '<p class="subtle">Без даты стук каждый день в выбранный час. Дата — день, когда сбросятся лимиты.</p>';
     }
   }
   html += '<div class="notes-pair"><button type="button" class="btn" data-note-rand="' + id + '">Рандом</button>' +
@@ -4744,8 +4768,8 @@ function renderSettings() {
       '<button type="button" class="btn wide off notes-ask" id="notes-ask">Разрешить уведомления</button>' +
       '<p class="subtle" id="notes-perm" style="text-align:center;margin-top:8px">' + notesPermText(notesPermNow()) + "</p>" +
       notesLane("day", "Двор", "Один стук: то про сборник, то про игру. Выключишь своё время — стук через сутки после прошлого.", true) +
-      notesLane("dev", "Разработка", "Зайти в Grok и продолжить двор. Лимиты сбрасываются в разное время, поэтому час подводится вручную. Канал по умолчанию выключен.", false) +
-      notesLane("upd", "Обновления", "В выбранный час телефон проверяет GitHub. Если версия новее — придёт стук. Дату можно задать отдельно: без неё стук каждый день, с ней — один раз в этот день и час.", false) +
+      notesLane("dev", "Разработка", "Зайти в Grok и продолжить двор. Лимиты сбрасываются в разное время: час и день сброса ставишь сам. Канал по умолчанию выключен.", false) +
+      notesLane("upd", "Обновления", "В выбранный час телефон проверяет GitHub. Если версия новее — придёт стук.", false) +
       '<button type="button" class="set-switch" id="notes-boot" role="switch" aria-checked="' + (notesBootOn() ? "true" : "false") + '">' +
         "<span>Проверять обновления при запуске</span><span class=\"pill" + (notesBootOn() ? " on" : "") + '">' + (notesBootOn() ? "включено" : "выключено") + "</span></button>" +
       '<p class="subtle">Если выключить, при открытии сборника GitHub не спрашивается. Суточный стук канала «Обновления» остаётся.</p>' +
@@ -8763,6 +8787,7 @@ function bindYardMap() {
 }
 var ywHandle = null;
 function closeYardWorld() {
+  var had = !!document.getElementById("yw-overlay");
   if (ywHandle && ywHandle.destroy) {
     try { ywHandle.destroy(); } catch (e) {}
   }
@@ -8773,9 +8798,14 @@ function closeYardWorld() {
     document.documentElement.classList.remove("av-nodock");
     document.body.classList.remove("av-nodock");
   } catch (e2) {}
+  if (had) {
+    try { evaluateAchievements(); } catch (e3) {}
+  }
 }
 function openYardWorld() {
   closeYardWorld();
+  try { localStorage.setItem("yurec-world-open", "1"); } catch (e0) {}
+  try { evaluateAchievements(); } catch (e1) {}
   var ov = document.createElement("div");
   ov.id = "yw-overlay";
   ov.className = "yw-overlay";

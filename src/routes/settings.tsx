@@ -205,10 +205,10 @@ function NoteLane({
               />
             </label>
           ) : (
-            <p className="mt-2 text-[12px] leading-relaxed text-subtle">Без даты стук каждый день в выбранный час.</p>
+            <p className="mt-2 text-[12px] leading-relaxed text-subtle">Без даты стук каждый день в выбранный час. Дата — день, когда сбросятся лимиты.</p>
           )}
           {dated ? (
-            <p className="mt-2 text-[12px] leading-relaxed text-gold">Один раз: {chan.date} в {shown}. Потом молчит, пока дату не сменишь или не снимешь.</p>
+            <p className="mt-2 text-[12px] leading-relaxed text-gold">Один раз: {chan.date} в {shown}. День сброса лимитов. Потом молчит, пока дату не сменишь или не снимешь.</p>
           ) : null}
         </>
       ) : null}
@@ -1074,8 +1074,9 @@ function SettingsPage() {
         {dev.on ? (
           <NoteLane
             title="Разработка"
-            text="Зайти в тот же чат, что открывает кнопка «Открыть разработку». Лимиты сбрасываются в разное время, поэтому час подводится вручную. Канал по умолчанию выключен."
+            text="Зайти в тот же чат, что открывает кнопка «Открыть разработку». Лимиты сбрасываются в разное время: час и день сброса ставишь сам. Канал по умолчанию выключен."
             chan={notesPlan.dev}
+            allowDate
             onChange={(chan) => {
               const next = setNotesPlan({ ...notesPlan, dev: chan });
               setNotesPlanUi(next);
@@ -1096,9 +1097,8 @@ function SettingsPage() {
         )}
         <NoteLane
           title="Обновления"
-          text="В выбранный час телефон проверяет GitHub. Если версия новее — придёт стук. Дату можно задать отдельно: без неё стук каждый день, с ней — один раз в этот день и час."
+          text="В выбранный час телефон проверяет GitHub. Если версия новее — придёт стук."
           chan={notesPlan.upd}
-          allowDate
           onChange={(chan) => {
             const next = setNotesPlan({ ...notesPlan, upd: chan });
             setNotesPlanUi(next);
