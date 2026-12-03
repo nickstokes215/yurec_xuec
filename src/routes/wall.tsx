@@ -27,6 +27,9 @@ function WallPage() {
         Мел только на этом телефоне. Чужих комментариев нет. Надписи уезжают вместе со справкой из настроек.
       </p>
       <section className="wall mt-4">
+        <Link to="/paradnaya" className="paradnaya-go">
+          Посетить парадную
+        </Link>
         <ul className="wall-list">
           {notes.length === 0 ? <li className="wall-empty">Стена голая. Сосед ещё не видел.</li> : null}
           {notes.map((n) => (

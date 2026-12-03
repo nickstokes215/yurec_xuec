@@ -3062,6 +3062,47 @@ a.svoya-back,
   color: #1c2418;
   font-weight: 700;
 }
+.paradnaya-go {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  min-height: 48px;
+  margin: 0 0 14px;
+  border-radius: 14px;
+  background: #c9a227;
+  color: #1a1408;
+  font-family: var(--font-sans, system-ui, sans-serif);
+  font-size: 16px;
+  font-weight: 750;
+  text-decoration: none;
+}
+.paradnaya-page {
+  position: fixed;
+  inset: 0;
+  z-index: 80;
+  display: flex;
+  flex-direction: column;
+  background: #0a0c0d;
+  padding-top: env(safe-area-inset-top, 0px);
+}
+.paradnaya-back {
+  flex: 0 0 auto;
+  display: flex;
+  align-items: center;
+  height: 42px;
+  padding: 0 14px;
+  color: #cfa968;
+  font-size: 14px;
+  font-weight: 700;
+  text-decoration: none;
+}
+.paradnaya-frame {
+  flex: 1 1 auto;
+  width: 100%;
+  border: 0;
+  background: #0a0c0d;
+}
 
 /* Ход экрана. Ровный сдвиг, без масштаба: масштаб кривил картинку и морозил холст. */
 :root { --yx-ease: cubic-bezier(0.32, 0.72, 0, 1); }

@@ -2226,7 +2226,7 @@ function renderWall() {
   var html = '<a class="back" href="#/characters">← К героям</a>';
   html += '<p class="kicker" style="margin-top:12px">Подъезд</p><h2 style="font-size:28px;margin-top:6px">Стена</h2>';
   html += '<p class="muted" style="font-family:var(--serif);font-size:16px;line-height:1.55;margin-top:8px">Мел только на этом телефоне. Чужих комментариев нет. Надписи уезжают вместе со справкой из настроек.</p>';
-  html += '<section class="wall"><ul style="list-style:none;padding:0;margin:0">';
+  html += '<section class="wall"><a class="paradnaya-go" href="#/paradnaya">Посетить парадную</a><ul style="list-style:none;padding:0;margin:0">';
   if (!notes.length) html += '<li><p class="muted">Стена голая. Сосед ещё не видел.</p></li>';
   for (var i = 0; i < notes.length; i++) {
     html += '<li><p>' + esc(notes[i].text) + '</p><button type="button" class="x" data-wall="' + esc(notes[i].id) + '" aria-label="Стереть">×</button></li>';
@@ -2251,6 +2251,9 @@ function bindWall() {
     writeWall(readWall().filter(function (n) { return String(n.id) !== id; }));
     paint();
   });
+}
+function renderParadnaya() {
+  return '<div class="paradnaya-page"><a class="paradnaya-back" href="#/wall">← К стене</a><iframe class="paradnaya-frame" src="game/paradnaya.html" title="Парадная из нулевых"></iframe></div>';
 }
 function renderHome() {
   var list = filtered();
@@ -9585,7 +9588,7 @@ function yxClear() {
 }
 function yxHeavy(p) {
   p = yxNorm(p || "");
-  return p === "/game" || p.indexOf("/game/") === 0;
+  return p === "/game" || p.indexOf("/game/") === 0 || p === "/paradnaya";
 }
 function yxNorm(p) {
   var s = String(p || "/").split("?")[0];
@@ -9729,6 +9732,7 @@ function yxEdgeBind() {
     if (r === "/game/ark" || r.indexOf("/game/ark/") === 0) return true;
     if (r === "/game/yt" || r.indexOf("/game/yt/") === 0) return true;
     if (r === "/game/sto" || r.indexOf("/game/sto/") === 0) return true;
+    if (r === "/paradnaya" || r === "/paradnaya/") return true;
     if (zOpen) return true;
     return false;
   }
@@ -9853,16 +9857,17 @@ function paint() {
   var ytNow = r === "/game/yt" || r.indexOf("/game/yt") === 0;
   var stoNow = r === "/game/sto" || r.indexOf("/game/sto") === 0;
   var svoyaNow = r === "/game/svoya" || r.indexOf("/game/svoya") === 0;
+  var paraNow = r === "/paradnaya" || r === "/paradnaya/";
   var worldNow = !!document.getElementById("yw-overlay");
   if (!(avNow || arkNow || ytNow || stoNow)) window._yurecMatch = false;
   var svoyaLive = svoyaNow && svoyaUi && ["board", "q", "gap", "bet", "auc"].indexOf(svoyaUi.screen) >= 0;
   var playNow = (!!(avNow || arkNow || ytNow || stoNow) && !!window._yurecMatch) || svoyaLive;
   try {
-    document.documentElement.classList.toggle("av-nodock", playNow || svoyaNow || worldNow);
-    document.body.classList.toggle("av-nodock", playNow || svoyaNow || worldNow);
+    document.documentElement.classList.toggle("av-nodock", playNow || svoyaNow || worldNow || paraNow);
+    document.body.classList.toggle("av-nodock", playNow || svoyaNow || worldNow || paraNow);
   } catch (e) {}
   try {
-    if (window.YurecNative && window.YurecNative.setImmersive) window.YurecNative.setImmersive(playNow);
+    if (window.YurecNative && window.YurecNative.setImmersive) window.YurecNative.setImmersive(playNow || paraNow);
   } catch (eImm) {}
   if (!avNow) stopAv();
   if (!arkNow) stopArk();
@@ -9940,6 +9945,7 @@ function paint() {
   else if (r.indexOf("/about") === 0) { yxPut(root, renderAbout(), same); bindAbout(); }
   else if (r.indexOf("/channel") === 0) yxPut(root, renderChannel(), same);
   else if (r === "/wall" || r === "/wall/") { yxPut(root, renderWall(), same); bindWall(); }
+  else if (r === "/paradnaya" || r === "/paradnaya/") yxPut(root, renderParadnaya(), same);
   else if (r === "/characters/map" || r === "/characters/map/") {
     yxPut(root, renderYardMap(), same);
     bindYardMap();
@@ -10258,6 +10264,7 @@ function parentPath(r) {
   if (r.indexOf("/press/") === 0) return "/videos/press";
   if (r.indexOf("/offline") === 0) return "/donate";
   if (r.indexOf("/story/") === 0) return state.returnTo || "/";
+  if (r === "/paradnaya" || r === "/paradnaya/") return "/wall";
   if (r === "/wall" || r === "/wall/") return "/characters";
   if (r.indexOf("/characters/") === 0) {
     if (r === "/characters/map" || r === "/characters/map/") return "/characters";
@@ -10282,7 +10289,7 @@ var TOUR_STEPS = [
   { id: "media", path: "/videos", target: "media-grid", title: "Медиа", text: "Плитки: видео, шортсы, песни, газета, звонки. Внутри свой поиск и сортировка. У ролика бывает скачивание — тогда смотрится без сети. Газета листается разворотами. Нижняя полоска разделов появляется, когда уже зашёл внутрь." },
   { id: "games", path: "/game", target: "game-card", title: "Игры двигаются", text: "Зажми карточку примерно на полсекунды и тащи — игры меняются местами. Короткий тап открывает, не двигает. Заводской порядок вернёт кнопка внизу или пункт в настройках. В Помойкоболе и Алконоиде «ПАУЗА» справа от названия. В кроссворде «?» открывает одну букву, от пяти до семи раз. В «Юрца игре» кот и аукцион спрятаны, пока клетку не вскроешь." },
   { id: "pass", path: "/game", target: "game-pass", title: "Паспорт двора", text: "Сводка: что прочитано, какие уровни отбиты, сколько зашкваров открыто. Это не настройки. Сюда, когда хочешь увидеть двор целиком, а не крутить тумблеры." },
-  { id: "map", path: "/characters", target: "yard-map", title: "Карта и стена", text: "Карта: сначала город, потом двор, потом трёшка. Жми на огни — откроется точка и карточка героя. Кнопка «3D-визуализация» крутит тот же двор глобусом. Под картой «Стена подъезда»: мел только на этом телефоне, чужих надписей нет. Уезжает вместе со справкой из настроек." },
+  { id: "map", path: "/characters", target: "yard-map", title: "Карта и стена", text: "Карта: сначала город, потом двор, потом трёшка. Жми на огни — откроется точка и карточка героя. Кнопка «3D-визуализация» крутит тот же двор глобусом. Под картой «Стена подъезда»: мел только на этом телефоне, чужих надписей нет. Там же «Посетить парадную» — 3D-тур по тамбуру, этажам и лифту. Надписи уезжают вместе со справкой из настроек." },
   { id: "chars", path: "/characters", target: "char-card", title: "Карточки героев", text: "Короткий тап открывает героя: биография и ещё фразы, если жать на цитату. Зажми карточку и тащи — порядок меняется, как у игр. Чипы сверху режут двор, банду, семью и остальное. Сбросить порядок можно в настройках, пункт «Герои»." },
   { id: "zash", path: "/zashkvary", target: "zash-board", title: "Зашквары", text: "Медали. Часть за подвиг, часть за то, что просто ткнул не туда. Закрытая показывает подсказку, открытая — картинку, ор и дату. Двор выдаёт сам, руками список не отмечают. Если кнопки внизу нет — вход через «Инфо»." },
   { id: "chat", path: "/chat", target: "chat-box", title: "Юрец AI", text: "Пишешь — орёт в ответ. Есть «Разговор» и «SMS-ки». Чипы подставляют готовый вопрос. Шаринг сохраняет переписку. По умолчанию чат сгорает, когда закрыл сборник: хранение включается в настройках. Кнопку чата можно убрать сверху или снизу." },

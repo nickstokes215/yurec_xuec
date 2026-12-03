@@ -22,6 +22,7 @@ import { Route as GameRouteImport } from './routes/game'
 import { Route as IdeasRouteImport } from './routes/ideas'
 import { Route as LoginRouteImport } from './routes/login'
 import { Route as OfflineRouteImport } from './routes/offline'
+import { Route as ParadnayaRouteImport } from './routes/paradnaya'
 import { Route as PassportRouteImport } from './routes/passport'
 import { Route as SavedRouteImport } from './routes/saved'
 import { Route as SettingsRouteImport } from './routes/settings'
@@ -39,6 +40,7 @@ import { Route as GameAvRouteImport } from './routes/game.av'
 import { Route as GameCrosswordsRouteImport } from './routes/game.crosswords'
 import { Route as GameQuestRouteImport } from './routes/game.quest'
 import { Route as GameSvoyaRouteImport } from './routes/game.svoya'
+import { Route as GameYtRouteImport } from './routes/game.yt'
 import { Route as PressIdRouteImport } from './routes/press.$id'
 import { Route as StorySlugRouteImport } from './routes/story.$slug'
 import { Route as VideosIndexRouteImport } from './routes/videos.index'
@@ -108,6 +110,11 @@ const LoginRoute = LoginRouteImport.update({
 const OfflineRoute = OfflineRouteImport.update({
   id: '/offline',
   path: '/offline',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ParadnayaRoute = ParadnayaRouteImport.update({
+  id: '/paradnaya',
+  path: '/paradnaya',
   getParentRoute: () => rootRouteImport,
 } as any)
 const PassportRoute = PassportRouteImport.update({
@@ -195,6 +202,11 @@ const GameSvoyaRoute = GameSvoyaRouteImport.update({
   path: '/svoya',
   getParentRoute: () => GameRoute,
 } as any)
+const GameYtRoute = GameYtRouteImport.update({
+  id: '/yt',
+  path: '/yt',
+  getParentRoute: () => GameRoute,
+} as any)
 const PressIdRoute = PressIdRouteImport.update({
   id: '/press/$id',
   path: '/press/$id',
@@ -235,6 +247,7 @@ export interface FileRoutesByFullPath {
   '/ideas': typeof IdeasRoute
   '/login': typeof LoginRoute
   '/offline': typeof OfflineRoute
+  '/paradnaya': typeof ParadnayaRoute
   '/passport': typeof PassportRoute
   '/saved': typeof SavedRoute
   '/settings': typeof SettingsRoute
@@ -250,6 +263,7 @@ export interface FileRoutesByFullPath {
   '/game/crosswords': typeof GameCrosswordsRoute
   '/game/quest': typeof GameQuestRoute
   '/game/svoya': typeof GameSvoyaRoute
+  '/game/yt': typeof GameYtRoute
   '/press/$id': typeof PressIdRoute
   '/story/$slug': typeof StorySlugRoute
   '/videos/$cat': typeof VideosCatRoute
@@ -270,6 +284,7 @@ export interface FileRoutesByTo {
   '/ideas': typeof IdeasRoute
   '/login': typeof LoginRoute
   '/offline': typeof OfflineRoute
+  '/paradnaya': typeof ParadnayaRoute
   '/passport': typeof PassportRoute
   '/saved': typeof SavedRoute
   '/settings': typeof SettingsRoute
@@ -284,6 +299,7 @@ export interface FileRoutesByTo {
   '/game/crosswords': typeof GameCrosswordsRoute
   '/game/quest': typeof GameQuestRoute
   '/game/svoya': typeof GameSvoyaRoute
+  '/game/yt': typeof GameYtRoute
   '/press/$id': typeof PressIdRoute
   '/story/$slug': typeof StorySlugRoute
   '/videos/$cat': typeof VideosCatRoute
@@ -307,6 +323,7 @@ export interface FileRoutesById {
   '/ideas': typeof IdeasRoute
   '/login': typeof LoginRoute
   '/offline': typeof OfflineRoute
+  '/paradnaya': typeof ParadnayaRoute
   '/passport': typeof PassportRoute
   '/saved': typeof SavedRoute
   '/settings': typeof SettingsRoute
@@ -322,6 +339,7 @@ export interface FileRoutesById {
   '/game/crosswords': typeof GameCrosswordsRoute
   '/game/quest': typeof GameQuestRoute
   '/game/svoya': typeof GameSvoyaRoute
+  '/game/yt': typeof GameYtRoute
   '/press/$id': typeof PressIdRoute
   '/story/$slug': typeof StorySlugRoute
   '/videos/$cat': typeof VideosCatRoute
@@ -346,6 +364,7 @@ export interface FileRouteTypes {
     | '/ideas'
     | '/login'
     | '/offline'
+    | '/paradnaya'
     | '/passport'
     | '/saved'
     | '/settings'
@@ -361,6 +380,7 @@ export interface FileRouteTypes {
     | '/game/crosswords'
     | '/game/quest'
     | '/game/svoya'
+    | '/game/yt'
     | '/press/$id'
     | '/story/$slug'
     | '/videos/$cat'
@@ -381,6 +401,7 @@ export interface FileRouteTypes {
     | '/ideas'
     | '/login'
     | '/offline'
+    | '/paradnaya'
     | '/passport'
     | '/saved'
     | '/settings'
@@ -395,6 +416,7 @@ export interface FileRouteTypes {
     | '/game/crosswords'
     | '/game/quest'
     | '/game/svoya'
+    | '/game/yt'
     | '/press/$id'
     | '/story/$slug'
     | '/videos/$cat'
@@ -417,6 +439,7 @@ export interface FileRouteTypes {
     | '/ideas'
     | '/login'
     | '/offline'
+    | '/paradnaya'
     | '/passport'
     | '/saved'
     | '/settings'
@@ -432,6 +455,7 @@ export interface FileRouteTypes {
     | '/game/crosswords'
     | '/game/quest'
     | '/game/svoya'
+    | '/game/yt'
     | '/press/$id'
     | '/story/$slug'
     | '/videos/$cat'
@@ -455,6 +479,7 @@ export interface RootRouteChildren {
   IdeasRoute: typeof IdeasRoute
   LoginRoute: typeof LoginRoute
   OfflineRoute: typeof OfflineRoute
+  ParadnayaRoute: typeof ParadnayaRoute
   PassportRoute: typeof PassportRoute
   SavedRoute: typeof SavedRoute
   SettingsRoute: typeof SettingsRoute
@@ -558,6 +583,13 @@ declare module '@tanstack/react-router' {
       path: '/offline'
       fullPath: '/offline'
       preLoaderRoute: typeof OfflineRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/paradnaya': {
+      id: '/paradnaya'
+      path: '/paradnaya'
+      fullPath: '/paradnaya'
+      preLoaderRoute: typeof ParadnayaRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/passport': {
@@ -679,6 +711,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof GameSvoyaRouteImport
       parentRoute: typeof GameRoute
     }
+    '/game/yt': {
+      id: '/game/yt'
+      path: '/yt'
+      fullPath: '/game/yt'
+      preLoaderRoute: typeof GameYtRouteImport
+      parentRoute: typeof GameRoute
+    }
     '/press/$id': {
       id: '/press/$id'
       path: '/press/$id'
@@ -740,6 +779,7 @@ interface GameRouteChildren {
   GameCrosswordsRoute: typeof GameCrosswordsRoute
   GameQuestRoute: typeof GameQuestRoute
   GameSvoyaRoute: typeof GameSvoyaRoute
+  GameYtRoute: typeof GameYtRoute
   GameIndexRoute: typeof GameIndexRoute
 }
 
@@ -750,6 +790,7 @@ const GameRouteChildren: GameRouteChildren = {
   GameCrosswordsRoute: GameCrosswordsRoute,
   GameQuestRoute: GameQuestRoute,
   GameSvoyaRoute: GameSvoyaRoute,
+  GameYtRoute: GameYtRoute,
   GameIndexRoute: GameIndexRoute,
 }
 
@@ -782,6 +823,7 @@ const rootRouteChildren: RootRouteChildren = {
   IdeasRoute: IdeasRoute,
   LoginRoute: LoginRoute,
   OfflineRoute: OfflineRoute,
+  ParadnayaRoute: ParadnayaRoute,
   PassportRoute: PassportRoute,
   SavedRoute: SavedRoute,
   SettingsRoute: SettingsRoute,

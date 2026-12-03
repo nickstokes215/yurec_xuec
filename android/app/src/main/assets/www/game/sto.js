@@ -1566,6 +1566,7 @@
         screen: 'menu',
         stageIdx: 0,
         prizeBank: 0,
+        hallUsed: false,
         usedIndices: new Set(),
         confirmResetRecords: false,
         cheatFeedback: '',
@@ -1788,6 +1789,7 @@
         clearOverlaysAndTimers();
         state.stageIdx = 0;
         state.prizeBank = isGoldenBar() ? 150 : 0;
+        state.hallUsed = false;
         state.usedIndices.clear();
         updateBankDisplay(state.prizeBank > 0);
 
@@ -2063,13 +2065,13 @@
         }, 950);
       }
 
-      // Платная подсказка «Помощь зала» за 500 очков
+      // Подсказка «Помощь зала»: один раз за всю игру, без списания очков
       function useHallHint() {
         if (stoLearnOff()) return;
         if (state.roundDone || state.isChecking || state.isAutoRevealing) return;
-        if (state.prizeBank < 500) {
+        if (state.hallUsed) {
           SoundFX.miss();
-          hostSay('Не хватает очков в Призовом банке! Для «Помощи зала» нужно минимум 500 очков.', 2600, 'shock');
+          hostSay('Зал уже орал в этом выпуске. Второй раз не встанут.', 2200, 'shock');
           return;
         }
         const closed = [];
@@ -2079,9 +2081,7 @@
         if (!closed.length) return;
 
         const stage = STAGES[state.stageIdx];
-        state.prizeBank -= 500;
-        updateBankDisplay(true);
-        spawnFloatingPoints('-500 🙋');
+        state.hallUsed = true;
 
         let pickIdx = closed[0];
         if (stage.type === 'reverse') {
@@ -2094,8 +2094,8 @@
         const suggested = state.currentQ.answers[pickIdx].label;
         SoundFX.hit();
         Haptics.hit();
-        hostSay(`Помощь зала (-500 очк.)! Зрители с улицы Шотмана дружно кричат: «${suggested}»! Я уже вписал эту версию в поле — жми «Ответить»!`, 4200, 'happy');
-        state.feedback = { text: `🙋 Помощь зала (-500 очк.): зрители советуют «${suggested}»!`, tone: 'warn' };
+        hostSay(`Помощь зала! Зрители с улицы Шотмана дружно кричат: «${suggested}»! Я уже вписал эту версию в поле — жми «Ответить»!`, 4200, 'happy');
+        state.feedback = { text: `🙋 Помощь зала: зрители советуют «${suggested}»!`, tone: 'warn' };
         render();
 
         const inp = document.getElementById('answerInput');
@@ -2476,10 +2476,10 @@
             <button type="button" class="tv-btn tv-btn-sm" id="btnBackMenu">☰ Меню</button>
           </div>
           <ul class="rules-list">
-            <li><b>Раунды 1–3 (Одинарная ×1, Двойная ×2, Тройная ×3):</b> угадывай 6 ответов на табло, до 3 промахов [X X X]. В 1-м раунде за одной плашкой спрятан сюрприз (+30), а за открытие всех 6 плашек даётся бонус <b>+100 очков</b>. В раундах 1–4 можно купить подсказку <b>«🙋 Помощь зала» за 500 очков</b> из Призового банка.</li>
+            <li><b>Раунды 1–3 (Одинарная ×1, Двойная ×2, Тройная ×3):</b> угадывай 6 ответов на табло, до 3 промахов [X X X]. В 1-м раунде за одной плашкой спрятан сюрприз (+30), а за открытие всех 6 плашек даётся бонус <b>+100 очков</b>. В раундах 1–4 один раз за всю игру можно взять подсказку <b>«🙋 Помощь зала»</b>. Очки не списываются.</li>
             <li><b>Пропуск раунда:</b> в раундах 1, 2 и 3 можно ввести строго слово <b>«Пропустить»</b> — раунд сразу пропустится без начисления очков (уже набранные в этом раунде очки обнулятся). В 4-м и 5-м раундах пропуск не работает.</li>
             <li><b>Раунд 4 (Игра наоборот):</b> всего 1 попытка! Угадай самый редкий (6-й) ответ, чтобы забрать <b>240 очков</b>.</li>
-            <li><b>Банк выпуска:</b> очки раундов копятся в Призовом банке всю игру. Раунд кончился — банк не обнуляется. «Пропустить» снимает только очки этого раунда. «Помощь зала» за 500 берётся из общего банка.</li>
+            <li><b>Банк выпуска:</b> очки раундов копятся в Призовом банке всю игру. Раунд кончился — банк не обнуляется. «Пропустить» снимает только очки этого раунда. «Помощь зала» бесплатная и только один раз за игру.</li>
             <li><b>Раунд 5 (Большая игра):</b> 45 секунд на 5 вопросов. Набери <b>100+ очков финала</b> — забираешь Призовой банк плюс очки финала, трофейную бутылку и имя в Топ-10. При <b>150+</b> вся сумма удваивается <b>×2</b>. Меньше ста — проигрыш, банк сгорает.</li>
             <li><b>Золотой бар Шотмана:</b> собери все <b>10</b> бутылок и стартуй выпуск с <b>+150</b>. Эти очки остаются в банке на всю игру. В баре жми свою бутылку — вылезет история, как в момент победы.</li>
             <li><b>Сдаюсь:</b> в поле ответа напиши это слово — партия сразу проиграна, банк сгорает, можно выйти или начать заново.</li>
@@ -2679,7 +2679,7 @@
           </form>
           <div class="feedback-bar is-${state.feedback.tone}">${escapeHtml(state.feedback.text)}</div>
           <div class="footer-actions">
-            <button type="button" class="tv-btn tv-btn-sm" id="btnHallHint" ${stoLearnOff() || state.prizeBank < 500 || inputDisabled ? 'disabled' : ''}${stoLearnOff() ? ' hidden' : ''}>🙋 Помощь зала (500 очк.)</button>
+            <button type="button" class="tv-btn tv-btn-sm" id="btnHallHint" ${stoLearnOff() || state.hallUsed || inputDisabled ? 'disabled' : ''}${stoLearnOff() ? ' hidden' : ''}>${state.hallUsed ? '🙋 Зал уже помог' : '🙋 Помощь зала (1 раз)'}</button>
             <button type="button" class="tv-btn tv-btn-gold" id="btnNextStage" ${!state.roundDone || state.isAutoRevealing ? 'disabled' : ''}>
               ${state.stageIdx + 1 < STAGES.length ? 'Следующий раунд ▶' : 'В Большую игру ▶'}
             </button>
