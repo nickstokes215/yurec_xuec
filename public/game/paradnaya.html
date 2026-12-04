@@ -610,6 +610,17 @@
 
       const STORAGE_KEY = 'yurec_paradnaya_final_chalk_v1';
 
+      function markPara(key) {
+        try {
+          if (localStorage.getItem(key) === '1') return;
+          localStorage.setItem(key, '1');
+        } catch (e) { return; }
+        try {
+          var ping = (window.parent && window.parent !== window && window.parent.yurecPingAch) || window.yurecPingAch;
+          if (typeof ping === 'function') ping();
+        } catch (e2) {}
+      }
+
       /* =========================================================
          1. ПРОЦЕДУРНЫЙ ЗВУКОВОЙ ДВИЖОК (WEB AUDIO API)
          ========================================================= */
@@ -2003,6 +2014,7 @@
                 hopperState.targetAngle = hopperState.isOpen ? 0.45 : 0;
                 AudioEngine.playDoorCreak(true);
                 showHint(hopperState.isOpen ? 'Ковш мусоропровода открыт' : 'Ковш закрыт', 1300);
+                if (hopperState.isOpen) markPara('yurec-para-chute');
               }
             });
 
@@ -2257,6 +2269,7 @@
               AudioEngine.stopElevatorMotor();
               AudioEngine.playDoorCreak(true);
               showHint(`Прибыли: ${elevatorState.currentFloor + 1} этаж`, 1700);
+              markPara('yurec-para-lift');
             } else {
               elevatorState.y += step;
             }
@@ -2495,6 +2508,8 @@
             AudioEngine.playChalkStroke(false);
           }
           ctx.restore();
+          if (isRagMode) markPara('yurec-para-rag');
+          else markPara('yurec-para-chalk');
 
           recompositeLayer(layer);
           return layer;
@@ -2716,6 +2731,7 @@
 
           if (isOutside) {
             locTitle.textContent = 'Двор • У подъезда (морось)';
+            markPara('yurec-para-yard');
             return;
           }
           if (player.pos.z >= -0.35) {
@@ -3126,6 +3142,7 @@
         setTimeout(() => {
           if (loadingScreen) loadingScreen.classList.add('hidden');
           showHint('Парадная из нулевых готова · Ходите, катайтесь в лифте и пишите мелом везде', 3200);
+          markPara('yurec-para-in');
         }, 320);
 
         let prevTime = performance.now();

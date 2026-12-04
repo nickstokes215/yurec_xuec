@@ -882,6 +882,23 @@
     } catch (_) {}
   }
 
+  function pingAch() {
+    try {
+      if (typeof global.yurecPingAch === 'function') global.yurecPingAch();
+    } catch (_) {}
+  }
+
+  function markWorld(key) {
+    try {
+      if (!global.localStorage) return;
+      if (global.localStorage.getItem(key) === '1') return;
+      global.localStorage.setItem(key, '1');
+    } catch (_) {
+      return;
+    }
+    pingAch();
+  }
+
   function buildXcomTexture(stageId, spoiledCoords) {
     if (stageId === 'flat') {
       return buildApartmentTexture(spoiledCoords);
@@ -1227,6 +1244,7 @@
         timer: 13.6,
         duration: 13.6
       };
+      markWorld('yurec-world-kosmos');
       this.syncUi();
     }
 
@@ -1860,6 +1878,7 @@
         if (this.patrolScore > this.bestPatrol) {
           this.bestPatrol = this.patrolScore;
           writeStorage(STORAGE_KEYS.BEST_PATROL, this.bestPatrol);
+          pingAch();
         }
         this.pickPatrolTarget();
       }
@@ -2167,6 +2186,8 @@
         if (this.stageTransition.phase === 'out' && this.stageTransition.timer <= 0) {
           this.stageIndex = this.stageTransition.nextIdx;
           const nextStage = this.currentStage();
+          if (nextStage && nextStage.id === 'yard') markWorld('yurec-world-yard');
+          if (nextStage && nextStage.id === 'flat') markWorld('yurec-world-flat');
           this.stageTransition.phase = 'in';
           this.stageTransition.timer = 1.05;
           this.stageTransition.duration = 1.05;
@@ -4447,6 +4468,7 @@
           if (this.goshaHuntScore > this.bestGoshaCatch) {
             this.bestGoshaCatch = this.goshaHuntScore;
             writeStorage(STORAGE_KEYS.BEST_GOSHA_CATCH, this.bestGoshaCatch);
+            pingAch();
           }
           this.goshaBird.x = 40 + Math.random() * Math.max(80, rect.width - 80);
           this.goshaBird.y = 40 + Math.random() * Math.max(80, rect.height - 80);
@@ -4476,6 +4498,7 @@
             if (this.vodkaDefendScore > this.bestVodkaDefend) {
               this.bestVodkaDefend = this.vodkaDefendScore;
               writeStorage(STORAGE_KEYS.BEST_VODKA_DEFEND, this.bestVodkaDefend);
+              pingAch();
             }
           }
           this.syncUi();

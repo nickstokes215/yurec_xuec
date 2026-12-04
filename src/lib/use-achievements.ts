@@ -3,7 +3,7 @@ import { ACHIEVEMENTS, type Achievement } from "@/data/achievements";
 import { stories } from "@/data/catalog";
 import { CROSSWORDS } from "@/data/crossword";
 import { AV_CHAIN, ARK_CHAIN } from "@/data/game";
-import { playsCount, readFeathers } from "@/lib/svoya-stats";
+import { bestScore, playsCount, readFeathers } from "@/lib/svoya-stats";
 import { isYardHoliday } from "@/lib/yard-life";
 
 const KEY = "yurec-achievements";
@@ -344,6 +344,32 @@ function lsGet(key: string): string {
   }
 }
 
+function worldNum(key: string): number {
+  const raw = lsGet(key).trim();
+  if (!raw) return 0;
+  const n = Number(raw);
+  if (!Number.isNaN(n)) return n;
+  try {
+    const v = JSON.parse(raw) as unknown;
+    return typeof v === "number" ? v : Number(v) || 0;
+  } catch {
+    return 0;
+  }
+}
+
+function worldPins(): string[] {
+  return jsonArr("yurec-world-visited").map((x) => String(x));
+}
+
+function paraChalkSaved(): boolean {
+  try {
+    const raw = JSON.parse(localStorage.getItem("yurec_paradnaya_final_chalk_v1") || "{}") as unknown;
+    return !!raw && typeof raw === "object" && Object.keys(raw as object).length > 0;
+  } catch {
+    return false;
+  }
+}
+
 function hasPrize(id: string): boolean {
   return jsonArr("yurec-yt-prizes").some((x) => x === id);
 }
@@ -447,6 +473,30 @@ function extraAch(id: string, readSize: number, chars: Record<string, number>): 
       return Boolean(chars.nitka);
     case "raduga":
       return Boolean(chars.raduga);
+    case "dvor3d":
+      return lsGet("yurec-world-yard") === "1" || worldPins().some((p) => p.startsWith("yard:"));
+    case "kvartira":
+      return lsGet("yurec-world-flat") === "1" || worldPins().some((p) => p.startsWith("flat:"));
+    case "patrul":
+      return worldNum("yurec-world-best") >= 5;
+    case "goshapol":
+      return worldNum("yurec-world-gosha-best") >= 3;
+    case "oborona":
+      return worldNum("yurec-world-vodka-best") >= 3;
+    case "kosmos":
+      return lsGet("yurec-world-kosmos") === "1";
+    case "parad":
+      return lsGet("yurec-para-in") === "1";
+    case "liftok":
+      return lsGet("yurec-para-lift") === "1";
+    case "mel3d":
+      return lsGet("yurec-para-chalk") === "1" || paraChalkSaved();
+    case "tryapka":
+      return lsGet("yurec-para-rag") === "1" && (lsGet("yurec-para-chalk") === "1" || paraChalkSaved());
+    case "kovsh":
+      return lsGet("yurec-para-chute") === "1";
+    case "dvor00":
+      return lsGet("yurec-para-yard") === "1";
     default:
       return null;
   }
@@ -781,6 +831,12 @@ export function evaluateAchievements(): Achievement[] {
     /* ignore */
   }
   return fresh;
+}
+
+if (typeof window !== "undefined") {
+  (window as Window & { yurecPingAch?: () => void }).yurecPingAch = () => {
+    evaluateAchievements();
+  };
 }
 
 export function useAchievements() {

@@ -2253,7 +2253,8 @@ function bindWall() {
   });
 }
 function renderParadnaya() {
-  return '<div class="paradnaya-page"><a class="paradnaya-back" href="#/wall">← К стене</a><iframe class="paradnaya-frame" src="game/paradnaya.html" title="Парадная из нулевых"></iframe></div>';
+  var v = (APP && APP.version) ? APP.version : "";
+  return '<div class="paradnaya-page"><a class="paradnaya-back" href="#/wall">← К стене</a><iframe class="paradnaya-frame" src="game/paradnaya.html' + (v ? ("?v=" + v) : "") + '" title="Парадная из нулевых"></iframe></div>';
 }
 function renderHome() {
   var list = filtered();
@@ -3364,6 +3365,17 @@ function achLoss(key) {
   for (k in raw) if (raw[k] && typeof raw[k] === "object") n += Number(raw[k].l) || 0;
   return n;
 }
+function achParaChalk() {
+  try {
+    var raw = JSON.parse(localStorage.getItem("yurec_paradnaya_final_chalk_v1") || "{}");
+    return raw && typeof raw === "object" && Object.keys(raw).length > 0;
+  } catch (e) { return false; }
+}
+function achPinPrefix(prefix) {
+  var arr = achArr("yurec-world-visited"), i;
+  for (i = 0; i < arr.length; i++) if (String(arr[i]).indexOf(prefix) === 0) return true;
+  return false;
+}
 function achWorldNum(key) {
   var raw = achLs(key).replace(/^\s+|\s+$/g, "");
   if (!raw) return 0;
@@ -3433,13 +3445,19 @@ function achExtra(id, readSize, chars) {
   if (id === "negasni") return achLs("yurec-keep-awake") === "0";
   if (id === "shrift") return achLs("yurec-font") !== "" && achLs("yurec-font") !== "19";
   if (id === "otkrytka") return achLs("yurec-postcard") !== "";
-  if (id === "vkarmane") return achArr("yurec-offline-ids").length >= 1 || achArr("yurec-world-visited").length >= 5;
-  if (id === "mir") return achLs("yurec-world-open") === "1";
-  if (id === "patrul") return achWorldNum("yurec-world-best") >= 3;
-  if (id === "goshapol") return achWorldNum("yurec-world-gosha-best") >= 1;
-  if (id === "oborona") return achWorldNum("yurec-world-vodka-best") >= 1;
-  if (id === "mel") return achArr("yurec-wall").length >= 1;
-  if (id === "desyatmel") return achArr("yurec-wall").length >= 10;
+  if (id === "vkarmane") return achArr("yurec-offline-ids").length >= 1;
+  if (id === "dvor3d") return achLs("yurec-world-yard") === "1" || achPinPrefix("yard:");
+  if (id === "kvartira") return achLs("yurec-world-flat") === "1" || achPinPrefix("flat:");
+  if (id === "patrul") return achWorldNum("yurec-world-best") >= 5;
+  if (id === "goshapol") return achWorldNum("yurec-world-gosha-best") >= 3;
+  if (id === "oborona") return achWorldNum("yurec-world-vodka-best") >= 3;
+  if (id === "kosmos") return achLs("yurec-world-kosmos") === "1";
+  if (id === "parad") return achLs("yurec-para-in") === "1";
+  if (id === "liftok") return achLs("yurec-para-lift") === "1";
+  if (id === "mel3d") return achLs("yurec-para-chalk") === "1" || achParaChalk();
+  if (id === "tryapka") return achLs("yurec-para-rag") === "1" && (achLs("yurec-para-chalk") === "1" || achParaChalk());
+  if (id === "kovsh") return achLs("yurec-para-chute") === "1";
+  if (id === "dvor00") return achLs("yurec-para-yard") === "1";
   if (id === "poltinnik") return readSize >= 50;
   if (id === "sotnya") return readSize >= 100;
   if (id === "lyudmila") return !!chars.lyudmila;
@@ -3673,6 +3691,9 @@ function evaluateAchievements() {
   writeAchStore(store);
   presentAch(fresh);
 }
+window.yurecPingAch = function () {
+  try { evaluateAchievements(); } catch (ePing) {}
+};
 function inAvArk() {
   return document.body.classList.contains("av-nodock");
 }

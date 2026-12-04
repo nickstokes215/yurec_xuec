@@ -9,7 +9,7 @@ export function AppErrorComponent({ error }: ErrorComponentProps) {
       </span>
       <h1 className="font-sans text-lg font-semibold">Что-то сломалось</h1>
       <p className="max-w-md text-sm break-words text-muted">
-        {error.message || "Неожиданная ошибка. Обновите экран."}
+        {error instanceof Error ? error.message : "Неожиданная ошибка. Обновите экран."}
       </p>
     </main>
   );

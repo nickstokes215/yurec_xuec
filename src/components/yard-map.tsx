@@ -4,6 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import { getCharacter, APP_VERSION } from "@/data/catalog";
 import { getYardLayer, YARD_LAYERS, type YardLayer, type YardPin } from "@/data/yard-map";
 import { WALK } from "@/lib/yard-life";
+import { evaluateAchievements } from "@/lib/use-achievements";
 import { cn } from "@/lib/utils";
 
 const LAYER_KEY = "yurec-yard-layer";
@@ -233,6 +234,7 @@ function WorldOverlay({ onClose }: { onClose: () => void }) {
   useEffect(() => {
     const el = host.current;
     if (!el) return;
+    evaluateAchievements();
     let dead = false;
     let handle: { destroy: () => void } | null = null;
     const scripts: HTMLScriptElement[] = [];
@@ -263,6 +265,7 @@ function WorldOverlay({ onClose }: { onClose: () => void }) {
       scripts.forEach((s) => s.remove());
       document.documentElement.classList.remove("av-nodock");
       document.body.classList.remove("av-nodock");
+      evaluateAchievements();
     };
   }, []);
 
