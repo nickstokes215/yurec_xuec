@@ -4201,6 +4201,16 @@ html[data-wide="1"] .svoya-cell { min-height: 56px; font-size: 18px; }
 .paradnaya-page { position: fixed; inset: 0; z-index: 80; display: flex; flex-direction: column; background: #0a0c0d; padding-top: env(safe-area-inset-top, 0px); }
 .paradnaya-back { flex: 0 0 auto; display: flex; align-items: center; height: 42px; padding: 0 14px; color: #cfa968; font-size: 14px; font-weight: 700; text-decoration: none; }
 .paradnaya-frame { flex: 1 1 auto; width: 100%; border: 0; background: #0a0c0d; }
+.sticker-pack { margin-top: 22px; }
+.sticker-kicker { margin: 0; text-align: center; font-size: 11px; letter-spacing: 0.18em; color: var(--muted); }
+.sticker-title { margin: 6px 0 0; text-align: center; font-size: 22px; }
+.sticker-lead { margin: 10px 0 0; font-size: 15px; line-height: 1.45; color: var(--muted); }
+.sticker-sep { display: block; width: min(240px, 72%); height: auto; margin: 18px auto 4px; }
+.sticker-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; }
+.sticker-card { display: flex; flex-direction: column; align-items: center; width: 100%; padding: 0; border: 0; background: transparent; color: inherit; }
+.sticker-card img { width: 100%; aspect-ratio: 1; object-fit: contain; border-radius: 16px; background: rgba(255,255,255,0.04); }
+.sticker-name { margin-top: 4px; font-size: 11px; line-height: 1.25; text-align: center; }
+.sticker-zip { margin-top: 16px; text-decoration: none; }
 
 /* Ход экрана. Кривая как у iOS: быстро срывается и мягко садится. */
 :root { --yx-ease: cubic-bezier(0.32, 0.72, 0, 1); }

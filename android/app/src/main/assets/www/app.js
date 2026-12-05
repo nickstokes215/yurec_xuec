@@ -5690,6 +5690,31 @@ function bindPassport() {
   }
 }
 
+function renderStickerPack() {
+  var pack = window.YUREC_STICKERS;
+  if (!pack || !pack.groups) return "";
+  var v = (APP && APP.version) ? ("?v=" + encodeURIComponent(APP.version)) : "";
+  var html = '<section class="sticker-pack">' +
+    '<p class="sticker-kicker">· СТИКЕРЫ ·</p>' +
+    '<h3 class="sticker-title">Жизнь Юрца</h3>' +
+    '<p class="sticker-lead">Пак для Telegram. Самые громкие сцены саги, и между ними разделители — как занавес между актами. Жми стикер, он откроется крупно. Архив внизу: картинки 512 на 512, фон прозрачный. В Telegram отдай png боту @Stickers командой /newpack. Имя: «Жизнь Юрца». Разделители присылай тоже, иначе серии слипнутся.</p>';
+  var g, i, it, src, gr;
+  for (g = 0; g < pack.groups.length; g++) {
+    gr = pack.groups[g];
+    html += '<img class="sticker-sep" src="stickers/' + gr.sep + v + '" alt="' + esc(gr.title) + '" />';
+    html += '<div class="sticker-grid">';
+    for (i = 0; i < gr.items.length; i++) {
+      it = gr.items[i];
+      src = "stickers/" + it.file + v;
+      html += '<button type="button" class="sticker-card" data-zoom="' + src + '">' +
+        '<img src="' + src + '" alt="' + esc(it.title) + '" />' +
+        '<span class="sticker-name">' + it.emoji + " " + esc(it.title) + "</span></button>";
+    }
+    html += "</div>";
+  }
+  html += '<a class="btn wide gold sticker-zip" href="stickers/yurec-pack.zip' + v + '" download="zhizn-yurca-stickers.zip">Скачать пак</a></section>';
+  return html;
+}
 function renderAbout() {
   var ver = (APP && APP.version) ? APP.version : "1.50.4";
   var built = (APP && APP.buildAt) ? APP.buildAt : "";
@@ -5709,7 +5734,8 @@ function renderAbout() {
     '<a href="https://t.me/yurec_xuec/464">https://t.me/yurec_xuec/464</a></p>' +
     "<p>Теперь появилось это приложение (собрано через Grok Build: Create apps). Вся комедийная сага «Жизнь Юрца» — полностью оффлайн, прямо в телефоне. Без ленты. Без рекламы. Без интернета. Внутри: все рассказы, ссылки на ролики и песни, цитаты, поиск, карточки персонажей, игры, раздел «Зашквары», встроенный ИИ «Юрец AI» и ещё куча всего, что раньше было размазано по разным местам — " +
     '<a href="https://t.me/yurec_xuec/479">https://t.me/yurec_xuec/479</a></p>' +
-    "</div>";
+    "</div>" +
+    renderStickerPack();
   html += '<div class="links about-btns" data-tour="about-links">' +
     '<a class="btn tg wide" href="' + TG + '">Telegram · t.me/yurec_xuec</a>' +
     '<a class="btn yt wide" href="' + YT + '">YouTube · @yurec_xuec</a>' +
@@ -9239,6 +9265,11 @@ function on(el, ev, fn) {
 
 function bindAbout() {
   on($("#about-ver"), "click", onVersionTap);
+  var shots = document.querySelectorAll(".sticker-card");
+  var si;
+  for (si = 0; si < shots.length; si++) {
+    on(shots[si], "click", function () { openZoom(this.getAttribute("data-zoom")); });
+  }
   on($("#egg-title"), "click", function () {
     var now = Date.now();
     if (now - aboutTaps.t > 1600) aboutTaps.n = 0;

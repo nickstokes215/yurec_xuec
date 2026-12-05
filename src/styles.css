@@ -3103,6 +3103,86 @@ a.svoya-back,
   border: 0;
   background: #0a0c0d;
 }
+.sticker-pack { margin-top: 28px; }
+.sticker-kicker {
+  margin: 0;
+  text-align: center;
+  font-family: var(--font-sans, system-ui, sans-serif);
+  font-size: 11px;
+  font-weight: 650;
+  letter-spacing: 0.18em;
+  color: var(--muted, #9aa394);
+}
+.sticker-title {
+  margin: 6px 0 0;
+  text-align: center;
+  font-family: var(--font-sans, system-ui, sans-serif);
+  font-size: 22px;
+  font-weight: 700;
+}
+.sticker-lead {
+  margin: 10px 0 0;
+  font-family: var(--font-serif, serif);
+  font-size: 15px;
+  line-height: 1.45;
+  color: var(--muted, #9aa394);
+}
+.sticker-sep {
+  display: block;
+  width: min(240px, 72%);
+  height: auto;
+  margin: 18px auto 4px;
+}
+.sticker-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 10px;
+}
+.sticker-card {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: inherit;
+}
+.sticker-card img {
+  width: 100%;
+  aspect-ratio: 1;
+  object-fit: contain;
+  border-radius: 16px;
+  background:
+    linear-gradient(45deg, rgba(255, 255, 255, 0.05) 25%, transparent 25%),
+    linear-gradient(-45deg, rgba(255, 255, 255, 0.05) 25%, transparent 25%),
+    linear-gradient(45deg, transparent 75%, rgba(255, 255, 255, 0.05) 75%),
+    linear-gradient(-45deg, transparent 75%, rgba(255, 255, 255, 0.05) 75%);
+  background-size: 16px 16px;
+  background-position: 0 0, 0 8px, 8px -8px, -8px 0;
+}
+.sticker-name {
+  margin-top: 4px;
+  font-family: var(--font-sans, system-ui, sans-serif);
+  font-size: 11px;
+  line-height: 1.25;
+  text-align: center;
+}
+.sticker-zip {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  min-height: 48px;
+  margin-top: 16px;
+  border-radius: 14px;
+  background: #c9a227;
+  color: #1a1408;
+  font-family: var(--font-sans, system-ui, sans-serif);
+  font-size: 16px;
+  font-weight: 750;
+  text-decoration: none;
+}
+
 
 /* Ход экрана. Ровный сдвиг, без масштаба: масштаб кривил картинку и морозил холст. */
 :root { --yx-ease: cubic-bezier(0.32, 0.72, 0, 1); }
