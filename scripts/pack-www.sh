@@ -29,7 +29,6 @@ citats=json.load(open("src/data/citats.json"))
 ach=json.load(open("src/data/achievements.json"))
 off=json.load(open("src/data/offline-index.json"))
 yard=json.load(open("src/data/yard-map.json"))
-stick=json.load(open("src/data/stickers.json"))
 out=open("android/app/src/main/assets/www/data.js","w")
 out.write("window.STORIES=")
 json.dump(st,out,ensure_ascii=False,separators=(",",":"))
@@ -59,8 +58,6 @@ out.write(";\nwindow.YUREC_OFFLINE=")
 json.dump(off,out,ensure_ascii=False,separators=(",",":"))
 out.write(";\nwindow.YUREC_YARD=")
 json.dump(yard,out,ensure_ascii=False,separators=(",",":"))
-out.write(";\nwindow.YUREC_STICKERS=")
-json.dump(stick,out,ensure_ascii=False,separators=(",",":"))
 out.write(";\n")
 PY
 
@@ -79,8 +76,6 @@ copy_dir donate .jpg
 copy_dir achievements .jpg
 copy_dir press .jpg
 copy_dir postcards .jpg
-mkdir -p "$WWW/stickers"
-cp -f public/stickers/*.png public/stickers/*.zip "$WWW/stickers/"
 mkdir -p "$WWW/fonts"
 cp -f public/fonts/*.ttf "$WWW/fonts/" 2>/dev/null || true
 mkdir -p "$WWW/game"

@@ -2,7 +2,6 @@ import { createFileRoute, Link } from "@tanstack/react-router";
 import { ExternalLink } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { APP_VERSION, BUILD_AT, TELEGRAM_URL, YOUTUBE_CHANNEL } from "@/data/catalog";
-import stickers from "@/data/stickers.json";
 import { openZoom } from "@/lib/zoom";
 import { usePaid } from "@/lib/use-paid";
 import { markEgg } from "@/lib/use-achievements";
@@ -124,8 +123,6 @@ function AboutPage() {
         </p>
       </section>
 
-      <StickerPack />
-
       <div className="mt-6 grid gap-4" data-tour="about-links">
         <a
           href={TELEGRAM_URL}
@@ -204,42 +201,6 @@ function AboutPage() {
         </p>
       </section>
     </main>
-  );
-}
-
-function StickerPack() {
-  const v = `?v=${APP_VERSION}`;
-  return (
-    <section className="sticker-pack">
-      <p className="sticker-kicker">· СТИКЕРЫ ·</p>
-      <h3 className="sticker-title">Жизнь Юрца</h3>
-      <p className="sticker-lead">
-        Пак для Telegram. Самые громкие сцены саги, и между ними разделители — как занавес между актами.
-        Жми стикер, он откроется крупно. Архив внизу: картинки 512 на 512, фон прозрачный. В Telegram отдай
-        png боту @Stickers командой /newpack. Имя: «Жизнь Юрца». Разделители присылай тоже, иначе серии слипнутся.
-      </p>
-      {stickers.groups.map((group) => (
-        <div key={group.id}>
-          <img className="sticker-sep" src={`/stickers/${group.sep}${v}`} alt={group.title} />
-          <div className="sticker-grid">
-            {group.items.map((item) => {
-              const src = `/stickers/${item.file}${v}`;
-              return (
-                <button key={item.id} type="button" className="sticker-card" onClick={() => openZoom(src)}>
-                  <img src={src} alt={item.title} />
-                  <span className="sticker-name">
-                    {item.emoji} {item.title}
-                  </span>
-                </button>
-              );
-            })}
-          </div>
-        </div>
-      ))}
-      <a className="btn wide gold sticker-zip" href={`/stickers/yurec-pack.zip${v}`} download="zhizn-yurca-stickers.zip">
-        Скачать пак
-      </a>
-    </section>
   );
 }
 
