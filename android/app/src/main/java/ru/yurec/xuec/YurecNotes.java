@@ -138,32 +138,30 @@ public class YurecNotes {
         if (!canPost(ctx)) return "denied";
         ensureChannels(ctx);
         if (kind == null || kind.length() == 0) kind = "all";
-        if ("all".equals(kind) || "upd".equals(kind)) {
+        boolean open = "all".equals(kind) || "public".equals(kind);
+        if (open || "upd".equals(kind)) {
             post(ctx, CH_UPD, 701, "Проверка: обновление",
                     "Так выглядит канал обновлений. Это диагностика, не настоящий релиз. Настоящий стук скажет, что сборку можно скачать с официального источника автора.",
                     "/apk");
         }
-        if ("all".equals(kind) || "day".equals(kind)) {
+        if (open || "day".equals(kind)) {
             String[] day = LINES[0];
             post(ctx, CH_DAY, 702, day[0], day[1], day[2]);
         }
+        if (!devOk(ctx)) {
+            dropDevNotes(ctx);
+            if ("dev".equals(kind) || "gem".equals(kind)) return "locked";
+            return "ok";
+        }
         if ("all".equals(kind) || "dev".equals(kind)) {
-            if (!devOk(ctx)) {
-                if ("dev".equals(kind)) return "locked";
-            } else {
-                post(ctx, CH_DEV, 703, "Проверка: разработка в Grok",
-                        "Так выглядит канал Grok. Тап откроет тот же чат, что кнопка «Разработка в Grok».",
-                        "devchat");
-            }
+            post(ctx, CH_DEV, 703, "Проверка: разработка в Grok",
+                    "Так выглядит канал Grok. Тап откроет тот же чат, что кнопка «Разработка в Grok».",
+                    "devchat");
         }
         if ("all".equals(kind) || "gem".equals(kind)) {
-            if (!devOk(ctx)) {
-                if ("gem".equals(kind)) return "locked";
-            } else {
-                post(ctx, CH_GEM, 704, "Проверка: разработка в Gemini",
-                        "Так выглядит канал Gemini. Тап откроет приложение Gemini.",
-                        GEM_URL);
-            }
+            post(ctx, CH_GEM, 704, "Проверка: разработка в Gemini",
+                    "Так выглядит канал Gemini. Тап откроет приложение Gemini.",
+                    GEM_URL);
         }
         return "ok";
     }
@@ -498,6 +496,7 @@ public class YurecNotes {
             ed.putBoolean("gem_on", false);
         }
         ed.apply();
+        if (!on) dropDevNotes(ctx);
         if (canPost(ctx)) arm(ctx);
     }
 
@@ -578,6 +577,10 @@ public class YurecNotes {
         NotificationChannel upd = new NotificationChannel(CH_UPD, "Обновления", NotificationManager.IMPORTANCE_DEFAULT);
         upd.setDescription("Новая сборка на GitHub. Скачать можно с официального источника автора.");
         nm.createNotificationChannel(upd);
+        if (!devOk(ctx)) {
+            dropDevNotes(ctx);
+            return;
+        }
         NotificationChannel dev = new NotificationChannel(CH_DEV, "Разработка в Grok", NotificationManager.IMPORTANCE_DEFAULT);
         dev.setDescription("Напоминание зайти в Grok и продолжить двор. Свой час и своя дата.");
         dev.enableVibration(false);
@@ -586,6 +589,23 @@ public class YurecNotes {
         gem.setDescription("Напоминание зайти в Gemini: новые идеи и другой взгляд на дело.");
         gem.enableVibration(false);
         nm.createNotificationChannel(gem);
+    }
+
+    private static void dropDevNotes(Context ctx) {
+        if (ctx == null) return;
+        try {
+            NotificationManagerCompat mgr = NotificationManagerCompat.from(ctx);
+            mgr.cancel(703);
+            mgr.cancel(704);
+            mgr.cancel(730);
+            mgr.cancel(731);
+        } catch (Exception ignored) {
+        }
+        if (Build.VERSION.SDK_INT < 26) return;
+        NotificationManager nm = (NotificationManager) ctx.getSystemService(Context.NOTIFICATION_SERVICE);
+        if (nm == null) return;
+        try { nm.deleteNotificationChannel(CH_DEV); } catch (Exception ignored) {}
+        try { nm.deleteNotificationChannel(CH_GEM); } catch (Exception ignored) {}
     }
 
     private static boolean canPost(Context ctx) {

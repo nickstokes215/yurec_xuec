@@ -549,15 +549,16 @@ export async function notesAsk(): Promise<string> {
 export async function notesTest(kind: NoteKind = "all"): Promise<string> {
   syncNativeDev();
   if ((kind === "dev" || kind === "gem") && !isDeveloper()) return "locked";
+  const asked: NoteKind | "public" = kind === "all" && !isDeveloper() ? "public" : kind;
   const native = bridge();
   if (native && typeof native.notesTestKind === "function") {
     try {
-      return String(native.notesTestKind(kind) || "ok");
+      return String(native.notesTestKind(asked) || "ok");
     } catch {
       return "fail";
     }
   }
-  if (kind === "all" && native && typeof native.notesTest === "function") {
+  if (asked === "all" && native && typeof native.notesTest === "function") {
     try {
       return String(native.notesTest() || "ok");
     } catch {
@@ -575,15 +576,17 @@ export async function notesTest(kind: NoteKind = "all"): Promise<string> {
   }
   if (perm !== "granted") return "denied";
   const samples: Line[] = [];
-  if (kind === "all" || kind === "upd") {
+  const bundle = kind === "all" && isDeveloper();
+  const open = kind === "all";
+  if (open || kind === "upd") {
     samples.push({
       title: "Проверка: обновление",
       text: "Так выглядит канал обновлений. Это диагностика, не настоящий релиз. Настоящий стук скажет, что сборку можно скачать с официального источника автора.",
       route: "/apk",
     });
   }
-  if (kind === "all" || kind === "day") samples.push(dayLine());
-  if ((kind === "all" || kind === "dev") && isDeveloper()) {
+  if (open || kind === "day") samples.push(dayLine());
+  if ((bundle || kind === "dev") && isDeveloper()) {
     samples.push({
       title: "Проверка: разработка в Grok",
       text: "Так выглядит канал Grok. Тап откроет тот же чат, что кнопка «Разработка в Grok».",
@@ -591,7 +594,7 @@ export async function notesTest(kind: NoteKind = "all"): Promise<string> {
       url: devChatUrl(),
     });
   }
-  if ((kind === "all" || kind === "gem") && isDeveloper()) {
+  if ((bundle || kind === "gem") && isDeveloper()) {
     samples.push({
       title: "Проверка: разработка в Gemini",
       text: "Так выглядит канал Gemini. Тап откроет приложение Gemini.",
@@ -606,7 +609,9 @@ export async function notesTest(kind: NoteKind = "all"): Promise<string> {
 }
 
 export function notesHint(how: string) {
-  if (how === "ok") return "Ушло. Можно проверить каждый канал отдельно: двор, обновления, Grok, Gemini.";
+  if (how === "ok") return isDeveloper()
+    ? "Ушло. Можно проверить каждый канал отдельно: двор, обновления, Grok, Gemini."
+    : "Ушло. Двор и обновления. Каналы разработки молчат без лицензии разработчика.";
   if (how === "ask") return "Система спрашивает доступ. Разреши — и проверка сработает.";
   if (how === "settings") return "Android больше не спрашивает. Включи уведомления в настройках системы.";
   if (how === "denied") return "Доступ закрыт. Без него стук в дверь не доходит.";

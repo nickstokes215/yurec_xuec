@@ -4428,7 +4428,9 @@ function peekNotesUpdate() {
   } catch (e5) {}
 }
 function notesHint(how) {
-  if (how === "ok") return "Ушло. Можно проверить каждый канал отдельно: двор, обновления, Grok, Gemini.";
+  if (how === "ok") return isDev()
+    ? "Ушло. Можно проверить каждый канал отдельно: двор, обновления, Grok, Gemini."
+    : "Ушло. Двор и обновления. Каналы разработки молчат без лицензии разработчика.";
   if (how === "ask") return "Система спрашивает доступ. Разреши — и проверка сработает.";
   if (how === "settings") return "Android больше не спрашивает. Включи уведомления в настройках системы.";
   if (how === "denied") return "Доступ закрыт. Без него стук в дверь не доходит.";
@@ -4442,10 +4444,11 @@ function notesWeb(kind) {
   function fire() {
     if (!kind) return "ok";
     var lines = [];
-    if (kind === "all" || kind === "upd") lines.push(["Проверка: обновление", "Так выглядит канал обновлений. Это диагностика, не настоящий релиз. Настоящий стук скажет, что сборку можно скачать с официального источника автора.", "/apk"]);
-    if (kind === "all" || kind === "day") lines.push(["Кроссворд стынет", "В киоске пустая сетка. Карандаш на месте.", "/"]);
-    if ((kind === "all" || kind === "dev") && isDev()) lines.push(["Проверка: разработка в Grok", "Так выглядит канал Grok. Тап откроет тот же чат, что кнопка «Разработка в Grok».", devChatUrl()]);
-    if ((kind === "all" || kind === "gem") && isDev()) lines.push(["Проверка: разработка в Gemini", "Так выглядит канал Gemini. Тап откроет приложение Gemini.", "https://gemini.google.com"]);
+    var open = kind === "all" || kind === "public";
+    if (open || kind === "upd") lines.push(["Проверка: обновление", "Так выглядит канал обновлений. Это диагностика, не настоящий релиз. Настоящий стук скажет, что сборку можно скачать с официального источника автора.", "/apk"]);
+    if (open || kind === "day") lines.push(["Кроссворд стынет", "В киоске пустая сетка. Карандаш на месте.", "/"]);
+    if (kind === "all" && isDev() || kind === "dev" && isDev()) lines.push(["Проверка: разработка в Grok", "Так выглядит канал Grok. Тап откроет тот же чат, что кнопка «Разработка в Grok».", devChatUrl()]);
+    if (kind === "all" && isDev() || kind === "gem" && isDev()) lines.push(["Проверка: разработка в Gemini", "Так выглядит канал Gemini. Тап откроет приложение Gemini.", "https://gemini.google.com"]);
     if ((kind === "dev" || kind === "gem") && !isDev()) return "locked";
     for (var i = 0; i < lines.length; i++) {
       (function (line, n) {
@@ -4477,6 +4480,7 @@ function notesWeb(kind) {
 function notesRun(kind) {
   syncNotesDev();
   if ((kind === "dev" || kind === "gem") && !isDev()) return "locked";
+  if (kind === "all" && !isDev()) kind = "public";
   var native = window.YurecNative;
   try {
     if (!kind && native && typeof native.notesAsk === "function") return String(native.notesAsk() || "ok");
