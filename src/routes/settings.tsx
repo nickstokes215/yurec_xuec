@@ -115,6 +115,7 @@ function NoteLane({
   chan,
   allowSpan,
   allowDate,
+  dateNote,
   onChange,
   onTest,
 }: {
@@ -123,6 +124,7 @@ function NoteLane({
   chan: NoteChan;
   allowSpan?: boolean;
   allowDate?: boolean;
+  dateNote?: string;
   onChange: (next: NoteChan) => void;
   onTest: () => void;
 }) {
@@ -205,7 +207,7 @@ function NoteLane({
               />
             </label>
           ) : (
-            <p className="mt-2 text-[12px] leading-relaxed text-subtle">Без даты стук каждый день в выбранный час. Дата — день, когда сбросятся лимиты.</p>
+            <p className="mt-2 text-[12px] leading-relaxed text-subtle">{dateNote || "Без даты стук каждый день в выбранный час. Дата — день, когда сбросятся лимиты."}</p>
           )}
           {dated ? (
             <p className="mt-2 text-[12px] leading-relaxed text-gold">Один раз: {chan.date} в {shown}. День сброса лимитов. Потом молчит, пока дату не сменишь или не снимешь.</p>
@@ -1031,7 +1033,7 @@ function SettingsPage() {
         </p>
         <p className="mt-1 text-center text-[13px] leading-relaxed text-subtle">
           {notesMaster
-            ? "Три канала, у каждого свой час. Двор стучит раз в сутки. Разработка — только с лицензией разработчика. Обновления смотрят GitHub при открытии сборника и раз в сутки."
+            ? "Двор и обновления стучат в свой час. Разработка — Grok и Gemini, только с лицензией разработчика."
             : "Уведомления выключены. Каналы спрятаны, стуки не приходят."}
         </p>
         <button
@@ -1071,30 +1073,6 @@ function SettingsPage() {
           }}
           onTest={() => void notesTest("day").then((how) => setNotesMsg(notesHint(how)))}
         />
-        {dev.on ? (
-          <NoteLane
-            title="Разработка"
-            text="Зайти в тот же чат, что открывает кнопка «Открыть разработку». Лимиты сбрасываются в разное время: час и день сброса ставишь сам. Канал по умолчанию выключен."
-            chan={notesPlan.dev}
-            allowDate
-            onChange={(chan) => {
-              const next = setNotesPlan({ ...notesPlan, dev: chan });
-              setNotesPlanUi(next);
-            }}
-            onTest={() => void notesTest("dev").then((how) => setNotesMsg(notesHint(how)))}
-          />
-        ) : (
-          <button
-            type="button"
-            onClick={() => setDevOpen(true)}
-            className="mt-3 w-full rounded-xl bg-elevated px-3 py-3 text-left opacity-40 grayscale"
-          >
-            <span className="text-sm font-medium">Разработка</span>
-            <p className="mt-1 text-[12px] leading-relaxed text-subtle">
-              Секция затемнена. Только для разработчика. Нажми и введи лицензионный код — тогда канал заработает, а тап по пушу откроет тот же чат, что «Открыть разработку».
-            </p>
-          </button>
-        )}
         <NoteLane
           title="Обновления"
           text="В выбранный час телефон проверяет GitHub. Если версия новее — придёт стук."
@@ -1124,6 +1102,38 @@ function SettingsPage() {
         <p className="mt-2 text-center text-[12px] leading-relaxed text-subtle">
           Если выключить, при открытии сборника GitHub не спрашивается. Суточный стук канала «Обновления» остаётся.
         </p>
+        {dev.on ? (
+          <>
+            <p className="mt-5 text-center text-[11px] font-medium tracking-[0.14em] text-muted uppercase">Разработка</p>
+            <p className="mt-1 text-center text-[12px] leading-relaxed text-subtle">
+              Два канала, каждый со своим часом и своей датой. Grok — сборка двора. Gemini — картинки.
+            </p>
+            <NoteLane
+              title="Разработка Grok"
+              text="Тот же чат, что кнопка «Открыть разработку». Канал по умолчанию выключен."
+              chan={notesPlan.dev}
+              allowDate
+              dateNote="Без даты стук каждый день в выбранный час. Дата — день, когда сбросятся лимиты Grok."
+              onChange={(chan) => {
+                const next = setNotesPlan({ ...notesPlan, dev: chan });
+                setNotesPlanUi(next);
+              }}
+              onTest={() => void notesTest("dev").then((how) => setNotesMsg(notesHint(how)))}
+            />
+            <NoteLane
+              title="Разработка Gemini"
+              text="Тап откроет gemini.google.com. Час и дата не связаны с Grok. Канал по умолчанию выключен."
+              chan={notesPlan.gem}
+              allowDate
+              dateNote="Без даты стук каждый день в выбранный час. Дата — день, когда сбросятся лимиты Gemini."
+              onChange={(chan) => {
+                const next = setNotesPlan({ ...notesPlan, gem: chan });
+                setNotesPlanUi(next);
+              }}
+              onTest={() => void notesTest("gem").then((how) => setNotesMsg(notesHint(how)))}
+            />
+          </>
+        ) : null}
         <button
           type="button"
           onClick={() => void notesTest("all").then((how) => setNotesMsg(notesHint(how)))}

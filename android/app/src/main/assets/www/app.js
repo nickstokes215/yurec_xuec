@@ -4428,13 +4428,13 @@ function peekNotesUpdate() {
   } catch (e5) {}
 }
 function notesHint(how) {
-  if (how === "ok") return "Ушло. Можно проверить каждый канал отдельно: двор, разработка, обновление.";
+  if (how === "ok") return "Ушло. Можно проверить каждый канал отдельно: двор, обновления, Grok, Gemini.";
   if (how === "ask") return "Система спрашивает доступ. Разреши — и проверка сработает.";
   if (how === "settings") return "Android больше не спрашивает. Включи уведомления в настройках системы.";
   if (how === "denied") return "Доступ закрыт. Без него стук в дверь не доходит.";
   if (how === "later") return "Уже спрашивали. Если отказал — включи в системе.";
   if (how === "нет") return "Этот браузер уведомления не умеет. На телефоне — умеет.";
-  if (how === "locked") return "Канал «Разработка» закрыт. Нужен лицензионный код разработчика.";
+  if (how === "locked") return "Каналы разработки закрыты. Нужен лицензионный код разработчика.";
   return "Не вышло. На телефоне это системный запрос.";
 }
 function notesWeb(kind) {
@@ -4444,8 +4444,9 @@ function notesWeb(kind) {
     var lines = [];
     if (kind === "all" || kind === "upd") lines.push(["Проверка: обновление", "Так выглядит канал обновлений. Это диагностика, не настоящий релиз. Настоящий стук скажет, что сборку можно скачать с официального источника автора.", "/apk"]);
     if (kind === "all" || kind === "day") lines.push(["Кроссворд стынет", "В киоске пустая сетка. Карандаш на месте.", "/"]);
-    if ((kind === "all" || kind === "dev") && isDev()) lines.push(["Проверка: разработка", "Так выглядит канал разработки. Тап сразу откроет тот же чат, что кнопка «Открыть разработку».", devChatUrl()]);
-    if (kind === "dev" && !isDev()) return "locked";
+    if ((kind === "all" || kind === "dev") && isDev()) lines.push(["Проверка: разработка Grok", "Так выглядит канал Grok. Тап откроет тот же чат, что кнопка «Открыть разработку».", devChatUrl()]);
+    if ((kind === "all" || kind === "gem") && isDev()) lines.push(["Проверка: разработка Gemini", "Так выглядит канал Gemini. Тап откроет gemini.google.com.", "https://gemini.google.com"]);
+    if ((kind === "dev" || kind === "gem") && !isDev()) return "locked";
     for (var i = 0; i < lines.length; i++) {
       (function (line, n) {
         setTimeout(function () {
@@ -4474,7 +4475,7 @@ function notesWeb(kind) {
 }
 function notesRun(kind) {
   syncNotesDev();
-  if (kind === "dev" && !isDev()) return "locked";
+  if ((kind === "dev" || kind === "gem") && !isDev()) return "locked";
   var native = window.YurecNative;
   try {
     if (!kind && native && typeof native.notesAsk === "function") return String(native.notesAsk() || "ok");
@@ -4504,6 +4505,7 @@ function notesBlank() {
   return {
     day: mins >= 0 ? { on: true, mode: "clock", min: mins } : { on: true, mode: "span", min: -1 },
     dev: { on: false, mode: "clock", min: 480 },
+    gem: { on: false, mode: "clock", min: 480 },
     upd: { on: true, mode: "clock", min: 480 }
   };
 }
@@ -4522,17 +4524,19 @@ function readNotesPlan() {
     var raw = JSON.parse(localStorage.getItem(NOTES_PLAN_KEY) || "null");
     if (!raw) return fb;
     var dev = notesChan(raw.dev, fb.dev);
+    var gem = notesChan(raw.gem, fb.gem);
     var upd = notesChan(raw.upd, fb.upd);
     if (dev.mode === "span") dev.mode = "clock";
+    if (gem.mode === "span") gem.mode = "clock";
     if (upd.mode === "span") upd.mode = "clock";
     if (upd.date && !dev.date) {
       dev.date = upd.date;
       delete upd.date;
-      var moved = { day: notesChan(raw.day, fb.day), dev: dev, upd: upd };
+      var moved = { day: notesChan(raw.day, fb.day), dev: dev, gem: gem, upd: upd };
       writeNotesPlan(moved);
       return moved;
     }
-    return { day: notesChan(raw.day, fb.day), dev: dev, upd: upd };
+    return { day: notesChan(raw.day, fb.day), dev: dev, gem: gem, upd: upd };
   } catch (e) { return fb; }
 }
 function writeNotesPlan(plan) {
@@ -4550,7 +4554,7 @@ function pushNotesPlan(plan) {
       var back = window.YurecNative.notesPlan(JSON.stringify(plan));
       var parsed = JSON.parse(String(back || ""));
       if (parsed && parsed.day) {
-        plan = { day: notesChan(parsed.day, plan.day), dev: notesChan(parsed.dev, plan.dev), upd: notesChan(parsed.upd, plan.upd) };
+        plan = { day: notesChan(parsed.day, plan.day), dev: notesChan(parsed.dev, plan.dev), gem: notesChan(parsed.gem, plan.gem), upd: notesChan(parsed.upd, plan.upd) };
         writeNotesPlan(plan);
       }
       return plan;
@@ -4579,12 +4583,8 @@ function syncNotesDev() {
     }
   } catch (e) {}
 }
-function notesLane(id, title, text, allowSpan) {
-  if (id === "dev" && !isDev()) {
-    return '<button type="button" class="notes-lane notes-locked" id="notes-dev-lock">' +
-      '<span class="notes-lock-title">Разработка</span>' +
-      '<span class="subtle">Секция затемнена. Только для разработчика. Нажми и введи лицензионный код — тогда канал заработает, а тап по пушу откроет тот же чат, что «Открыть разработку».</span></button>';
-  }
+function notesLane(id, title, text, allowSpan, allowDate) {
+  if ((id === "dev" || id === "gem") && !isDev()) return "";
   var plan = readNotesPlan();
   var chan = plan[id];
   var timed = chan.on && chan.mode !== "span";
@@ -4600,15 +4600,16 @@ function notesLane(id, title, text, allowSpan) {
       '<span>Своё время</span><span class="pill' + (own ? " on" : "") + '">' + (own ? "включено" : "выключено") + "</span></button>";
   }
   html += '<div class="notes-when"><span>Когда стучать</span><input type="time" data-note-time="' + id + '" value="' + shown + '"' + (timed ? "" : " disabled") + " /></div>";
-  if (id === "dev") {
+  if (allowDate) {
     var hasDate = chan.date && /^\d{4}-\d{2}-\d{2}$/.test(chan.date);
+    var who = id === "gem" ? "Gemini" : "Grok";
     html += '<button type="button" class="set-switch" data-note-date="' + id + '" role="switch" aria-checked="' + (hasDate ? "true" : "false") + '" style="margin-top:8px">' +
       '<span>Своя дата</span><span class="pill' + (hasDate ? " on" : "") + '">' + (hasDate ? "включено" : "выключено") + "</span></button>";
     if (hasDate) {
       html += '<div class="notes-when"><span>Какой день</span><input type="date" data-note-day="' + id + '" value="' + chan.date + '" /></div>' +
-        '<p class="subtle">Один раз: ' + chan.date + " в " + shown + ". День сброса лимитов. Потом молчит, пока дату не сменишь или не снимешь.</p>";
+        '<p class="subtle">Один раз: ' + chan.date + " в " + shown + ". День сброса лимитов " + who + ". Потом молчит, пока дату не сменишь или не снимешь.</p>";
     } else {
-      html += '<p class="subtle">Без даты стук каждый день в выбранный час. Дата — день, когда сбросятся лимиты.</p>';
+      html += '<p class="subtle">Без даты стук каждый день в выбранный час. Дата — день, когда сбросятся лимиты ' + who + ".</p>";
     }
   }
   html += '<div class="notes-pair"><button type="button" class="btn" data-note-rand="' + id + '">Рандом</button>' +
@@ -4784,7 +4785,7 @@ function renderSettings() {
     '<section class="set-card">' +
       '<p class="set-head">' + setIco('<path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0"/>') + "Уведомления</p>" +
       '<p class="subtle">' + (notesMasterOn()
-        ? "Три канала, у каждого свой час. Двор стучит раз в сутки. Разработка — только с лицензией разработчика. Обновления смотрят GitHub при открытии сборника и раз в сутки."
+        ? "Двор и обновления стучат в свой час. Разработка — Grok и Gemini, только с лицензией разработчика."
         : "Уведомления выключены. Каналы спрятаны, стуки не приходят.") + "</p>" +
       '<button type="button" class="set-switch" id="notes-master" role="switch" aria-checked="' + (notesMasterOn() ? "true" : "false") + '">' +
         "<span>Уведомления</span><span class=\"pill" + (notesMasterOn() ? " on" : "") + '">' + (notesMasterOn() ? "включены" : "выключены") + "</span></button>" +
@@ -4792,11 +4793,16 @@ function renderSettings() {
       '<button type="button" class="btn wide off notes-ask" id="notes-ask">Разрешить уведомления</button>' +
       '<p class="subtle" id="notes-perm" style="text-align:center;margin-top:8px">' + notesPermText(notesPermNow()) + "</p>" +
       notesLane("day", "Двор", "Один стук: то про сборник, то про игру. Выключишь своё время — стук через сутки после прошлого.", true) +
-      notesLane("dev", "Разработка", "Зайти в Grok и продолжить двор. Лимиты сбрасываются в разное время: час и день сброса ставишь сам. Канал по умолчанию выключен.", false) +
       notesLane("upd", "Обновления", "В выбранный час телефон проверяет GitHub. Если версия новее — придёт стук.", false) +
       '<button type="button" class="set-switch" id="notes-boot" role="switch" aria-checked="' + (notesBootOn() ? "true" : "false") + '">' +
         "<span>Проверять обновления при запуске</span><span class=\"pill" + (notesBootOn() ? " on" : "") + '">' + (notesBootOn() ? "включено" : "выключено") + "</span></button>" +
       '<p class="subtle">Если выключить, при открытии сборника GitHub не спрашивается. Суточный стук канала «Обновления» остаётся.</p>' +
+      (isDev() ?
+        '<p class="set-head" style="margin-top:16px">Разработка</p>' +
+        '<p class="subtle">Два канала, каждый со своим часом и своей датой. Grok — сборка двора. Gemini — картинки.</p>' +
+        notesLane("dev", "Разработка Grok", "Тот же чат, что кнопка «Открыть разработку». Канал по умолчанию выключен.", false, true) +
+        notesLane("gem", "Разработка Gemini", "Тап откроет gemini.google.com. Час и дата не связаны с Grok. Канал по умолчанию выключен.", false, true)
+      : "") +
       '<button type="button" class="btn wide gold" id="notes-test" style="margin-top:16px">Проверить все уведомления</button>' : "") +
       (notesNote ? '<p class="bak-note">' + esc(notesNote) + "</p>" : "") +
     "</section>" +

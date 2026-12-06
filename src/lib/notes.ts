@@ -33,17 +33,25 @@ const LINES: Line[] = [
   { title: "Партия", text: "Один розыгрыш в Помойкоболе. После гола можно закрыть.", route: "/game/av" },
 ];
 
-const DEV_LINE: Line = {
-  title: "Разработка",
-  text: "Лимит мог отпуститься. Зайди в Grok и продолжи работу над двором.",
-  route: "/settings",
-  url: devChatUrl(),
-};
+export const GEMINI_URL = "https://gemini.google.com";
+
+const GROK_LINES: Line[] = [
+  { title: "Разработка Grok", text: "Лимит мог отпуститься. Зайди в Grok и продолжи двор.", route: "/settings" },
+  { title: "Разработка Grok", text: "Grok снова дышит. Чат сборки ждёт, пока окно не закрылось.", route: "/settings" },
+  { title: "Разработка Grok", text: "День мог сбросить лимит. Открой Grok и допиши двор.", route: "/settings" },
+];
+
+const GEM_LINES: Line[] = [
+  { title: "Разработка Gemini", text: "Лимит Gemini мог отпустить. Картинки двора сами себя не дорисуют.", route: "/settings", url: GEMINI_URL },
+  { title: "Разработка Gemini", text: "Gemini свободен. Парадная и кадры ждут продолжения.", route: "/settings", url: GEMINI_URL },
+  { title: "Разработка Gemini", text: "День сброса Gemini. Зайди, пока окно генерации открыто.", route: "/settings", url: GEMINI_URL },
+];
 
 export type NoteMode = "span" | "clock" | "random";
-export type NoteKind = "all" | "day" | "dev" | "upd";
+export type NoteKind = "all" | "day" | "dev" | "gem" | "upd";
 export type NoteChan = { on: boolean; mode: NoteMode; min: number; date?: string };
-export type NotePlan = { day: NoteChan; dev: NoteChan; upd: NoteChan };
+export type NotePlan = { day: NoteChan; dev: NoteChan; gem: NoteChan; upd: NoteChan };
+type NoteId = "day" | "dev" | "gem" | "upd";
 
 type Native = {
   notesAsk?: () => string;
@@ -60,7 +68,7 @@ function bridge(): Native | null {
   return n || null;
 }
 
-const timers: Record<"day" | "dev" | "upd", number> = { day: 0, dev: 0, upd: 0 };
+const timers: Record<NoteId, number> = { day: 0, dev: 0, gem: 0, upd: 0 };
 
 export function notesMinutes(hhmm: string): number {
   const m = /^(\d{2}):(\d{2})$/.exec(hhmm);
@@ -97,6 +105,7 @@ function blankPlan(): NotePlan {
   return {
     day: mins >= 0 ? { on: true, mode: "clock", min: mins } : { on: true, mode: "span", min: -1 },
     dev: { on: false, mode: "clock", min: 8 * 60 },
+    gem: { on: false, mode: "clock", min: 8 * 60 },
     upd: { on: true, mode: "clock", min: 8 * 60 },
   };
 }
@@ -152,6 +161,7 @@ export function setNotesMaster(on: boolean) {
   if (!on) {
     clearTimer("day");
     clearTimer("dev");
+    clearTimer("gem");
     clearTimer("upd");
     return;
   }
@@ -174,17 +184,19 @@ export function readNotesPlan(): NotePlan {
     if (!raw) return fb;
     const day = asChan(raw.day, fb.day);
     const dev = asChan(raw.dev, fb.dev);
+    const gem = asChan(raw.gem, fb.gem);
     const upd = asChan(raw.upd, fb.upd);
     if (dev.mode === "span") dev.mode = "clock";
+    if (gem.mode === "span") gem.mode = "clock";
     if (upd.mode === "span") upd.mode = "clock";
     if (upd.date && !dev.date) {
       dev.date = upd.date;
       delete upd.date;
-      const moved = { day, dev, upd };
+      const moved = { day, dev, gem, upd };
       writePlan(moved);
       return moved;
     }
-    return { day, dev, upd };
+    return { day, dev, gem, upd };
   } catch {
     return fb;
   }
@@ -225,6 +237,7 @@ export function setNotesPlan(next: NotePlan): NotePlan {
         const plan = {
           day: asChan(parsed.day, next.day),
           dev: asChan(parsed.dev, next.dev),
+          gem: asChan(parsed.gem, next.gem),
           upd: asChan(parsed.upd, next.upd),
         };
         writePlan(plan);
@@ -361,15 +374,30 @@ function waitMs(min: number, forceNextDay: boolean) {
   return Math.max(1, wait) * 60 * 1000;
 }
 
-function clearTimer(id: "day" | "dev" | "upd") {
+function clearTimer(id: NoteId) {
   if (timers[id]) window.clearTimeout(timers[id]);
   timers[id] = 0;
+}
+
+function lineOf(pool: Line[]): Line {
+  const t = new Date();
+  const idx = (t.getFullYear() * 366 + Math.floor((t.getTime() - Date.UTC(t.getFullYear(), 0, 0)) / 86400000)) % pool.length;
+  return pool[idx] || pool[0]!;
+}
+
+function grokLine(): Line {
+  return { ...lineOf(GROK_LINES), url: devChatUrl() };
+}
+
+function gemLine(): Line {
+  return lineOf(GEM_LINES);
 }
 
 function armWeb(forceNextDay: boolean) {
   if (!readNotesMaster()) {
     clearTimer("day");
     clearTimer("dev");
+    clearTimer("gem");
     clearTimer("upd");
     return;
   }
@@ -378,6 +406,7 @@ function armWeb(forceNextDay: boolean) {
   const plan = readNotesPlan();
   armChan("day", plan.day, forceNextDay);
   armChan("dev", plan.dev, forceNextDay);
+  armChan("gem", plan.gem, forceNextDay);
   armChan("upd", plan.upd, forceNextDay);
 }
 
@@ -389,16 +418,16 @@ function datedWait(date: string, min: number): number {
   return wait > 15000 ? wait : -1;
 }
 
-function armChan(id: "day" | "dev" | "upd", chan: NoteChan, forceNextDay: boolean) {
+function armChan(id: NoteId, chan: NoteChan, forceNextDay: boolean) {
   clearTimer(id);
-  if (id === "dev" && !isDeveloper()) return;
+  if ((id === "dev" || id === "gem") && !isDeveloper()) return;
   if (!chan.on) return;
-  if (id === "dev" && chan.date && /^\d{4}-\d{2}-\d{2}$/.test(chan.date)) {
+  if ((id === "dev" || id === "gem") && chan.date && /^\d{4}-\d{2}-\d{2}$/.test(chan.date)) {
     const min = chan.min >= 0 && chan.min <= 1439 ? chan.min : 8 * 60;
     const wait = datedWait(chan.date, min);
     if (wait < 0) return;
     timers[id] = window.setTimeout(() => {
-      show(DEV_LINE, "yurec-dev");
+      show(id === "gem" ? gemLine() : grokLine(), id === "gem" ? "yurec-gem" : "yurec-dev");
     }, wait);
     return;
   }
@@ -415,7 +444,8 @@ function armChan(id: "day" | "dev" | "upd", chan: NoteChan, forceNextDay: boolea
   const min = chan.min >= 0 && chan.min <= 1439 ? chan.min : 8 * 60;
   timers[id] = window.setTimeout(() => {
     if (id === "day") show(dayLine(), "yurec-daily");
-    else if (id === "dev") show(DEV_LINE, "yurec-dev");
+    else if (id === "dev") show(grokLine(), "yurec-dev");
+    else if (id === "gem") show(gemLine(), "yurec-gem");
     else void checkUpdateWeb();
     const plan = readNotesPlan();
     if (plan[id].mode === "random") {
@@ -431,6 +461,7 @@ export async function notesBoot() {
   if (!readNotesMaster()) {
     clearTimer("day");
     clearTimer("dev");
+    clearTimer("gem");
     clearTimer("upd");
     return;
   }
@@ -446,6 +477,7 @@ export async function notesBoot() {
         writePlan({
           day: asChan(parsed.day, plan.day),
           dev: asChan(parsed.dev, plan.dev),
+          gem: asChan(parsed.gem, plan.gem),
           upd: asChan(parsed.upd, plan.upd),
         });
       }
@@ -510,7 +542,7 @@ export async function notesAsk(): Promise<string> {
 
 export async function notesTest(kind: NoteKind = "all"): Promise<string> {
   syncNativeDev();
-  if (kind === "dev" && !isDeveloper()) return "locked";
+  if ((kind === "dev" || kind === "gem") && !isDeveloper()) return "locked";
   const native = bridge();
   if (native && typeof native.notesTestKind === "function") {
     try {
@@ -545,7 +577,22 @@ export async function notesTest(kind: NoteKind = "all"): Promise<string> {
     });
   }
   if (kind === "all" || kind === "day") samples.push(dayLine());
-  if ((kind === "all" || kind === "dev") && isDeveloper()) samples.push(DEV_LINE);
+  if ((kind === "all" || kind === "dev") && isDeveloper()) {
+    samples.push({
+      title: "Проверка: разработка Grok",
+      text: "Так выглядит канал Grok. Тап откроет тот же чат, что кнопка «Открыть разработку».",
+      route: "/settings",
+      url: devChatUrl(),
+    });
+  }
+  if ((kind === "all" || kind === "gem") && isDeveloper()) {
+    samples.push({
+      title: "Проверка: разработка Gemini",
+      text: "Так выглядит канал Gemini. Тап откроет gemini.google.com.",
+      route: "/settings",
+      url: GEMINI_URL,
+    });
+  }
   samples.forEach((line, i) => {
     window.setTimeout(() => show(line, "yurec-test-" + kind + "-" + i), i * 500);
   });
@@ -553,12 +600,12 @@ export async function notesTest(kind: NoteKind = "all"): Promise<string> {
 }
 
 export function notesHint(how: string) {
-  if (how === "ok") return "Ушло. Можно проверить каждый канал отдельно: двор, разработка, обновление.";
+  if (how === "ok") return "Ушло. Можно проверить каждый канал отдельно: двор, обновления, Grok, Gemini.";
   if (how === "ask") return "Система спрашивает доступ. Разреши — и проверка сработает.";
   if (how === "settings") return "Android больше не спрашивает. Включи уведомления в настройках системы.";
   if (how === "denied") return "Доступ закрыт. Без него стук в дверь не доходит.";
   if (how === "later") return "Уже спрашивали. Если отказал — включи в системе.";
   if (how === "нет") return "Этот браузер уведомления не умеет. На телефоне — умеет.";
-  if (how === "locked") return "Канал «Разработка» закрыт. Нужен лицензионный код разработчика.";
+  if (how === "locked") return "Каналы разработки закрыты. Нужен лицензионный код разработчика.";
   return "Не вышло. На телефоне это системный запрос.";
 }

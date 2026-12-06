@@ -24,18 +24,21 @@ import java.net.HttpURLConnection;
 import java.net.URL;
 import java.util.Calendar;
 
-/** Три канала: двор раз в сутки, разработка и обновление с GitHub. */
+/** Двор, обновления и два канала разработки: Grok и Gemini. */
 public class YurecNotes {
     public static final int REQ_NOTES = 4402;
     private static final String PREF = "yurec-notes";
     private static final String CH_UPD = "yurec_updates";
     private static final String CH_DAY = "yurec_daily";
     private static final String CH_DEV = "yurec_dev";
+    private static final String CH_GEM = "yurec_gem";
     private static final String ACTION_DAILY = "ru.yurec.xuec.NOTES_DAILY";
     private static final String ACTION_DEV = "ru.yurec.xuec.NOTES_DEV";
+    private static final String ACTION_GEM = "ru.yurec.xuec.NOTES_GEM";
     private static final String ACTION_UPD = "ru.yurec.xuec.NOTES_UPD";
     private static final long DAY = 24L * 60L * 60L * 1000L;
     private static final String LATEST = "https://api.github.com/repos/nickstokes215/yurec_xuec/releases/latest";
+    private static final String GEM_URL = "https://gemini.google.com";
     private static final String GATE_SALT = "shotman.dvor.2021";
     private static final String GROK_PACK = "GxwbBB5bQQEDBAAZAFFfXx4QRw0QW1BdFgJGQkceUAIfBUUOCVkMBVwcSUFXFx0DBQNXEV1XEg==";
     private static WeakReference<Activity> host = new WeakReference<Activity>(null);
@@ -59,6 +62,18 @@ public class YurecNotes {
         { "Визит", "Порог трёшки. Второй раз Юрец уже налил.", "/" },
         { "Бонус", "Спецвыпуск лежит отдельно. Пять минут, и медаль ближе.", "/" },
         { "Партия", "Один розыгрыш в Помойкоболе. После гола можно закрыть.", "/game/av" }
+    };
+
+    private static final String[][] GROK_LINES = new String[][] {
+        { "Разработка Grok", "Лимит мог отпуститься. Зайди в Grok и продолжи двор." },
+        { "Разработка Grok", "Grok снова дышит. Чат сборки ждёт, пока окно не закрылось." },
+        { "Разработка Grok", "День мог сбросить лимит. Открой Grok и допиши двор." }
+    };
+
+    private static final String[][] GEM_LINES = new String[][] {
+        { "Разработка Gemini", "Лимит Gemini мог отпустить. Картинки двора сами себя не дорисуют." },
+        { "Разработка Gemini", "Gemini свободен. Парадная и кадры ждут продолжения." },
+        { "Разработка Gemini", "День сброса Gemini. Зайди, пока окно генерации открыто." }
     };
 
     public static void bind(Activity activity) {
@@ -136,9 +151,18 @@ public class YurecNotes {
             if (!devOk(ctx)) {
                 if ("dev".equals(kind)) return "locked";
             } else {
-                post(ctx, CH_DEV, 703, "Проверка: разработка",
-                        "Так выглядит канал разработки. Тап сразу откроет тот же чат, что кнопка «Открыть разработку».",
+                post(ctx, CH_DEV, 703, "Проверка: разработка Grok",
+                        "Так выглядит канал Grok. Тап откроет тот же чат, что кнопка «Открыть разработку».",
                         "devchat");
+            }
+        }
+        if ("all".equals(kind) || "gem".equals(kind)) {
+            if (!devOk(ctx)) {
+                if ("gem".equals(kind)) return "locked";
+            } else {
+                post(ctx, CH_GEM, 704, "Проверка: разработка Gemini",
+                        "Так выглядит канал Gemini. Тап откроет gemini.google.com.",
+                        GEM_URL);
             }
         }
         return "ok";
@@ -148,6 +172,7 @@ public class YurecNotes {
         if (!masterOn(ctx)) {
             scheduleChan(ctx, "day", ACTION_DAILY, 81, false);
             scheduleChan(ctx, "dev", ACTION_DEV, 82, false);
+            scheduleChan(ctx, "gem", ACTION_GEM, 84, false);
             scheduleChan(ctx, "upd", ACTION_UPD, 83, false);
             return;
         }
@@ -157,6 +182,7 @@ public class YurecNotes {
         if (p.getLong("since", 0L) == 0L) p.edit().putLong("since", now).apply();
         scheduleChan(ctx, "day", ACTION_DAILY, 81, false);
         scheduleChan(ctx, "dev", ACTION_DEV, 82, false);
+        scheduleChan(ctx, "gem", ACTION_GEM, 84, false);
         scheduleChan(ctx, "upd", ACTION_UPD, 83, false);
         if (bootOn(ctx) && chanOn(ctx, "upd", true)) checkUpdate(ctx);
     }
@@ -177,6 +203,7 @@ public class YurecNotes {
         } else {
             scheduleChan(ctx, "day", ACTION_DAILY, 81, false);
             scheduleChan(ctx, "dev", ACTION_DEV, 82, false);
+            scheduleChan(ctx, "gem", ACTION_GEM, 84, false);
             scheduleChan(ctx, "upd", ACTION_UPD, 83, false);
         }
     }
@@ -205,6 +232,7 @@ public class YurecNotes {
                 JSONObject root = new JSONObject(json);
                 applyChan(ctx, root, "day", true, "span", -1);
                 applyChan(ctx, root, "dev", false, "clock", 480);
+                applyChan(ctx, root, "gem", false, "clock", 480);
                 applyChan(ctx, root, "upd", true, "clock", 480);
             }
         } catch (Exception ignored) {
@@ -241,6 +269,7 @@ public class YurecNotes {
             JSONObject o = new JSONObject();
             o.put("day", chanJson(ctx, "day", true, "span", -1));
             o.put("dev", chanJson(ctx, "dev", false, "clock", 480));
+            o.put("gem", chanJson(ctx, "gem", false, "clock", 480));
             o.put("upd", chanJson(ctx, "upd", true, "clock", 480));
             return o.toString();
         } catch (Exception e) {
@@ -257,20 +286,19 @@ public class YurecNotes {
         if (!"day".equals(id) && "span".equals(mode)) mode = "clock";
         int min = o.optInt("min", defMin);
         if (min < -1 || min > 1439) min = defMin;
-        if ("dev".equals(id) && !devOk(ctx)) on = false;
+        if (devChan(id) && !devOk(ctx)) on = false;
         SharedPreferences.Editor ed = prefs(ctx).edit();
         ed.putBoolean(id + "_on", on);
         ed.putString(id + "_mode", mode);
         ed.putInt(id + "_min", min);
         if ("random".equals(mode) && min >= 0) ed.putInt(id + "_roll", min);
         if ("day".equals(id)) ed.putInt("clock", "span".equals(mode) ? -1 : min);
-        if ("dev".equals(id)) {
+        if (devChan(id)) {
             String date = o.optString("date", "");
-            if (date != null && date.matches("\\d{4}-\\d{2}-\\d{2}")) ed.putString("dev_date", date);
-            else ed.remove("dev_date");
-            ed.remove("upd_date");
+            if (date != null && date.matches("\\d{4}-\\d{2}-\\d{2}")) ed.putString(id + "_date", date);
+            else ed.remove(id + "_date");
         }
-        if ("upd".equals(id)) ed.remove("upd_date");
+        if ("dev".equals(id) || "upd".equals(id)) ed.remove("upd_date");
         ed.apply();
     }
 
@@ -298,23 +326,23 @@ public class YurecNotes {
         o.put("on", p.getBoolean(id + "_on", defOn));
         o.put("mode", mode);
         o.put("min", min);
-        if ("dev".equals(id)) {
-            String date = p.getString("dev_date", "");
-            if (date == null || !date.matches("\\d{4}-\\d{2}-\\d{2}")) date = p.getString("upd_date", "");
+        if (devChan(id)) {
+            String date = p.getString(id + "_date", "");
+            if ("dev".equals(id) && (date == null || !date.matches("\\d{4}-\\d{2}-\\d{2}"))) date = p.getString("upd_date", "");
             if (date != null && date.matches("\\d{4}-\\d{2}-\\d{2}")) o.put("date", date);
         }
         return o;
     }
 
     private static boolean chanOn(Context ctx, String id, boolean defOn) {
-        if ("dev".equals(id) && !devOk(ctx)) return false;
+        if (devChan(id) && !devOk(ctx)) return false;
         SharedPreferences p = prefs(ctx);
         if ("day".equals(id) && !p.contains("day_on")) return true;
         return p.getBoolean(id + "_on", defOn);
     }
 
     private static long nextWhen(Context ctx, String id, boolean forceNextDay) {
-        if (!chanOn(ctx, id, "dev".equals(id) ? false : true)) return 0L;
+        if (!chanOn(ctx, id, devChan(id) ? false : true)) return 0L;
         SharedPreferences p = prefs(ctx);
         String mode = p.getString(id + "_mode", "day".equals(id) ? "span" : "clock");
         if ("day".equals(id) && !p.contains("day_mode")) mode = p.getInt("clock", -1) >= 0 ? "clock" : "span";
@@ -337,9 +365,9 @@ public class YurecNotes {
             clock = roll;
         }
         if (clock < 0 || clock > 1439) clock = 480;
-        if ("dev".equals(id)) {
-            String date = p.getString("dev_date", "");
-            if (date == null || !date.matches("\\d{4}-\\d{2}-\\d{2}")) date = p.getString("upd_date", "");
+        if (devChan(id)) {
+            String date = p.getString(id + "_date", "");
+            if ("dev".equals(id) && (date == null || !date.matches("\\d{4}-\\d{2}-\\d{2}"))) date = p.getString("upd_date", "");
             if (date != null && date.matches("\\d{4}-\\d{2}-\\d{2}")) {
                 String[] parts = date.split("-");
                 Calendar day = Calendar.getInstance();
@@ -465,7 +493,10 @@ public class YurecNotes {
         SharedPreferences.Editor ed = prefs(ctx).edit();
         ed.putBoolean("dev_ok", on);
         if (url != null && url.startsWith("https://")) ed.putString("dev_url", url);
-        if (!on) ed.putBoolean("dev_on", false);
+        if (!on) {
+            ed.putBoolean("dev_on", false);
+            ed.putBoolean("gem_on", false);
+        }
         ed.apply();
         if (canPost(ctx)) arm(ctx);
     }
@@ -502,6 +533,17 @@ public class YurecNotes {
         return "https://grok.com/";
     }
 
+    private static boolean devChan(String id) {
+        return "dev".equals(id) || "gem".equals(id);
+    }
+
+    private static String[] pick(String[][] lines) {
+        Calendar c = Calendar.getInstance();
+        int idx = (int) ((c.get(Calendar.YEAR) * 366L + c.get(Calendar.DAY_OF_YEAR)) % lines.length);
+        if (idx < 0) idx = 0;
+        return lines[idx];
+    }
+
     private static void scheduleChan(Context ctx, String id, String action, int req, boolean forceNextDay) {
         PendingIntent pi = pingIntent(ctx, action, req);
         try {
@@ -536,10 +578,14 @@ public class YurecNotes {
         NotificationChannel upd = new NotificationChannel(CH_UPD, "Обновления", NotificationManager.IMPORTANCE_DEFAULT);
         upd.setDescription("Новая сборка на GitHub. Скачать можно с официального источника автора.");
         nm.createNotificationChannel(upd);
-        NotificationChannel dev = new NotificationChannel(CH_DEV, "Разработка", NotificationManager.IMPORTANCE_DEFAULT);
-        dev.setDescription("Напоминание зайти в Grok и продолжить двор. Свой час.");
+        NotificationChannel dev = new NotificationChannel(CH_DEV, "Разработка Grok", NotificationManager.IMPORTANCE_DEFAULT);
+        dev.setDescription("Напоминание зайти в Grok и продолжить двор. Свой час и своя дата.");
         dev.enableVibration(false);
         nm.createNotificationChannel(dev);
+        NotificationChannel gem = new NotificationChannel(CH_GEM, "Разработка Gemini", NotificationManager.IMPORTANCE_DEFAULT);
+        gem.setDescription("Напоминание зайти в Gemini. Свой час и своя дата, отдельно от Grok.");
+        gem.enableVibration(false);
+        nm.createNotificationChannel(gem);
     }
 
     private static boolean canPost(Context ctx) {
@@ -619,11 +665,18 @@ public class YurecNotes {
                 scheduleChan(ctx, "day", ACTION_DAILY, 81, true);
             } else if (ACTION_DEV.equals(action)) {
                 if (chanOn(ctx, "dev", false)) {
-                    post(ctx, CH_DEV, 730, "Разработка",
-                            "Лимит мог отпуститься. Зайди в чат и продолжи работу над двором.", "devchat");
+                    String[] line = pick(GROK_LINES);
+                    post(ctx, CH_DEV, 730, line[0], line[1], "devchat");
                 }
                 reroll(ctx, "dev");
                 scheduleChan(ctx, "dev", ACTION_DEV, 82, true);
+            } else if (ACTION_GEM.equals(action)) {
+                if (chanOn(ctx, "gem", false)) {
+                    String[] line = pick(GEM_LINES);
+                    post(ctx, CH_GEM, 731, line[0], line[1], GEM_URL);
+                }
+                reroll(ctx, "gem");
+                scheduleChan(ctx, "gem", ACTION_GEM, 84, true);
             } else if (ACTION_UPD.equals(action)) {
                 if (chanOn(ctx, "upd", true)) checkUpdate(ctx);
                 reroll(ctx, "upd");
@@ -641,6 +694,7 @@ public class YurecNotes {
             ensureChannels(ctx);
             scheduleChan(ctx, "day", ACTION_DAILY, 81, false);
             scheduleChan(ctx, "dev", ACTION_DEV, 82, false);
+            scheduleChan(ctx, "gem", ACTION_GEM, 84, false);
             scheduleChan(ctx, "upd", ACTION_UPD, 83, false);
         }
     }
