@@ -65,15 +65,15 @@ public class YurecNotes {
     };
 
     private static final String[][] GROK_LINES = new String[][] {
-        { "Разработка Grok", "Лимит мог отпуститься. Зайди в Grok и продолжи двор." },
-        { "Разработка Grok", "Grok снова дышит. Чат сборки ждёт, пока окно не закрылось." },
-        { "Разработка Grok", "День мог сбросить лимит. Открой Grok и допиши двор." }
+        { "Разработка в Grok", "Лимит мог отпуститься. Зайди в Grok и продолжи двор." },
+        { "Разработка в Grok", "Grok снова дышит. Чат сборки ждёт, пока окно не закрылось." },
+        { "Разработка в Grok", "День мог сбросить лимит. Открой Grok и допиши двор." }
     };
 
     private static final String[][] GEM_LINES = new String[][] {
-        { "Разработка Gemini", "Лимит Gemini мог отпустить. Картинки двора сами себя не дорисуют." },
-        { "Разработка Gemini", "Gemini свободен. Парадная и кадры ждут продолжения." },
-        { "Разработка Gemini", "День сброса Gemini. Зайди, пока окно генерации открыто." }
+        { "Разработка в Gemini", "Лимит Gemini мог отпустить. Зайди: свежий взгляд на двор ещё пригодится." },
+        { "Разработка в Gemini", "Gemini свободен. Другой подход к делу, не тот же самый чат." },
+        { "Разработка в Gemini", "День сброса Gemini. Новые идеи сами себя не придумают." }
     };
 
     public static void bind(Activity activity) {
@@ -151,8 +151,8 @@ public class YurecNotes {
             if (!devOk(ctx)) {
                 if ("dev".equals(kind)) return "locked";
             } else {
-                post(ctx, CH_DEV, 703, "Проверка: разработка Grok",
-                        "Так выглядит канал Grok. Тап откроет тот же чат, что кнопка «Открыть разработку».",
+                post(ctx, CH_DEV, 703, "Проверка: разработка в Grok",
+                        "Так выглядит канал Grok. Тап откроет тот же чат, что кнопка «Разработка в Grok».",
                         "devchat");
             }
         }
@@ -160,8 +160,8 @@ public class YurecNotes {
             if (!devOk(ctx)) {
                 if ("gem".equals(kind)) return "locked";
             } else {
-                post(ctx, CH_GEM, 704, "Проверка: разработка Gemini",
-                        "Так выглядит канал Gemini. Тап откроет gemini.google.com.",
+                post(ctx, CH_GEM, 704, "Проверка: разработка в Gemini",
+                        "Так выглядит канал Gemini. Тап откроет приложение Gemini.",
                         GEM_URL);
             }
         }
@@ -578,12 +578,12 @@ public class YurecNotes {
         NotificationChannel upd = new NotificationChannel(CH_UPD, "Обновления", NotificationManager.IMPORTANCE_DEFAULT);
         upd.setDescription("Новая сборка на GitHub. Скачать можно с официального источника автора.");
         nm.createNotificationChannel(upd);
-        NotificationChannel dev = new NotificationChannel(CH_DEV, "Разработка Grok", NotificationManager.IMPORTANCE_DEFAULT);
+        NotificationChannel dev = new NotificationChannel(CH_DEV, "Разработка в Grok", NotificationManager.IMPORTANCE_DEFAULT);
         dev.setDescription("Напоминание зайти в Grok и продолжить двор. Свой час и своя дата.");
         dev.enableVibration(false);
         nm.createNotificationChannel(dev);
-        NotificationChannel gem = new NotificationChannel(CH_GEM, "Разработка Gemini", NotificationManager.IMPORTANCE_DEFAULT);
-        gem.setDescription("Напоминание зайти в Gemini. Свой час и своя дата, отдельно от Grok.");
+        NotificationChannel gem = new NotificationChannel(CH_GEM, "Разработка в Gemini", NotificationManager.IMPORTANCE_DEFAULT);
+        gem.setDescription("Напоминание зайти в Gemini: новые идеи и другой взгляд на дело.");
         gem.enableVibration(false);
         nm.createNotificationChannel(gem);
     }

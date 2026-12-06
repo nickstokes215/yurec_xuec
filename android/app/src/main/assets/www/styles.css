@@ -667,6 +667,7 @@ mark.find-cur {
 .btn.script { background: #2f6f4e; color: #f4f8f2; }
 .btn.studio { background: #8f3d55; color: #fff4ea; }
 .btn.devchat { background: #1d4e89; color: #f3f7ff; }
+.btn.gemini { background: #3d4f8a; color: #f4f6ff; }
 .btn.codes { background: #3d5c4a; color: #eaf3e4; }
 .btn.rain { background: #1a3a4a; color: #d7eef2; }
 .btn.violet { background: #6d4ad4; color: #f6f0ff; }
@@ -1049,6 +1050,35 @@ button.back { border: 0; background: none; padding: 0; cursor: pointer; font: in
   background: #b4532a; color: #fff;
 }
 .lcard .go.on { background: var(--elevated); color: var(--fg); }
+.lcard .go.yard-cta { background: #e3b341; color: #1a1408; }
+.lcard .go.wall-cta { background: #f0d3a4; color: #2a1c10; }
+@keyframes yard-breathe {
+  0%, 100% { transform: scale(1); filter: brightness(1); }
+  50% { transform: scale(1.028); filter: brightness(1.14); }
+}
+@keyframes yard-sheen {
+  0%, 58% { transform: translateX(-130%); }
+  100% { transform: translateX(130%); }
+}
+.yard-cta, .wall-cta {
+  position: relative;
+  overflow: hidden;
+  animation: yard-breathe 4.6s ease-in-out infinite;
+}
+.wall-cta { animation-delay: -2.2s; }
+.yard-cta::after, .wall-cta::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(105deg, transparent 38%, rgba(255,255,255,.42) 50%, transparent 62%);
+  transform: translateX(-130%);
+  animation: yard-sheen 6.4s ease-in-out infinite;
+  pointer-events: none;
+}
+.wall-cta::after { animation-delay: -3s; }
+@media (prefers-reduced-motion: reduce) {
+  .yard-cta, .wall-cta, .yard-cta::after, .wall-cta::after { animation: none; }
+}
 .lcard .go.open-grid { background: #3d5c4a; color: #eaf3e4; }
 .read-col { max-width: 42rem; margin-inline: auto; }
 

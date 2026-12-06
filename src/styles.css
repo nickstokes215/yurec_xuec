@@ -3103,6 +3103,34 @@ a.svoya-back,
   border: 0;
   background: #0a0c0d;
 }
+@keyframes yard-breathe {
+  0%, 100% { transform: scale(1); filter: brightness(1); }
+  50% { transform: scale(1.028); filter: brightness(1.14); }
+}
+@keyframes yard-sheen {
+  0%, 58% { transform: translateX(-130%); }
+  100% { transform: translateX(130%); }
+}
+.yard-cta, .wall-cta {
+  position: relative;
+  overflow: hidden;
+  animation: yard-breathe 4.6s ease-in-out infinite;
+}
+.yard-cta { background: #e3b341; color: #1a1408; }
+.wall-cta { background: #f0d3a4; color: #2a1c10; animation-delay: -2.2s; }
+.yard-cta::after, .wall-cta::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(105deg, transparent 38%, rgba(255, 255, 255, 0.42) 50%, transparent 62%);
+  transform: translateX(-130%);
+  animation: yard-sheen 6.4s ease-in-out infinite;
+  pointer-events: none;
+}
+.wall-cta::after { animation-delay: -3s; }
+@media (prefers-reduced-motion: reduce) {
+  .yard-cta, .wall-cta, .yard-cta::after, .wall-cta::after { animation: none; }
+}
 
 /* Ход экрана. Ровный сдвиг, без масштаба: масштаб кривил картинку и морозил холст. */
 :root { --yx-ease: cubic-bezier(0.32, 0.72, 0, 1); }

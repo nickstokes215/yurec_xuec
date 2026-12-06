@@ -85,7 +85,7 @@ function YardTeaser() {
             <span className="block font-serif text-[15px] leading-snug text-muted">
               Сначала город, потом двор, потом холодильник, который не закрывается. Жми на огни.
             </span>
-            <span className="mt-2 grid h-11 w-full place-items-center rounded-xl bg-hero text-sm font-medium text-hero-fg">
+            <span className="yard-cta mt-2 grid h-11 w-full place-items-center rounded-xl text-sm font-semibold">
               Открыть карту
             </span>
           </span>
@@ -110,7 +110,7 @@ function YardTeaser() {
             <span className="block font-serif text-[15px] leading-snug text-muted">
               Мел, почтовые ящики и то, что двор не сказал вслух. Пиши, пока не стёрли.
             </span>
-            <span className="mt-2 grid h-11 w-full place-items-center rounded-xl bg-[#3d2a16] text-sm font-medium text-[#f6e7c2]">
+            <span className="wall-cta mt-2 grid h-11 w-full place-items-center rounded-xl text-sm font-semibold">
               Открыть стену
             </span>
           </span>

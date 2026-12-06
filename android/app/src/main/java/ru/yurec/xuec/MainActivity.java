@@ -280,6 +280,10 @@ public class MainActivity extends Activity {
         if (!wantsOpen(intent, "devchat", "ru.yurec.xuec.DEVCHAT")) return;
         String url = intent.getStringExtra("devUrl");
         if (url == null || !url.startsWith("https://")) url = YurecNotes.devUrl(this);
+        if (url.contains("gemini.google.com")) {
+            YurecOffline.openGeminiApp(this);
+            return;
+        }
         try {
             Intent view = new Intent(Intent.ACTION_VIEW, Uri.parse(url));
             view.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);

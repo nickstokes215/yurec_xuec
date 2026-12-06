@@ -302,6 +302,40 @@ public class YurecOffline {
     }
 
     @JavascriptInterface
+    public void openGemini() {
+        ui.post(new Runnable() {
+            @Override
+            public void run() {
+                openGeminiApp(ctx);
+            }
+        });
+    }
+
+    /** Сначала приложение Gemini, если его нет — браузер. */
+    public static void openGeminiApp(Context ctx) {
+        if (ctx == null) return;
+        String[] pkgs = new String[] { "com.google.android.apps.bard", "com.google.android.apps.gemini" };
+        PackageManager pm = ctx.getPackageManager();
+        for (int i = 0; i < pkgs.length; i++) {
+            try {
+                Intent launch = pm.getLaunchIntentForPackage(pkgs[i]);
+                if (launch != null) {
+                    launch.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TOP);
+                    ctx.startActivity(launch);
+                    return;
+                }
+            } catch (Exception ignored) {
+            }
+        }
+        try {
+            Intent view = new Intent(Intent.ACTION_VIEW, Uri.parse("https://gemini.google.com"));
+            view.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+            ctx.startActivity(view);
+        } catch (Exception ignored) {
+        }
+    }
+
+    @JavascriptInterface
     public void openDial(final String number) {
         ui.post(new Runnable() {
             @Override

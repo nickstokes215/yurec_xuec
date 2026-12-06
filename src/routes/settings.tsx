@@ -214,6 +214,8 @@ function NoteLane({
           ) : null}
         </>
       ) : null}
+      {!allowDate ? (
+      <>
       <div className="mt-3 flex gap-2">
         <button
           type="button"
@@ -232,6 +234,8 @@ function NoteLane({
       </div>
       {chan.mode === "random" && chan.on ? (
         <p className="mt-2 text-center text-[11px] text-subtle">Случайный час на эти сутки: {shown}. Завтра выпадет другой.</p>
+      ) : null}
+      </>
       ) : null}
       <button type="button" onClick={onTest} className="mt-3 flex h-10 w-full items-center justify-center rounded-xl bg-surface text-sm font-medium">
         Проверить «{title}»
@@ -340,6 +344,23 @@ function SettingsPage() {
     });
   });
 
+  function openGemini() {
+    if (!dev.on) {
+      if (paid) {
+        const line = "Эта функция предназначена для разработчика.";
+        setAdminNote(line);
+        return;
+      }
+      setDevOpen(true);
+      return;
+    }
+    setAdminNote("");
+    const native = (window as Window & { YurecNative?: { openGemini?: () => void } }).YurecNative;
+    if (native && typeof native.openGemini === "function") {
+      try { native.openGemini(); return; } catch { /* браузер */ }
+    }
+    window.open("https://gemini.google.com", "_blank");
+  }
   function openDevOnly(url: string) {
     if (dev.on) {
       setAdminNote("");
@@ -1106,11 +1127,11 @@ function SettingsPage() {
           <>
             <p className="mt-5 text-center text-[11px] font-medium tracking-[0.14em] text-muted uppercase">Разработка</p>
             <p className="mt-1 text-center text-[12px] leading-relaxed text-subtle">
-              Два канала, каждый со своим часом и своей датой. Grok — сборка двора. Gemini — картинки.
+              Два канала, каждый со своим часом и своей датой. Grok собирает двор. Gemini помогает дописать проект: новые идеи и другой взгляд.
             </p>
             <NoteLane
-              title="Разработка Grok"
-              text="Тот же чат, что кнопка «Открыть разработку». Канал по умолчанию выключен."
+              title="Разработка в Grok"
+              text="Тот же чат, что кнопка «Разработка в Grok» в админке. Канал по умолчанию выключен."
               chan={notesPlan.dev}
               allowDate
               dateNote="Без даты стук каждый день в выбранный час. Дата — день, когда сбросятся лимиты Grok."
@@ -1121,8 +1142,8 @@ function SettingsPage() {
               onTest={() => void notesTest("dev").then((how) => setNotesMsg(notesHint(how)))}
             />
             <NoteLane
-              title="Разработка Gemini"
-              text="Тап откроет gemini.google.com. Час и дата не связаны с Grok. Канал по умолчанию выключен."
+              title="Разработка в Gemini"
+              text="Тап откроет приложение Gemini. Пока без конкретного чата. Час и дата не связаны с Grok. Канал по умолчанию выключен."
               chan={notesPlan.gem}
               allowDate
               dateNote="Без даты стук каждый день в выбранный час. Дата — день, когда сбросятся лимиты Gemini."
@@ -1292,15 +1313,29 @@ function SettingsPage() {
           Открыть студию
         </button>
       </section>
-      <SettingsCard
-        tone="code"
-        icon={<Code2 className="size-4" />}
-        title="Разработка"
-        titleIcon={<Code2 className="size-3.5" />}
-        text="Быстрый вход в облачный чат с Grok, где собирается это приложение."
-        action="Открыть разработку"
-        onClick={() => openDevOnly(devChatUrl())}
-      />
+      <section className="mt-3 rounded-2xl bg-surface px-4 py-4 shadow-[0_0_0_1px_rgba(255,255,255,0.06)]">
+        <p className="flex items-center justify-center gap-1.5 text-[11px] font-medium tracking-[0.14em] text-muted uppercase">
+          <Code2 className="size-3.5" />
+          Разработка
+        </p>
+        <p className="mt-1 text-center text-[13px] leading-relaxed text-subtle">
+          Два входа. Grok — чат, где собирается двор. Gemini помогает дописать проект: новые идеи и другой взгляд на дело. Пока открывается само приложение Gemini, конкретный чат будет позже.
+        </p>
+        <button
+          type="button"
+          onClick={() => openDevOnly(devChatUrl())}
+          className="mt-3 flex h-11 w-full items-center justify-center rounded-xl bg-[#1d4e89] px-4 text-sm font-medium text-[#f3f7ff]"
+        >
+          Разработка в Grok
+        </button>
+        <button
+          type="button"
+          onClick={() => openGemini()}
+          className="mt-2 flex h-11 w-full items-center justify-center rounded-xl bg-[#3d4f8a] px-4 text-sm font-medium text-[#f4f6ff]"
+        >
+          Разработка в Gemini
+        </button>
+      </section>
       <SettingsCard
         tone="call"
         icon={<Phone className="size-4" />}

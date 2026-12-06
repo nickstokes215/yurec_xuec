@@ -36,15 +36,15 @@ const LINES: Line[] = [
 export const GEMINI_URL = "https://gemini.google.com";
 
 const GROK_LINES: Line[] = [
-  { title: "Разработка Grok", text: "Лимит мог отпуститься. Зайди в Grok и продолжи двор.", route: "/settings" },
-  { title: "Разработка Grok", text: "Grok снова дышит. Чат сборки ждёт, пока окно не закрылось.", route: "/settings" },
-  { title: "Разработка Grok", text: "День мог сбросить лимит. Открой Grok и допиши двор.", route: "/settings" },
+  { title: "Разработка в Grok", text: "Лимит мог отпуститься. Зайди в Grok и продолжи двор.", route: "/settings" },
+  { title: "Разработка в Grok", text: "Grok снова дышит. Чат сборки ждёт, пока окно не закрылось.", route: "/settings" },
+  { title: "Разработка в Grok", text: "День мог сбросить лимит. Открой Grok и допиши двор.", route: "/settings" },
 ];
 
 const GEM_LINES: Line[] = [
-  { title: "Разработка Gemini", text: "Лимит Gemini мог отпустить. Картинки двора сами себя не дорисуют.", route: "/settings", url: GEMINI_URL },
-  { title: "Разработка Gemini", text: "Gemini свободен. Парадная и кадры ждут продолжения.", route: "/settings", url: GEMINI_URL },
-  { title: "Разработка Gemini", text: "День сброса Gemini. Зайди, пока окно генерации открыто.", route: "/settings", url: GEMINI_URL },
+  { title: "Разработка в Gemini", text: "Лимит Gemini мог отпустить. Зайди: свежий взгляд на двор ещё пригодится.", route: "/settings", url: GEMINI_URL },
+  { title: "Разработка в Gemini", text: "Gemini свободен. Другой подход к делу, не тот же самый чат.", route: "/settings", url: GEMINI_URL },
+  { title: "Разработка в Gemini", text: "День сброса Gemini. Новые идеи сами себя не придумают.", route: "/settings", url: GEMINI_URL },
 ];
 
 export type NoteMode = "span" | "clock" | "random";
@@ -282,6 +282,12 @@ function show(line: Line, tag: string) {
   n.onclick = () => {
     window.focus();
     n.close();
+    if (line.url && line.url.indexOf("gemini.google.com") >= 0) {
+      const native = (window as Window & { YurecNative?: { openGemini?: () => void } }).YurecNative;
+      if (native && typeof native.openGemini === "function") {
+        try { native.openGemini(); return; } catch { /* браузер */ }
+      }
+    }
     if (line.url) window.open(line.url, "_blank");
     else window.location.assign(line.route);
   };
@@ -579,16 +585,16 @@ export async function notesTest(kind: NoteKind = "all"): Promise<string> {
   if (kind === "all" || kind === "day") samples.push(dayLine());
   if ((kind === "all" || kind === "dev") && isDeveloper()) {
     samples.push({
-      title: "Проверка: разработка Grok",
-      text: "Так выглядит канал Grok. Тап откроет тот же чат, что кнопка «Открыть разработку».",
+      title: "Проверка: разработка в Grok",
+      text: "Так выглядит канал Grok. Тап откроет тот же чат, что кнопка «Разработка в Grok».",
       route: "/settings",
       url: devChatUrl(),
     });
   }
   if ((kind === "all" || kind === "gem") && isDeveloper()) {
     samples.push({
-      title: "Проверка: разработка Gemini",
-      text: "Так выглядит канал Gemini. Тап откроет gemini.google.com.",
+      title: "Проверка: разработка в Gemini",
+      text: "Так выглядит канал Gemini. Тап откроет приложение Gemini.",
       route: "/settings",
       url: GEMINI_URL,
     });

@@ -4444,8 +4444,8 @@ function notesWeb(kind) {
     var lines = [];
     if (kind === "all" || kind === "upd") lines.push(["Проверка: обновление", "Так выглядит канал обновлений. Это диагностика, не настоящий релиз. Настоящий стук скажет, что сборку можно скачать с официального источника автора.", "/apk"]);
     if (kind === "all" || kind === "day") lines.push(["Кроссворд стынет", "В киоске пустая сетка. Карандаш на месте.", "/"]);
-    if ((kind === "all" || kind === "dev") && isDev()) lines.push(["Проверка: разработка Grok", "Так выглядит канал Grok. Тап откроет тот же чат, что кнопка «Открыть разработку».", devChatUrl()]);
-    if ((kind === "all" || kind === "gem") && isDev()) lines.push(["Проверка: разработка Gemini", "Так выглядит канал Gemini. Тап откроет gemini.google.com.", "https://gemini.google.com"]);
+    if ((kind === "all" || kind === "dev") && isDev()) lines.push(["Проверка: разработка в Grok", "Так выглядит канал Grok. Тап откроет тот же чат, что кнопка «Разработка в Grok».", devChatUrl()]);
+    if ((kind === "all" || kind === "gem") && isDev()) lines.push(["Проверка: разработка в Gemini", "Так выглядит канал Gemini. Тап откроет приложение Gemini.", "https://gemini.google.com"]);
     if ((kind === "dev" || kind === "gem") && !isDev()) return "locked";
     for (var i = 0; i < lines.length; i++) {
       (function (line, n) {
@@ -4454,7 +4454,8 @@ function notesWeb(kind) {
             var note = new Notification(line[0], { body: line[1], tag: "yurec-test-" + n });
             note.onclick = function () {
               note.close();
-              if (String(line[2]).indexOf("https://") === 0) openUrl(line[2]);
+              if (String(line[2]).indexOf("gemini.google.com") >= 0) openGemini();
+              else if (String(line[2]).indexOf("https://") === 0) openUrl(line[2]);
               else location.hash = "#" + line[2];
             };
           } catch (e) {}
@@ -4612,10 +4613,12 @@ function notesLane(id, title, text, allowSpan, allowDate) {
       html += '<p class="subtle">Без даты стук каждый день в выбранный час. Дата — день, когда сбросятся лимиты ' + who + ".</p>";
     }
   }
-  html += '<div class="notes-pair"><button type="button" class="btn" data-note-rand="' + id + '">Рандом</button>' +
-    '<button type="button" class="btn" data-note-def="' + id + '">По умолчанию</button></div>' +
-    (chan.mode === "random" && chan.on ? '<p class="subtle" style="text-align:center">Случайный час на эти сутки: ' + shown + ". Завтра выпадет другой.</p>" : "") +
-    '<button type="button" class="btn wide off" data-note-test="' + id + '" style="margin-top:8px">Проверить «' + title + "»</button></div>";
+  if (!allowDate) {
+    html += '<div class="notes-pair"><button type="button" class="btn" data-note-rand="' + id + '">Рандом</button>' +
+      '<button type="button" class="btn" data-note-def="' + id + '">По умолчанию</button></div>' +
+      (chan.mode === "random" && chan.on ? '<p class="subtle" style="text-align:center">Случайный час на эти сутки: ' + shown + ". Завтра выпадет другой.</p>" : "");
+  }
+  html += '<button type="button" class="btn wide off" data-note-test="' + id + '" style="margin-top:8px">Проверить «' + title + "»</button></div>";
   return html;
 }
 function renderSettings() {
@@ -4799,9 +4802,9 @@ function renderSettings() {
       '<p class="subtle">Если выключить, при открытии сборника GitHub не спрашивается. Суточный стук канала «Обновления» остаётся.</p>' +
       (isDev() ?
         '<p class="set-head" style="margin-top:16px">Разработка</p>' +
-        '<p class="subtle">Два канала, каждый со своим часом и своей датой. Grok — сборка двора. Gemini — картинки.</p>' +
-        notesLane("dev", "Разработка Grok", "Тот же чат, что кнопка «Открыть разработку». Канал по умолчанию выключен.", false, true) +
-        notesLane("gem", "Разработка Gemini", "Тап откроет gemini.google.com. Час и дата не связаны с Grok. Канал по умолчанию выключен.", false, true)
+        '<p class="subtle">Два канала, каждый со своим часом и своей датой. Grok собирает двор. Gemini помогает дописать проект: новые идеи и другой взгляд.</p>' +
+        notesLane("dev", "Разработка в Grok", "Тот же чат, что кнопка «Разработка в Grok» в админке. Канал по умолчанию выключен.", false, true) +
+        notesLane("gem", "Разработка в Gemini", "Тап откроет приложение Gemini. Пока без конкретного чата. Час и дата не связаны с Grok. Канал по умолчанию выключен.", false, true)
       : "") +
       '<button type="button" class="btn wide gold" id="notes-test" style="margin-top:16px">Проверить все уведомления</button>' : "") +
       (notesNote ? '<p class="bak-note">' + esc(notesNote) + "</p>" : "") +
@@ -4847,8 +4850,9 @@ function renderSettings() {
     "</section>" +
     '<section class="set-card">' +
       '<p class="set-head">' + setIco('<path d="M16 18l6-6-6-6M8 6l-6 6 6 6"/>') + "Разработка</p>" +
-      '<p class="subtle">Быстрый вход в облачный чат с Grok, где собирается это приложение.</p>' +
-      '<button type="button" class="btn wide devchat" id="dev-open">Открыть разработку</button>' +
+      '<p class="subtle">Два входа. Grok — чат, где собирается двор. Gemini помогает дописать проект: новые идеи и другой взгляд на дело. Пока открывается само приложение Gemini, конкретный чат будет позже.</p>' +
+      '<button type="button" class="btn wide devchat" id="dev-open">Разработка в Grok</button>' +
+      '<button type="button" class="btn wide gemini" id="gem-open" style="margin-top:8px">Разработка в Gemini</button>' +
     "</section>" +
     '<section class="set-card">' +
       '<p class="set-head">' + setIco('<path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72c.13.81.36 1.6.7 2.34a2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45c.74.34 1.53.57 2.34.7A2 2 0 0 1 22 16.92z"/>') + "Связь</p>" +
@@ -4869,6 +4873,15 @@ function renderSettings() {
     "</section>" +
     '<button type="button" class="btn wide rain" id="admin-close" style="margin-top:16px">Закрыть админку</button>' : "");
   return shell(html, "about");
+}
+function openGemini() {
+  try {
+    if (window.YurecNative && typeof window.YurecNative.openGemini === "function") {
+      window.YurecNative.openGemini();
+      return;
+    }
+  } catch (e) {}
+  openUrl("https://gemini.google.com");
 }
 function openUrl(url) {
   try { window.open(url, "_blank"); } catch (e) { window.location.href = url; }
@@ -5560,6 +5573,7 @@ function bindSettings() {
   on($("#studio-open"), "click", function () { devGate(function () { openUrl(studioUrl()); }); });
   on($("#script-open"), "click", function () { devGate(function () { openUrl(scriptUrl()); }); });
   on($("#dev-open"), "click", function () { devGate(function () { openUrl(devChatUrl()); }); });
+  on($("#gem-open"), "click", function () { devGate(function () { openGemini(); }); });
   on($("#king-call"), "click", function () { devGate(function () { openKingDial(); }); });
   on($("#hide-rub"), "click", function () {
     if (!isDev()) { openDevModal(); return; }
@@ -8665,14 +8679,14 @@ function yardTeaserHtml() {
     '<div class="cap"><div class="kicker">Карта двора</div><h3>Петербург · Шотмана · трёшка</h3></div></a>' +
     '<a class="pad" href="#/characters/map">' +
     '<p class="muted" style="font-family:var(--serif);font-size:15px;line-height:1.45;margin:0">Сначала город, потом двор, потом холодильник, который не закрывается. Жми на огни.</p>' +
-    '<span class="go on" style="display:grid;margin-top:8px;height:44px;place-items:center;border-radius:12px">Открыть карту</span></a></article>' +
+    '<span class="go on yard-cta" style="display:grid;margin-top:8px;height:44px;place-items:center;border-radius:12px">Открыть карту</span></a></article>' +
     '<article class="lcard" style="margin-top:12px">' +
     '<a class="pic" href="#/wall" aria-label="Открыть стену подъезда">' +
     '<img src="maps/wall.jpg" alt="" />' +
     '<div class="cap"><div class="kicker">Подъезд</div><h3>Стена подъезда</h3></div></a>' +
     '<a class="pad" href="#/wall">' +
     '<p class="muted" style="font-family:var(--serif);font-size:15px;line-height:1.45;margin:0">Мел, почтовые ящики и то, что двор не сказал вслух. Пиши, пока не стёрли.</p>' +
-    '<span class="go on" style="display:grid;margin-top:8px;height:44px;place-items:center;border-radius:12px;background:#3d2a16;color:#f6e7c2">Открыть стену</span></a></article>';
+    '<span class="go on wall-cta" style="display:grid;margin-top:8px;height:44px;place-items:center;border-radius:12px">Открыть стену</span></a></article>';
 }
 function yardSheetHtml(pin) {
   var ch = pin.char ? CHARACTERS.find(function (x) { return x.id === pin.char; }) : null;
