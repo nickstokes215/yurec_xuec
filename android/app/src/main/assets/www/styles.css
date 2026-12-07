@@ -2506,14 +2506,14 @@ html.av-nodock [data-app-dock] {
   min-width: 88px;
   padding: 0 14px;
   border: 0;
-  border-radius: 999px;
-  background: #1a1408;
+  border-radius: 12px;
+  background: #2a3d55;
   color: #f4e4a1;
-  box-shadow: 0 0 0 2px #e8c36a;
+  box-shadow: 0 0 0 1px rgba(232, 195, 106, 0.45);
   font-family: var(--sans);
-  font-size: 15px;
-  font-weight: 800;
-  letter-spacing: 0.03em;
+  font-size: 14px;
+  font-weight: 700;
+  letter-spacing: 0.02em;
   pointer-events: auto;
 }
 .av-head .av-pause.yt-off { display: none !important; }
@@ -2759,19 +2759,19 @@ html.av-nodock [data-app-dock] {
   display: inline-flex !important;
   align-items: center;
   justify-content: center;
-  height: 34px;
-  min-width: 76px;
+  height: 36px;
+  min-width: 84px;
   margin: 0;
-  padding: 0 12px;
+  padding: 0 14px;
   border: 0;
-  border-radius: 999px;
-  background: #1a1408;
+  border-radius: 12px;
+  background: #2a3d55;
   color: #f4e4a1;
-  box-shadow: 0 0 0 2px #e8c36a;
+  box-shadow: 0 0 0 1px rgba(232, 195, 106, 0.45);
   font-family: var(--sans);
-  font-size: 13px;
-  font-weight: 800;
-  letter-spacing: 0.08em;
+  font-size: 14px;
+  font-weight: 700;
+  letter-spacing: 0.02em;
   pointer-events: auto;
   transform: none;
   z-index: 31;
@@ -2779,6 +2779,7 @@ html.av-nodock [data-app-dock] {
 .av-head .av-pause.is-on {
   background: #e8c36a;
   color: #1a1408;
+  box-shadow: none;
 }
 .av-pause-veil {
   position: absolute;
@@ -3186,6 +3187,31 @@ html[data-wide="1"] .av-diffs {
   padding: 8px 0 2px;
 }
 .av-gods[hidden] { display: none; }
+.av-shell.is-match > .av-rail {
+  position: absolute;
+  top: 46px;
+  right: 6px;
+  z-index: 12;
+  display: flex;
+  flex-direction: column;
+  width: min(168px, 46vw);
+  max-height: 48%;
+  overflow: auto;
+  pointer-events: none;
+}
+.av-shell.is-match > .av-rail > * { pointer-events: auto; }
+.av-shell.is-match .av-rail .av-gods:not([hidden]),
+.av-shell.is-match .av-rail .ark-kit:not([hidden]) {
+  grid-template-columns: 1fr 1fr;
+  align-content: start;
+  gap: 4px;
+  padding: 0;
+}
+.av-shell.is-match .av-rail .av-god {
+  min-height: 36px;
+  padding: 4px 3px;
+  font-size: 11px;
+}
 html[data-wide="1"] .av-shell.is-match {
   display: grid;
   flex: 1;
@@ -3222,11 +3248,20 @@ html[data-wide="1"] .av-shell.is-match > .av-rail {
   display: flex;
   flex-direction: column;
   justify-content: flex-start;
+  align-self: start;
   gap: 8px;
   grid-column: 3;
   grid-row: 2;
+  position: relative;
+  top: auto;
+  right: auto;
+  z-index: 2;
+  width: auto;
+  max-height: 100%;
   min-height: 0;
   min-width: 0;
+  overflow: auto;
+  pointer-events: auto;
 }
 html[data-wide="1"] .av-shell.is-match .av-rail .av-shot:not([hidden]) {
   width: 100%;
@@ -3238,7 +3273,7 @@ html[data-wide="1"] .av-shell.is-match .av-rail .ark-kit:not([hidden]) {
   grid-template-columns: 1fr 1fr;
   align-content: start;
   overflow: auto;
-  flex: 1;
+  flex: 0 0 auto;
   min-height: 0;
   padding: 0;
 }

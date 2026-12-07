@@ -3458,6 +3458,15 @@ function achExtra(id, readSize, chars) {
   if (id === "tryapka") return achLs("yurec-para-rag") === "1" && (achLs("yurec-para-chalk") === "1" || achParaChalk());
   if (id === "kovsh") return achLs("yurec-para-chute") === "1";
   if (id === "dvor00") return achLs("yurec-para-yard") === "1";
+  if (id === "podpis") return achArr("yurec-av-hall").length >= 1;
+  if (id === "finalimya") {
+    var hall = achArr("yurec-av-hall");
+    var hi;
+    for (hi = 0; hi < hall.length; hi++) {
+      if (hall[hi] && String(hall[hi].line || "").indexOf("Костя") >= 0 && String(hall[hi].line || "").indexOf("победа") >= 0) return true;
+    }
+    return false;
+  }
   if (id === "poltinnik") return readSize >= 50;
   if (id === "sotnya") return readSize >= 100;
   if (id === "lyudmila") return !!chars.lyudmila;

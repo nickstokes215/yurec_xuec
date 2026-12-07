@@ -324,7 +324,7 @@
     '<p class="av-man-p">Снизу ты. Сверху соперник. Палец водит твоего колобка по низу. Подача — тычок по корту, не по своей морде. Если на подаче молчишь десять секунд, шар улетает сам.</p>' +
     '<p class="av-man-p">Шар за его линию — твоё очко. Шар за твоей — его. Обычно до пяти. Отбивай, не стой в углу: оттуда низ не закрыть.</p>' +
     '<p class="av-man-p">Центр колобка бьёт спокойно. Кромка уводит шар в угол — соперник может не успеть. В этом и матч: успеть вернуть и положить так, чтобы он не дотянулся. Чем дольше розыгрыш, тем злее шар.</p>' +
-    '<p class="av-man-p">Нижнее меню на время матча снято. «ПАУЗА» справа от названия. Кнопка «Назад» сначала ставит паузу, второй раз выходит в список.</p>';
+    '<p class="av-man-p">Нижнее меню на время матча снято. «Пауза» справа от названия. Кнопка «Назад» сначала ставит паузу, второй раз выходит в список.</p>';
   var COACH_PILLS =
     '<p class="av-man-h">Откуда плюшки</p>' +
     '<p class="av-man-p">Капсулы падают сами, примерно раз в 15–25 секунд, и лежат около десяти. Кто задел шаром — тот и взял. Под капсулой видно, сколько ей осталось жить.</p>' +
@@ -412,7 +412,7 @@
     var pauseBtn = document.createElement("button");
     pauseBtn.type = "button";
     pauseBtn.className = "av-pause";
-    pauseBtn.textContent = "ПАУЗА";
+    pauseBtn.textContent = "Пауза";
     pauseBtn.setAttribute("aria-label", "Пауза");
     head.appendChild(pauseBtn);
 
@@ -1211,10 +1211,10 @@
       pauseBtn.hidden = false;
       pauseBtn.removeAttribute("hidden");
       if (live) {
-        pauseBtn.textContent = "ПАУЗА";
+        pauseBtn.textContent = "Пауза";
         pauseBtn.classList.toggle("is-on", !!paused);
       } else {
-        pauseBtn.textContent = "ИГРАТЬ";
+        pauseBtn.textContent = "Играть";
         pauseBtn.classList.remove("is-on");
       }
     }
@@ -1600,6 +1600,10 @@
       var nextId = win && ni >= 0 && ni < CHAIN.length - 1 ? CHAIN[ni + 1] : "";
       var next = nextId && NEXT_NAME[diffId] ? " Открыт следующий: " + NEXT_NAME[diffId] + "." : "";
       var recTxt = s[diffId].best != null ? recFast(s[diffId].best) : "пока нет";
+      var pts = matchPoints(win);
+      var isFinal = !!(win && !nextId);
+      var offerHall = !dirty && (isFinal || hallFits(pts));
+      var hallAsk = isFinal ? "Финал. Как тебя записать?" : ("В таблицу. Очки " + pts + ". Как подписать?");
       end.hidden = false;
       end.innerHTML =
         '<p class="av-kicker">' +
@@ -1624,8 +1628,8 @@
         "</span>" +
         "</p>" +
         (dirty ? '<p class="av-fair">Этот заход нечестный. Щит включали руками. На победы и рекорды это не влияет.</p>' : "") +
-        (!win && hallFits(matchPoints(win))
-          ? '<form class="av-hall-ask"><p class="av-lead">В таблицу. Очки ' + matchPoints(win) + ". Как подписать?</p>" +
+        (offerHall
+          ? '<form class="av-hall-ask"><p class="av-lead">' + hallAsk + "</p>" +
             '<input class="av-cheat-in av-hall-name" maxlength="16" value="' + hallEsc(hallNick()) + '" />' +
             '<button type="submit" class="av-next">Вписать</button></form>'
           : "") +
@@ -1660,8 +1664,17 @@
         hallForm.onsubmit = function (e) {
           e.preventDefault();
           var inp = hallForm.querySelector(".av-hall-name");
-          hallPush(inp && inp.value, matchPoints(win), scoreY + ":" + scoreZ + " · " + (DIFFS[diffId] ? DIFFS[diffId].label : "") + " · " + (win ? "победа" : "слив"));
-          hallForm.outerHTML = '<p class="av-lead">Записано. Смотри в таблице с меню.</p>';
+          var line = scoreY + ":" + scoreZ + " · " + (DIFFS[diffId] ? DIFFS[diffId].label : "") + " · " + (win ? "победа" : "слив");
+          if (hallFits(pts)) {
+            hallPush(inp && inp.value, pts, line);
+            hallForm.outerHTML = '<p class="av-lead">Записано. Смотри в таблице с меню.</p>';
+            try { window.dispatchEvent(new Event("yurec-av-wins")); } catch (eH) {}
+            try { if (window.yurecPingAch) window.yurecPingAch(); } catch (eP) {}
+          } else {
+            var remembered = String((inp && inp.value) || "Юрец").replace(/^\s+|\s+$/g, "").slice(0, 16) || "Юрец";
+            try { localStorage.setItem("yurec-hall-name", remembered); } catch (e2) {}
+            hallForm.outerHTML = '<p class="av-lead">Имя запомнил: ' + hallEsc(remembered) + '. Для десятки очков мало.</p>';
+          }
         };
       }
       if (raf) { cancelAnimationFrame(raf); raf = 0; }

@@ -164,7 +164,7 @@
     var pauseBtn = document.createElement("button");
     pauseBtn.type = "button";
     pauseBtn.className = "av-pause";
-    pauseBtn.textContent = "ИГРАТЬ";
+    pauseBtn.textContent = "Играть";
     head.appendChild(pauseBtn);
 
     var hud = document.createElement("div");
@@ -493,10 +493,10 @@
         pauseBtn.hidden = false;
         pauseBtn.classList.remove("yt-off");
         if (live) {
-          pauseBtn.textContent = "ПАУЗА";
+          pauseBtn.textContent = "Пауза";
           pauseBtn.classList.toggle("is-on", !!paused);
         } else {
-          pauseBtn.textContent = "ИГРАТЬ";
+          pauseBtn.textContent = "Играть";
           pauseBtn.classList.remove("is-on");
         }
       }

@@ -497,6 +497,14 @@ function extraAch(id: string, readSize: number, chars: Record<string, number>): 
       return lsGet("yurec-para-chute") === "1";
     case "dvor00":
       return lsGet("yurec-para-yard") === "1";
+    case "podpis":
+      return jsonArr("yurec-av-hall").length >= 1;
+    case "finalimya":
+      return jsonArr("yurec-av-hall").some((row) => {
+        if (!row || typeof row !== "object") return false;
+        const line = String((row as { line?: string }).line || "");
+        return line.indexOf("Костя") >= 0 && line.indexOf("победа") >= 0;
+      });
     default:
       return null;
   }

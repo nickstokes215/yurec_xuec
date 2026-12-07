@@ -496,7 +496,7 @@
     var pauseBtn = document.createElement("button");
     pauseBtn.type = "button";
     pauseBtn.className = "av-pause";
-    pauseBtn.textContent = "ПАУЗА";
+    pauseBtn.textContent = "Пауза";
     pauseBtn.setAttribute("aria-label", "Пауза");
     head.appendChild(pauseBtn);
     var titleTaps = 0;
@@ -1178,10 +1178,10 @@
       pauseBtn.hidden = false;
       pauseBtn.removeAttribute("hidden");
       if (live) {
-        pauseBtn.textContent = "ПАУЗА";
+        pauseBtn.textContent = "Пауза";
         pauseBtn.classList.toggle("is-on", !!paused);
       } else {
-        pauseBtn.textContent = "ИГРАТЬ";
+        pauseBtn.textContent = "Играть";
         pauseBtn.classList.remove("is-on");
       }
     }
