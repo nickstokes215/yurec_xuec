@@ -89,6 +89,9 @@ jobs:
           path: yurec_xuec.apk
           retention-days: 30
 
+      - name: Текст релиза
+        run: python3 scripts/release-body.py "${{ steps.ver.outputs.version }}" > release-body.md
+
       - uses: softprops/action-gh-release@v2
         with:
           tag_name: ${{ steps.ver.outputs.tag }}
@@ -96,4 +99,4 @@ jobs:
           files: yurec_xuec.apk
           fail_on_unmatched_files: true
           make_latest: true
-          body_path: .github/RELEASE.md
+          body_path: release-body.md

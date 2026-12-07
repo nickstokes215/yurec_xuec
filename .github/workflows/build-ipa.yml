@@ -19,6 +19,8 @@ jobs:
             ios
             android/app/src/main/assets/www
             src/data/changelog.json
+            .github/RELEASE.md
+            scripts/release-body.py
             public/yurec-icon.jpg
           sparse-checkout-cone: false
 
@@ -80,6 +82,9 @@ jobs:
           path: yurec_xuec.ipa
           retention-days: 30
 
+      - name: Текст релиза
+        run: python3 scripts/release-body.py "${{ steps.ver.outputs.version }}" > release-body.md
+
       - uses: softprops/action-gh-release@v2
         with:
           tag_name: ${{ steps.ver.outputs.version }}
@@ -88,4 +93,4 @@ jobs:
             yurec_xuec.ipa
           fail_on_unmatched_files: true
           make_latest: true
-          body_path: .github/RELEASE.md
+          body_path: release-body.md

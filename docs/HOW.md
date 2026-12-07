@@ -21,7 +21,7 @@
 2. Правки
 3. `./scripts/pack-www.sh` если трогал данные или картинки
 4. commit + `git push origin main`
-5. Если это новая версия: номер в `changelog.json`, тег `1.xx`, `git push origin 1.xx`
+5. Если это новая версия: номер в `changelog.json`, тег `1.xx`, `git push origin 1.xx`. Текст релиза на GitHub — общий абзац из `.github/RELEASE.md` и отдельно в конце «Что нового» из `changelog.json` (`scripts/release-body.py`).
 
 Тег поднимает только **APK**. IPA / EXE / DEB — Actions → Run workflow или фраза в чате «собери IPA».
 

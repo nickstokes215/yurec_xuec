@@ -21,6 +21,8 @@ jobs:
             windows
             android/app/src/main/assets/www
             src/data/changelog.json
+            .github/RELEASE.md
+            scripts/release-body.py
           sparse-checkout-cone-mode: false
 
       - name: Версия
@@ -71,6 +73,10 @@ jobs:
           path: windows/dist/yurec_xuec.exe
           retention-days: 30
 
+      - name: Текст релиза
+        shell: bash
+        run: python3 scripts/release-body.py "${{ steps.ver.outputs.version }}" > release-body.md
+
       - uses: softprops/action-gh-release@v2
         with:
           tag_name: ${{ steps.ver.outputs.version }}
@@ -78,4 +84,4 @@ jobs:
           files: windows/dist/yurec_xuec.exe
           fail_on_unmatched_files: true
           make_latest: true
-          body_path: .github/RELEASE.md
+          body_path: release-body.md

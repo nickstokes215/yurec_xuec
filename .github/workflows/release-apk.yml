@@ -17,6 +17,8 @@ jobs:
           sparse-checkout: |
             public/yurec_xuec.apk
             src/data/changelog.json
+            .github/RELEASE.md
+            scripts/release-body.py
           sparse-checkout-cone: false
 
       - id: ver
@@ -34,6 +36,9 @@ jobs:
           test -f public/yurec_xuec.apk
           ls -lh public/yurec_xuec.apk
 
+      - name: Текст релиза
+        run: python3 scripts/release-body.py "${{ steps.ver.outputs.version }}" > release-body.md
+
       - uses: softprops/action-gh-release@v2
         with:
           tag_name: ${{ steps.ver.outputs.tag }}
@@ -41,4 +46,4 @@ jobs:
           files: public/yurec_xuec.apk
           fail_on_unmatched_files: true
           make_latest: true
-          body_path: .github/RELEASE.md
+          body_path: release-body.md
