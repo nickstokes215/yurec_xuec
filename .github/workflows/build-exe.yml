@@ -32,7 +32,11 @@ jobs:
           python3 - <<'PY'
           import json, os, pathlib, re
           ver = json.load(open("src/data/changelog.json", encoding="utf-8"))["version"]
-          sem = ver if ver.count(".") >= 2 else ver + ".0"
+          # Electron не ест ведущий ноль: 2.00 нельзя, 2.0.0 можно. Бирка релиза остаётся ver.
+          parts = [(str(int(p)) if p.isdigit() else p) for p in ver.split(".")]
+          while len(parts) < 3:
+              parts.append("0")
+          sem = ".".join(parts)
           p = pathlib.Path("windows/package.json")
           p.write_text(re.sub(r'"version":\s*"[^"]+"', '"version": "%s"' % sem, p.read_text(encoding="utf-8"), count=1), encoding="utf-8")
           with open(os.environ["GITHUB_OUTPUT"], "a", encoding="utf-8") as f:

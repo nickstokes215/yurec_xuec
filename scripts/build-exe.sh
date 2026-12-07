@@ -12,7 +12,11 @@ from pathlib import Path
 p = Path("windows/package.json")
 text = p.read_text()
 ver = "$VER"
-sem = ver if ver.count(".") >= 2 else ver + ".0"
+# Electron не ест ведущий ноль: 2.00 нельзя, 2.0.0 можно. Бирка релиза остаётся ver.
+parts = [(str(int(p)) if p.isdigit() else p) for p in ver.split(".")]
+while len(parts) < 3:
+    parts.append("0")
+sem = ".".join(parts)
 import re
 text = re.sub(r'"version":\s*"[^"]+"', '"version": "%s"' % sem, text, count=1)
 p.write_text(text)
