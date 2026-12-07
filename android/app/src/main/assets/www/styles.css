@@ -2808,11 +2808,9 @@ html.av-nodock [data-app-dock] {
 .av-stage canvas {
   display: block;
   position: absolute;
-  inset: 0;
-  width: 100%;
-  height: 100%;
   touch-action: none;
 }
+.av-rail { display: contents; }
 .av-hud {
   pointer-events: none;
   position: relative;
@@ -3188,6 +3186,71 @@ html[data-wide="1"] .av-diffs {
   padding: 8px 0 2px;
 }
 .av-gods[hidden] { display: none; }
+html[data-wide="1"] .av-shell.is-match {
+  display: grid;
+  flex: 1;
+  min-height: 0;
+  grid-template-columns: clamp(104px, 15vw, 168px) minmax(0, 1fr);
+  grid-template-rows: auto minmax(0, 1fr);
+  column-gap: 8px;
+  align-items: stretch;
+}
+html[data-wide="1"] .av-shell.is-match.has-side {
+  grid-template-columns: clamp(96px, 14vw, 150px) minmax(0, 1fr) clamp(112px, 20vw, 210px);
+}
+html[data-wide="1"] .av-shell.is-match > .av-head { grid-column: 1 / -1; }
+html[data-wide="1"] .av-shell.is-match > .av-hud {
+  grid-column: 1;
+  grid-row: 2;
+  flex-direction: column;
+  align-items: stretch;
+  justify-content: space-between;
+  align-self: stretch;
+  gap: 8px;
+  margin: 0;
+  min-height: 0;
+}
+html[data-wide="1"] .av-shell.is-match > .av-hud .av-score { min-width: 0; width: 100%; }
+html[data-wide="1"] .av-shell.is-match > .av-hud .av-score i {
+  white-space: normal;
+  text-align: center;
+  line-height: 1.15;
+}
+html[data-wide="1"] .av-shell.is-match > .av-stage { grid-column: 2; grid-row: 2; }
+html[data-wide="1"] .av-shell.is-match:not(.has-side) > .av-rail { display: none; }
+html[data-wide="1"] .av-shell.is-match > .av-rail {
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-start;
+  gap: 8px;
+  grid-column: 3;
+  grid-row: 2;
+  min-height: 0;
+  min-width: 0;
+}
+html[data-wide="1"] .av-shell.is-match .av-rail .av-shot:not([hidden]) {
+  width: 100%;
+  margin: 0;
+  min-height: 52px;
+}
+html[data-wide="1"] .av-shell.is-match .av-rail .av-gods:not([hidden]),
+html[data-wide="1"] .av-shell.is-match .av-rail .ark-kit:not([hidden]) {
+  grid-template-columns: 1fr 1fr;
+  align-content: start;
+  overflow: auto;
+  flex: 1;
+  min-height: 0;
+  padding: 0;
+}
+html[data-wide="1"] .av-shell.is-match .av-rail .av-god {
+  min-height: 44px;
+  padding: 6px 4px;
+  font-size: 12px;
+}
+html[data-wide="1"] .av-shell.is-match .ark-hud .av-lvl-row {
+  flex-wrap: wrap;
+  justify-content: center;
+}
 .av-god {
   min-height: 48px;
   padding: 8px 6px;

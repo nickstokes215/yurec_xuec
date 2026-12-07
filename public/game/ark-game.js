@@ -610,8 +610,11 @@
     host.appendChild(head);
     host.appendChild(hud);
     host.appendChild(wrap);
-    host.appendChild(shotBtn);
-    host.appendChild(kitEl);
+    var rail = document.createElement("div");
+    rail.className = "av-rail";
+    rail.appendChild(shotBtn);
+    rail.appendChild(kitEl);
+    host.appendChild(rail);
 
     var diffsEl = menu.querySelector(".av-diffs");
     var cheatBtn = menu.querySelector(".av-cheat-btn");
@@ -897,7 +900,7 @@
       imgs.leva = arr[8]; imgs.nitka = arr[9]; imgs.bamsi = arr[10]; imgs.nlo = arr[11];
     });
 
-    var dpr = 1, lastCssW = 0, lastCssH = 0, lastDpr = 0;
+    var dpr = 1, lastCssW = 0, lastCssH = 0, lastDpr = 0, lastWide = -1;
     var raf = 0, running = true, paused = false, phase = "menu";
     var levelId = "flat", cfg = LEVELS.flat;
     var last = 0, acc = 0;
@@ -959,14 +962,31 @@
       var rect = wrap.getBoundingClientRect();
       var cssW = Math.max(1, rect.width);
       var cssH = Math.max(1, rect.height);
+      var wide = document.documentElement.getAttribute("data-wide") === "1" ? 1 : 0;
+      var playW = cssW;
+      var playH = cssH;
+      var ox = 0;
+      var oy = 0;
+      if (wide && cssW > 1 && cssH > 1) {
+        var scale = Math.min(cssW / W, cssH / H);
+        playW = W * scale;
+        playH = H * scale;
+        ox = (cssW - playW) / 2;
+        oy = (cssH - playH) / 2;
+      }
       dpr = Math.min(window.devicePixelRatio || 1, 2);
-      if (cssW === lastCssW && cssH === lastCssH && dpr === lastDpr) return;
-      lastCssW = cssW; lastCssH = cssH; lastDpr = dpr;
-      canvas.width = Math.round(cssW * dpr);
-      canvas.height = Math.round(cssH * dpr);
-      canvas.style.width = cssW + "px";
-      canvas.style.height = cssH + "px";
-      ctx.setTransform(dpr * (cssW / W), 0, 0, dpr * (cssH / H), 0, 0);
+      canvas.style.left = ox + "px";
+      canvas.style.top = oy + "px";
+      canvas.style.right = "auto";
+      canvas.style.bottom = "auto";
+      canvas.style.width = playW + "px";
+      canvas.style.height = playH + "px";
+      ctx.setTransform(dpr * (playW / W), 0, 0, dpr * (playH / H), 0, 0);
+      if (cssW === lastCssW && cssH === lastCssH && dpr === lastDpr && wide === lastWide && canvas.width) return;
+      lastCssW = cssW; lastCssH = cssH; lastDpr = dpr; lastWide = wide;
+      canvas.width = Math.round(playW * dpr);
+      canvas.height = Math.round(playH * dpr);
+      ctx.setTransform(dpr * (playW / W), 0, 0, dpr * (playH / H), 0, 0);
       fitGrid();
     }
 
@@ -1145,6 +1165,13 @@
       } catch (e) {}
       if (!live) paused = false;
       if (pauseVeil) pauseVeil.hidden = !(paused && live) || coachOn;
+      var wasWide = host.classList.contains("is-match");
+      host.classList.toggle("is-match", live);
+      syncSide();
+      if (wasWide !== live) {
+        lastCssW = -1;
+        requestAnimationFrame(function () { try { layout(); } catch (eSz) {} });
+      }
       if (!pauseBtn) return;
       if (coachOn) { pauseBtn.hidden = true; return; }
       if (phase === "over") { pauseBtn.hidden = true; return; }
@@ -1317,9 +1344,25 @@
       addPart(x, y, "#ff2a6a", 24, 1.6);
       addPart(x, y, "#ff9a3a", 16, 1.4);
     }
+    function syncSide() {
+      var live = phase === "play" || phase === "serve";
+      var show = false;
+      var kids, i;
+      if (live && rail) {
+        kids = rail.children;
+        for (i = 0; i < kids.length; i++) if (!kids[i].hidden) show = true;
+      }
+      var was = host.classList.contains("has-side");
+      host.classList.toggle("has-side", show);
+      if (was !== show) {
+        lastCssW = -1;
+        requestAnimationFrame(function () { try { layout(); } catch (eSz) {} });
+      }
+    }
     function syncKit() {
       var live = levelId === "kostya" && !coachOn && (phase === "play" || phase === "serve");
       kitEl.hidden = !live;
+      syncSide();
     }
     function armOutro(x, y, cause, line) {
       if (phase === "boom" || phase === "dissolve" || phase === "finale" || phase === "salute" || phase === "over") return;
@@ -3282,6 +3325,13 @@
 
     hud.hidden = true;
     layout();
+    var ro = null;
+    try {
+      ro = new ResizeObserver(function () { try { layout(); } catch (eRo) {} });
+      ro.observe(host);
+    } catch (err) {
+      window.addEventListener("resize", layout);
+    }
     raf = requestAnimationFrame(loop);
 
     function gameBack() {
@@ -3316,6 +3366,8 @@
       if (window.__arkSave === saveSnap) window.__arkSave = null;
       if (window.__yurecPlayBack === gameBack) window.__yurecPlayBack = null;
       if (raf) cancelAnimationFrame(raf);
+      if (ro) try { ro.disconnect(); } catch (eRo) {}
+      window.removeEventListener("resize", layout);
       window.removeEventListener("keydown", kd);
       window.removeEventListener("keyup", ku);
       try {

@@ -20,8 +20,8 @@ android {
         applicationId "ru.yurec.xuec"
         minSdk 21
         targetSdk 34
-        versionCode 238
-        versionName "1.138"
+        versionCode 239
+        versionName "1.139"
     }
 
     signingConfigs {

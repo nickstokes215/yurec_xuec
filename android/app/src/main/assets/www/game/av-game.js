@@ -501,8 +501,11 @@
     host.appendChild(head);
     host.appendChild(hud);
     host.appendChild(wrap);
-    host.appendChild(shotBtn);
-    host.appendChild(gods);
+    var rail = document.createElement("div");
+    rail.className = "av-rail";
+    rail.appendChild(shotBtn);
+    rail.appendChild(gods);
+    host.appendChild(rail);
 
     var diffsEl = menu.querySelector(".av-diffs");
     var cheatBtn = menu.querySelector(".av-cheat-btn");
@@ -871,6 +874,7 @@
     var lastCssW = 0;
     var lastCssH = 0;
     var lastDpr = 0;
+    var lastWide = -1;
     var courtCvs = null;
     var courtKey = "";
     var bannerKey = "";
@@ -1001,28 +1005,45 @@
     function size() {
       var hr = host.getBoundingClientRect();
       var wr = wrap.getBoundingClientRect();
-      var cssW = Math.max(260, wr.width || hr.width || host.clientWidth || 360);
-      var cssH = Math.max(380, wr.height || hr.height || host.clientHeight || 640);
-      dpr = Math.min(1.5, window.devicePixelRatio || 1);
-      if (cssW * cssH * dpr * dpr > 8e5) dpr = 1.25;
-      if (cssW === lastCssW && cssH === lastCssH && dpr === lastDpr && canvas.width) {
-        ctx.setTransform(dpr * (cssW / W), 0, 0, dpr * (cssH / H), 0, 0);
-        return;
+      var cssW = wr.width || hr.width || host.clientWidth || 360;
+      var cssH = wr.height || hr.height || host.clientHeight || 640;
+      if (cssW < 80) cssW = 360;
+      if (cssH < 80) cssH = 640;
+      var wide = document.documentElement.getAttribute("data-wide") === "1" ? 1 : 0;
+      var playW = cssW;
+      var playH = cssH;
+      var ox = 0;
+      var oy = 0;
+      if (wide && cssW > 1 && cssH > 1) {
+        var scale = Math.min(cssW / W, cssH / H);
+        playW = W * scale;
+        playH = H * scale;
+        ox = (cssW - playW) / 2;
+        oy = (cssH - playH) / 2;
       }
+      dpr = Math.min(1.5, window.devicePixelRatio || 1);
+      if (playW * playH * dpr * dpr > 8e5) dpr = 1.25;
+      canvas.style.left = ox + "px";
+      canvas.style.top = oy + "px";
+      canvas.style.right = "auto";
+      canvas.style.bottom = "auto";
+      canvas.style.width = playW + "px";
+      canvas.style.height = playH + "px";
+      ctx.setTransform(dpr * (playW / W), 0, 0, dpr * (playH / H), 0, 0);
+      if (cssW === lastCssW && cssH === lastCssH && dpr === lastDpr && wide === lastWide && canvas.width) return;
       lastCssW = cssW;
       lastCssH = cssH;
       lastDpr = dpr;
-      canvas.width = Math.round(cssW * dpr);
-      canvas.height = Math.round(cssH * dpr);
-      canvas.style.width = "100%";
-      canvas.style.height = "100%";
+      lastWide = wide;
+      canvas.width = Math.round(playW * dpr);
+      canvas.height = Math.round(playH * dpr);
       wrap.style.marginLeft = "0";
       wrap.style.marginRight = "0";
       wrap.style.maxWidth = "none";
       wrap.style.width = "100%";
       wrap.style.height = "100%";
       try { ctx.imageSmoothingEnabled = true; ctx.imageSmoothingQuality = "low"; } catch (e) {}
-      ctx.setTransform(dpr * (cssW / W), 0, 0, dpr * (cssH / H), 0, 0);
+      ctx.setTransform(dpr * (playW / W), 0, 0, dpr * (playH / H), 0, 0);
     }
 
     function nextPillWait() {
@@ -1054,6 +1075,7 @@
       z.style.color = cfg.scoreFg;
       shotBtn.hidden = true;
       gods.hidden = !(cfg.god && (phase === "play" || phase === "serve"));
+      syncSide();
     }
 
     function ballFloor() {
@@ -1102,6 +1124,7 @@
       phase = "serve";
       lastHitter = who === "yurec" ? "yurec" : "foe";
       paintHud();
+      syncPause();
     }
 
     function launch() {
@@ -1150,6 +1173,21 @@
       };
       try { localStorage.setItem(SNAP, JSON.stringify(s)); } catch (e) {}
     }
+    function syncSide() {
+      var live = phase === "play" || phase === "serve";
+      var show = false;
+      var kids, i;
+      if (live && rail) {
+        kids = rail.children;
+        for (i = 0; i < kids.length; i++) if (!kids[i].hidden) show = true;
+      }
+      var was = host.classList.contains("has-side");
+      host.classList.toggle("has-side", show);
+      if (was !== show) {
+        lastCssW = -1;
+        requestAnimationFrame(function () { try { size(); } catch (eSz) {} });
+      }
+    }
     function syncPause() {
       var live = phase === "play" || phase === "serve";
       try {
@@ -1158,6 +1196,13 @@
       } catch (e) {}
       if (!live) paused = false;
       if (pauseVeil) pauseVeil.hidden = !(paused && live) || coachOn;
+      var wasWide = host.classList.contains("is-match");
+      host.classList.toggle("is-match", live);
+      syncSide();
+      if (wasWide !== live) {
+        lastCssW = -1;
+        requestAnimationFrame(function () { try { size(); } catch (eSz) {} });
+      }
       if (!pauseBtn) return;
       if (phase === "over") {
         pauseBtn.hidden = true;
