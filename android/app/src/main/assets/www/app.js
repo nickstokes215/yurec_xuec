@@ -8833,6 +8833,7 @@ function bindYardMap() {
 var ywHandle = null;
 function closeYardWorld() {
   var had = !!document.getElementById("yw-overlay");
+  if (!had && !ywHandle) return;
   if (ywHandle && ywHandle.destroy) {
     try { ywHandle.destroy(); } catch (e) {}
   }
