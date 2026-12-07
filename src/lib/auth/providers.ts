@@ -1,4 +1,12 @@
 /**
+ * Шапка. Список входов через брокер: Google и X. Общий для сервера и клиента, без серверных импортов, чтобы превью не утащило pg в браузер.
+ * В APK файл как сервер не исполняется. providerId — кусок callback URL. idp — намёк брокеру. Переименовать один без другого — кнопка и сервер разъедутся.
+ */
+
+/**
+ * Три поля схемы: providerId, idp, label. Новое поле сломает и сервер, и кнопки. Чужой учёт с этим не смешивать.
+ */
+/**
  * The upstream identity providers this app offers for sign-in (via the broker).
  *
  * Source of truth for BOTH the server (`server.ts`, one `genericOAuth` provider
@@ -24,6 +32,9 @@ export type GrokProvider = {
   /** Human label for the sign-in button. */
   label: string;
 };
+/**
+ * Сейчас grok-google и grok-x (idp twitter — так зовёт брокер). Порядок и id — часть схемы входа превью.
+ */
 
 export const GROK_PROVIDERS: readonly GrokProvider[] = [
   { providerId: "grok-google", idp: "google", label: "Google" },

@@ -1,3 +1,5 @@
+// Залп звёзд и карточка нового зашквара. Хост монтирует AppShell.
+// Нельзя сломать очередь и события yurec-ach-unlock / yurec-*: медали копятся, пока предыдущая ещё на экране.
 import { useEffect, useRef, useState } from "react";
 import { ACH_LOCKED, type Achievement } from "@/data/achievements";
 import { evaluateAchievements } from "@/lib/use-achievements";
@@ -30,6 +32,7 @@ function buildStars(): Star[] {
   return fall.concat(burst);
 }
 
+// Короткий фанфар через WebAudio. Если звук выключен или контекста нет — всё тихо, зашквар всё равно показывается.
 function fanfare() {
   if (!isSoundOn()) return;
   try {
@@ -74,6 +77,7 @@ function fanfare() {
   }
 }
 
+// Вибрация берётся из настроек. Её отсутствие на десктопе не ошибка.
 function vibe() {
   try {
     if (isVibrateOn()) navigator.vibrate?.([24, 30, 40, 30, 55]);
@@ -87,6 +91,7 @@ export function StarfallHost() {
   const [pack, setPack] = useState<Achievement[] | null>(null);
   const dismissRef = useRef<() => void>(() => {});
 
+  // Очередь пачек: пока одна карточка на экране, следующая ждёт. Скан ловит прогресс игр и лицензию.
   useEffect(() => {
     let showing = false;
     const queue: Achievement[][] = [];

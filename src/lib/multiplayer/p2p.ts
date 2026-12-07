@@ -1,4 +1,13 @@
 /**
+ * Шапка. Полносвязная комната WebRTC: одно соединение на соседа, сигналы через /api/rtc, дальше данные напрямую. В APK без этого API комната не соберётся.
+ * Вежливый пир — тот, чей id меньше, он уступает при одновременном offer. Ключей двора нет, состояние комнаты в памяти.
+ * Не путать id пира с id зашквара. Схему SignalRow (id, from, kind, payload) держать как есть.
+ */
+
+/**
+ * offer, answer или ice. Другой kind реле и комната не поймут. Чужой учёт с этим не смешивать.
+ */
+/**
  * Full-mesh WebRTC rooms: one RTCPeerConnection per remote peer, signaled
  * through /api/rtc (see signaling.server.ts), game data flowing directly
  * browser-to-browser afterwards. Client-authoritative by construction — see
@@ -12,6 +21,9 @@
 export type SignalKind = "offer" | "answer" | "ice";
 
 /**
+ * id и имя в списке комнаты. id сравниваются как строки при конфликте offer. Чужой учёт с этим не смешивать.
+ */
+/**
  * Wire contract between this client and the signaling relay the app provides
  * at /api/rtc (see the multiplayer-p2p skill for a reference implementation).
  * The client only needs these shapes — the relay's storage is the app's choice.
@@ -20,16 +32,25 @@ export interface PeerRow {
   id: string;
   name: string;
 }
+/**
+ * Один сигнал из опроса: числовой id, от кого, kind, payload. id растёт, чтобы не проиграть уже виденное.
+ */
 export interface SignalRow {
   id: number;
   from: string;
   kind: SignalKind;
   payload: unknown;
 }
+/**
+ * Ответ /api/rtc: пиры и пачка сигналов. Путать поля — комната увидит сигналы как людей. Чужой учёт с этим не смешивать.
+ */
 export interface RtcPollResponse {
   peers: PeerRow[];
   signals: SignalRow[];
 }
+/**
+ * Состояние соседа для UI: связь, тип ICE, пинг. Это снимок, не ключ. Чужой учёт с этим не смешивать.
+ */
 
 export interface PeerInfo {
   id: string;
@@ -40,6 +61,9 @@ export interface PeerInfo {
   /** Data-channel ping RTT (ms), measured every 2s once connected. */
   rttMs: number | null;
 }
+/**
+ * Имя, id комнаты, свой id, iceServers. Без id комнаты реле не знает, куда класть offer. Чужой учёт с этим не смешивать.
+ */
 
 export interface P2PRoomOptions {
   room: string;
@@ -80,6 +104,9 @@ const PING_INTERVAL_MS = 2000;
 const STALL_MS = 10_000;
 const MAX_RECOVERY_ATTEMPTS = 3;
 const SIGNAL_RETRY_DELAYS_MS = [250, 750];
+/**
+ * Запасной список STUN, если свои сервера не передали. Пустой список часто оставляет связь только в одной сети. Чужой учёт с этим не смешивать.
+ */
 
 export function defaultIceServers(): RTCIceServer[] {
   const urls = (import.meta.env.VITE_STUN_URLS as string | undefined)
@@ -94,6 +121,9 @@ export function defaultIceServers(): RTCIceServer[] {
     },
   ];
 }
+/**
+ * Класс комнаты. connect, рассылка, закрытие. Два экземпляра на один id разойдутся в offer. Данные игры двор в этот класс сам не пишет. Чужой учёт с этим не смешивать.
+ */
 
 export class P2PRoom {
   private readonly opts: P2PRoomOptions;

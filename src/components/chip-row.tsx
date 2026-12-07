@@ -1,3 +1,5 @@
+// Горизонтальная лента чипов. Её монтируют сборник и список героев.
+// Нельзя сломать ключ sessionStorage и событие yurec-zero-chips: иначе скролл ленты сбрасывается сам.
 import { useLayoutEffect, useRef, type ReactNode } from "react";
 import { cn } from "@/lib/utils";
 
@@ -15,6 +17,7 @@ export function ChipRow({
   const ref = useRef<HTMLDivElement>(null);
   const x = useRef(0);
 
+  // Смещение берётся из sessionStorage ещё до краски, чтобы лента не прыгала.
   useLayoutEffect(() => {
     try {
       x.current = Number(sessionStorage.getItem(storageKey) || 0);
@@ -24,6 +27,7 @@ export function ChipRow({
     if (ref.current) ref.current.scrollLeft = x.current;
   }, [deps, storageKey]);
 
+  // Сброс приходит событием yurec-zero-chips:<ключ>, когда экран просят начать сначала.
   useLayoutEffect(() => {
     function zero() {
       x.current = 0;
@@ -39,6 +43,7 @@ export function ChipRow({
     return () => window.removeEventListener(ev, zero);
   }, [storageKey]);
 
+  // Каждое касание пишет счёт пикселей, чтобы вернуться на то же место.
   function persist() {
     const n = ref.current?.scrollLeft ?? 0;
     x.current = n;

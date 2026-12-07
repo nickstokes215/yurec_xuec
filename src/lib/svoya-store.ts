@@ -1,3 +1,10 @@
+/**
+ * Шапка. Живая партия «Юрца игры». Снимок расклада — ключ RUN_KEY «yurec-svoya-run» (версия 3 или 4). Чужие вопросы — USED_KEY «yurec-svoya-used».
+ * Зал и перья пишет через svoya-stats, не своими строками. Уроки: «yurec-svoya-lessons» (какие раунды уже показали) и «yurec-svoya-lesson»=«1», когда закрыты 1, 2 и 3. Второй ключ ждёт зашквар «svoyaurok» и learn-gate.
+ * Вопросы подгружает data/svoya.ts с /game/svoya-q.json. dealRun без svoyaReady вернёт null — пак ещё не в памяти.
+ * Порог пера — SVOYA_FEATHER_MIN (5000) в svoya-meta. Сдача перо не даёт и в зал не идёт. Зовут маршрут game.svoya. Перепутать run с hall — незаконченная партия затрёт книгу рекордов.
+ */
+
 import { ROUND_CATS, ROUND_VALS, SVOYA_CATS, svoyaById, svoyaPool, svoyaReady, type SvoyaQ } from "@/data/svoya";
 import { SVOYA_FEATHER_MIN, svoyaStory, type SvoyaPrizeId } from "@/data/svoya-meta";
 import { evaluateAchievements } from "@/lib/use-achievements";
@@ -13,6 +20,9 @@ import {
   rememberFeather,
   type SvoyaHall,
 } from "@/lib/svoya-stats";
+/**
+ * Клетка табло: тема, тир, номинал, qid, порядок ответов ord, флаги кота или аукциона. Хранится внутри run, отдельного ключа нет. Чужой учёт с этим не смешивать.
+ */
 
 export type SvoyaCell = {
   cat: string;
@@ -28,6 +38,9 @@ export type SvoyaCell = {
   bark?: string;
   bet?: number;
 };
+/**
+ * Раунд: номер, темы, клетки, номиналы, необязательный x2 за чистый проход. Чужой учёт с этим не смешивать.
+ */
 
 export type SvoyaRound = {
   n: number;
@@ -36,6 +49,9 @@ export type SvoyaRound = {
   values: number[];
   x2?: boolean;
 };
+/**
+ * Финал: тема, вопрос, ставка, ord. Появляется, когда обычные раунды закрыты и счёт больше нуля.
+ */
 
 export type SvoyaFinal = {
   cat: string;
@@ -45,6 +61,9 @@ export type SvoyaFinal = {
   done?: boolean;
   ok?: boolean;
 };
+/**
+ * Вся партия версии 3 (три раунда) или 4 (укороченное шоу). ended, forfeit, prize, story. В ключ пишется целиком через writeRun. Чужой учёт с этим не смешивать.
+ */
 
 export type SvoyaRun = {
   v: 3 | 4;
@@ -65,9 +84,18 @@ export type SvoyaRun = {
   aim?: SvoyaPrizeId | "random";
   note?: string;
 };
+/**
+ * Тип строки зала из svoya-stats. Здесь не хранится. Чужой учёт с этим не смешивать.
+ */
 
 export type { SvoyaHall };
+/**
+ * Реэкспорт учёта, чтобы экран партии брал зал и перья рядом с раскладом. Ключи те же, второй записи нет.
+ */
 export { readHall, bestScore, playsCount, wipeSvoya, unlockAllFeathers } from "@/lib/svoya-stats";
+/**
+ * Реэкспорт поиска вопроса. Пустой пак — undefined, answerCell тогда тоже null. Чужой учёт с этим не смешивать.
+ */
 export { svoyaById };
 
 function shuffle<T>(list: T[]): T[] {
@@ -116,12 +144,18 @@ function pickQ(cat: string, tier: number, used: Set<string>, bag: string[]): str
   bag.push(pick.id);
   return pick.id;
 }
+/**
+ * Читает «yurec-svoya-run». Принимает только v 3 или 4 и массив rounds. Иначе null, как будто партии нет. Битый JSON не бросает. Чужой учёт с этим не смешивать.
+ */
 
 export function readRun(): SvoyaRun | null {
   const run = readJson<SvoyaRun | null>(RUN_KEY, null);
   if (!run || (run.v !== 3 && run.v !== 4) || !Array.isArray(run.rounds)) return null;
   return run;
 }
+/**
+ * Пишет run или снимает ключ, если передали null. Потом emitSvoya. clearRun зовёт это с null.
+ */
 
 export function writeRun(run: SvoyaRun | null) {
   try {
@@ -132,12 +166,18 @@ export function writeRun(run: SvoyaRun | null) {
   }
   emitSvoya();
 }
+/**
+ * Раунд по полю round (1…3) или последний, если номер уже вне шкалы (финал). null без партии. Чужой учёт с этим не смешивать.
+ */
 
 export function currentRound(run = readRun()): SvoyaRound | null {
   if (!run) return null;
   if (run.round < 1 || run.round > 3) return run.rounds[run.rounds.length - 1] || null;
   return run.rounds[run.round - 1] || null;
 }
+/**
+ * В текущем раунде ещё есть клетка без done. Финал этой функцией не меряют.
+ */
 
 export function roundOpen(run = readRun()): boolean {
   const r = currentRound(run);
@@ -242,6 +282,9 @@ function grantPrize(run: SvoyaRun) {
 
 const LESSON_SEEN = "yurec-svoya-lessons";
 const LESSON_FLAG = "yurec-svoya-lesson";
+/**
+ * Помечает номер раунда в «yurec-svoya-lessons». Когда стоят 1, 2 и 3, один раз пишет «yurec-svoya-lesson» и зовёт evaluateAchievements. Не путать с learn-gate: тот читает тот же флаг «1», но свой done-ключ другой.
+ */
 
 export function ackSvoyaLesson(round: number) {
   try {
@@ -257,6 +300,9 @@ export function ackSvoyaLesson(round: number) {
     /* ignore */
   }
 }
+/**
+ * Новая партия с первого раунда, v 3. Нужен загруженный пак вопросов. Копит used. aim — какое перо просили или random. Старый run затирается. Чужой учёт с этим не смешивать.
+ */
 
 export function dealRun(aim?: SvoyaPrizeId | "random"): SvoyaRun | null {
   if (!svoyaReady()) return null;
@@ -280,6 +326,9 @@ export function dealRun(aim?: SvoyaPrizeId | "random"): SvoyaRun | null {
   writeRun(run);
   return run;
 }
+/**
+ * Закрытый раунд → следующий, либо финал, либо конец без финала, если счёт не положительный. Незакрытые клетки не перепрыгивает.
+ */
 
 export function advanceRound(): SvoyaRun | null {
   const run = readRun();
@@ -320,6 +369,9 @@ export function advanceRound(): SvoyaRun | null {
   }
   return run;
 }
+/**
+ * Ответ по индексу, не по тексту. Верно — плюс ставки или номинала, мимо — минус. Чистый раунд один раз удваивает счёт (x2). Финал закрывает партию, пишет story и может выдать перо. Повторный ответ по закрытой клетке даёт delta 0.
+ */
 
 export function answerCell(qid: string, pick: number): { run: SvoyaRun; q: SvoyaQ; correct: boolean; delta: number } | null {
   const run = readRun();
@@ -360,6 +412,9 @@ export function answerCell(qid: string, pick: number): { run: SvoyaRun; q: Svoya
   writeRun(run);
   return { run, q, correct, delta };
 }
+/**
+ * Ставка аукциона: не ниже номинала и не выше max(номинал, текущий счёт). Не аукцион и уже закрытая клетка — run без правок ставки.
+ */
 
 export function setAuctionBet(qid: string, bet: number): SvoyaRun | null {
   const run = readRun();
@@ -371,6 +426,9 @@ export function setAuctionBet(qid: string, bet: number): SvoyaRun | null {
   writeRun(run);
   return run;
 }
+/**
+ * Сдача. ended и skippedFinal, перо не выдаётся, зал не пополняется. story фиксированный. Повтор по уже конченой партии ничего не меняет.
+ */
 
 export function forfeitRun(): SvoyaRun | null {
   const run = readRun();
@@ -382,6 +440,9 @@ export function forfeitRun(): SvoyaRun | null {
   writeRun(run);
   return run;
 }
+/**
+ * Ставка финала от 0 до текущего счёта. После done уже не двигается.
+ */
 
 export function setFinalBet(bet: number): SvoyaRun | null {
   const run = readRun();
@@ -391,12 +452,18 @@ export function setFinalBet(bet: number): SvoyaRun | null {
   writeRun(run);
   return run;
 }
+/**
+ * Пускает ли очко в зал: пока строк меньше HALL_CAP — да, иначе только если строго выше худшей. Равенство худшего не пускает. Чужой учёт с этим не смешивать.
+ */
 
 export function qualifies(score: number): boolean {
   const hall = readHall();
   if (hall.length < HALL_CAP) return true;
   return score > (hall[hall.length - 1]?.score ?? -Infinity);
 }
+/**
+ * Добавляет имя (до 16 знаков, пустое → «Юрец») и срезает зал до потолка. Пишет HALL_KEY. Сдачу сюда звать нельзя — экран сам не должен. Чужой учёт с этим не смешивать.
+ */
 
 export function submitHall(name: string, score: number): SvoyaHall[] {
   const hall = readHall();
@@ -411,6 +478,9 @@ export function submitHall(name: string, score: number): SvoyaHall[] {
   emitSvoya();
   return next;
 }
+/**
+ * Плюс один к «yurec-svoya-plays» и emit. Сдача партию в этот счётчик не добавляет — кнопку зовёт экран только на честный заход. Зашквары читают playsCount.
+ */
 
 export function bumpPlays() {
   try {
@@ -421,10 +491,16 @@ export function bumpPlays() {
   }
   emitSvoya();
 }
+/**
+ * Снимает только run. Зал, перья и used остаются. Это не wipeSvoya. Чужой учёт с этим не смешивать.
+ */
 
 export function clearRun() {
   writeRun(null);
 }
+/**
+ * Порядок четырёх ответов на клетке или финале. Нет партии — 0,1,2,3. Экран не должен сортировать ответы заново, иначе подсветка верного разъедется с ok.
+ */
 
 export function cellOrd(qid: string, run = readRun()): number[] {
   if (!run) return [0, 1, 2, 3];

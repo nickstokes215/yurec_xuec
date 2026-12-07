@@ -1,3 +1,5 @@
+// Просмотр картинки на весь экран: щипок, сдвиг, листание галереи. Хост монтирует AppShell, открытие — openZoom / yurec-zoom.
+// Нельзя сломать pushState и yurecBack: «назад» закрывает зум. Масштаб живёт в ref, не в стейте, чтобы не перерисовывать каждый кадр жеста.
 import { useCallback, useEffect, useRef, useState } from "react";
 import type { ZoomDetail } from "@/lib/zoom";
 import { cn } from "@/lib/utils";
@@ -7,6 +9,7 @@ const MAX = 5;
 
 type Pt = { x: number; y: number };
 
+// Расстояние между пальцами. От него берётся масштаб щипка.
 function dist(a: Pt, b: Pt) {
   return Math.hypot(a.x - b.x, a.y - b.y);
 }
@@ -34,6 +37,7 @@ export function ZoomLayer() {
   const openRef = useRef(open);
   openRef.current = open;
 
+  // Трансформ пишется в style напрямую. Иначе каждый пиксель жеста будил бы React.
   const apply = useCallback(() => {
     const el = img.current;
     if (!el) return;
@@ -47,6 +51,7 @@ export function ZoomLayer() {
     apply();
   }, [apply]);
 
+  // Листание галереи. С анимацией смена src ждёт середину поворота, чтобы лист не мигал.
   const showIndex = useCallback(
     (i: number, dir?: 1 | -1) => {
       const g = gallery.current;
@@ -76,6 +81,7 @@ export function ZoomLayer() {
     [reset],
   );
 
+  // Закрытие ещё откатывает фиктивный шаг истории, если мы его толкали.
   const close = useCallback(() => {
     setOpen(false);
     setSrc("");
@@ -93,6 +99,7 @@ export function ZoomLayer() {
     }
   }, [reset]);
 
+  // Открытие, клавиши и popstate. Шаг истории нужен, чтобы системная «назад» закрыла зум, а не ушла со страницы.
   useEffect(() => {
     function onOpen(e: Event) {
       const raw = (e as CustomEvent<ZoomDetail | string>).detail;
@@ -150,6 +157,7 @@ export function ZoomLayer() {
     };
   }, [close, showIndex]);
 
+  // Пока зум открыт, страница под ним не скроллится.
   useEffect(() => {
     if (!open) return;
     const prev = document.body.style.overflow;
@@ -163,6 +171,7 @@ export function ZoomLayer() {
     return Array.from(pointers.current.values());
   }
 
+  // Два пальца — масштаб от 1 до 5. Один палец при увеличении двигает кадр, без увеличения копит свайп галереи.
   function onPointerDown(e: React.PointerEvent<HTMLDivElement>) {
     e.currentTarget.setPointerCapture(e.pointerId);
     pointers.current.set(e.pointerId, { x: e.clientX, y: e.clientY });
@@ -206,6 +215,7 @@ export function ZoomLayer() {
     }
   }
 
+  // Горизонтальный смах при масштабе 1 листает галерею. Короткий тап без движения закрывает.
   function onPointerUp(e: React.PointerEvent<HTMLDivElement>) {
     const start = pointers.current.get(e.pointerId);
     pointers.current.delete(e.pointerId);
@@ -230,6 +240,7 @@ export function ZoomLayer() {
     }
   }
 
+  // Смах не должен ещё и закрыть зум: флаг swiped гасит этот клик.
   function onClick() {
     if (swiped.current) {
       swiped.current = false;

@@ -1,3 +1,11 @@
+/*
+  Стили оболочки «Жизнь Юрца» (WebView). Это не React и не сборщик: классы собирает app.js строками.
+  Ниже только вид. Менять селектор или число — значит сдвинуть экран, который уже сверстан.
+  Темы красит html[data-theme]. Широкий телефон — html[data-wide="1"].
+  Крупные группы помечены комментариями по ходу файла, до самого низа.
+  Последний блок — ход экрана (кривая как у iOS), он уже подписан у :root --yx-ease.
+*/
+
 :root {
   --void: #050506;
   --bg: #0b0b0c;
@@ -125,6 +133,7 @@ html[data-theme="eink"] video { filter: grayscale(1) contrast(1.08); }
   :root { --app-max: min(100% - 24px, 1120px); }
 }
 
+/* Оболочка: сброс, цвет, шрифт и корень .app. Ширина колонки живёт в --app-max. */
 * { box-sizing: border-box; }
 html, body {
   margin: 0;
@@ -169,6 +178,7 @@ h1, h2, h3 { text-wrap: balance; margin: 0; }
 .kicker { font-size: 11px; font-weight: 600; letter-spacing: 0.18em; text-transform: uppercase; color: var(--muted); }
 .brand { font-size: 16px; font-weight: 650; }
 
+/* Нижний док и вкладки .nav / .subnav. Какие пункты видны, решает app.js. */
 .dock {
   position: fixed;
   bottom: 0;
@@ -296,6 +306,7 @@ html[data-wide="1"] .citat-board {
   height: 100%;
 }
 
+/* Страница, лента, плитки игр и карточки рассказов. */
 .page { padding: 16px 16px 88px; flex: 1; container-type: inline-size; container-name: page; }
 .app.media .page { padding-bottom: 140px; }
 .app.chat {
@@ -522,6 +533,7 @@ body.char-dragging { user-select: none; -webkit-user-select: none; }
   bottom: calc(140px + env(safe-area-inset-bottom));
 }
 
+/* Читалка: бумага, поиск по тексту и ползунок прокрутки. */
 .reader { height: 100dvh; min-height: 100dvh; overflow-y: auto; -webkit-overflow-scrolling: touch; background: var(--bg); color: var(--fg); }
 .reader.has-scrub { scrollbar-width: none; }
 .reader.has-scrub::-webkit-scrollbar { width: 0; height: 0; }
@@ -715,6 +727,7 @@ button.ver-tap {
 .disclaimer .bak-note { margin: 12px 0 0; }
 .back { display: inline-flex; align-items: center; height: 40px; color: var(--muted); font-size: 14px; }
 button.back { border: 0; background: none; padding: 0; cursor: pointer; font: inherit; }
+/* Зум картинки на весь экран. Щипок и листание галереи делает app.js. */
 .zoom {
   position: fixed; inset: 0; z-index: 80;
   display: none;
@@ -739,6 +752,7 @@ button.back { border: 0; background: none; padding: 0; cursor: pointer; font: in
   -webkit-user-drag: none;
   pointer-events: none;
 }
+/* Карточки роликов, плитки архива и пожертвование. */
 .vcard { overflow: hidden; border-radius: 16px; background: var(--surface); margin-top: 12px; box-shadow: 0 0 0 1px rgba(255,255,255,0.06); }
 .vcard img { width: 100%; aspect-ratio: 16/9; object-fit: cover; background: var(--elevated); }
 .vcard img.scan { aspect-ratio: auto; object-fit: contain; background: #e7dcc4; }
@@ -814,6 +828,7 @@ button.back { border: 0; background: none; padding: 0; cursor: pointer; font: in
 .muted { color: var(--muted); }
 .subtle { color: var(--subtle); }
 
+/* Переписка SMS внутри рассказа. */
 .sms { list-style: none; margin: 0; padding: 0; }
 .sms li { margin: 0 0 14px; }
 .sms .when { display: block; font-size: 11px; color: var(--subtle); margin-bottom: 4px; font-family: var(--sans); }
@@ -880,6 +895,7 @@ button.back { border: 0; background: none; padding: 0; cursor: pointer; font: in
 }
 .name-opt.on { background: var(--accent, #c9a227); color: #1c1916; }
 .gdiv { height: 1px; background: var(--border); margin: 28px 0 16px; }
+/* Модалки ключа, бага и сброса. Под ними прокрутку держит html.modal-lock. */
 .modal {
   position: fixed; inset: 0; z-index: 90;
   display: none; align-items: center; justify-content: center;
@@ -906,6 +922,7 @@ button.back { border: 0; background: none; padding: 0; cursor: pointer; font: in
 .modal .hint.err { color: #b42318; }
 .modal .row { display: flex; gap: 8px; margin-top: 16px; }
 .modal .row .btn { flex: 1; height: 44px; border-radius: 16px; }
+/* Сетка героев. Долгое нажатие тащит карточку, класс вешает app.js. */
 .cgrid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
 .ccard {
   overflow: hidden; border-radius: 16px; background: var(--surface);
@@ -1001,6 +1018,7 @@ button.back { border: 0; background: none; padding: 0; cursor: pointer; font: in
   margin-top: 12px;
 }
 
+/* Карточки уровней квеста и обложки .lcard. */
 .levels { list-style: none; margin: 20px 0 0; padding: 0; display: grid; grid-template-columns: 1fr; gap: 12px; align-items: stretch; }
 .lcard {
   display: flex; flex-direction: column; height: 100%; overflow: hidden; border-radius: 16px;
@@ -1142,6 +1160,7 @@ html[data-wide="1"] .ends li { margin-top: 0; }
   .top { height: 48px; }
 }
 
+/* Салют, дождь и матрица поверх экрана. Слой создаёт app.js и сам его снимает. */
 #fw {
   position: fixed; inset: 0; z-index: 120; pointer-events: none;
   width: 100%; height: 100%; display: none;
@@ -1207,6 +1226,7 @@ html[data-wide="1"] .ends li { margin-top: 0; }
 }
 .issue-card .pad { padding: 16px 18px; }
 
+/* Плеер голосовых цитат на экране героев. */
 .qplayer {
   background: var(--surface);
   border-radius: 20px;
@@ -1334,6 +1354,7 @@ html[data-wide="1"] .ends li { margin-top: 0; }
 .issue-card h2 { font-size: 17px; }
 .issue-card { margin-top: 18px; }
 .vcard.issue-card:first-child { margin-top: 16px; }
+/* Газета: лента выпусков. Перелистывание полосы — анимация paperTurn. */
 .press-list {
   margin-top: 16px;
   overflow: hidden;
@@ -1377,6 +1398,7 @@ html[data-wide="1"] .ends li { margin-top: 0; }
   55% { transform: rotateY(-78deg); opacity: 0.35; }
   100% { transform: rotateY(0deg); }
 }
+/* Сетка кроссворда и клетки. Подсказки и чит живут в app.js. */
 .xgrid {
   display: grid;
   gap: 3px;
@@ -1443,6 +1465,7 @@ html[data-wide="1"] .ends li { margin-top: 0; }
   display: block; width: 100%; text-align: left; border: 0; background: none;
   color: #eceae4; font-size: 13px; line-height: 1.35; padding: 4px 0;
 }
+/* Встроенный оффлайн-плеер на весь экран. */
 .off-player {
   display: none; position: fixed; inset: 0; z-index: 80; background: #000;
   flex-direction: column;
@@ -1512,6 +1535,7 @@ html[data-wide="1"] .ends li { margin-top: 0; }
 .btn.call { background: #1f6b45; color: #fff; }
 .btn.purple { background: #6d28d9; color: #fff; }
 .btn.on-sys { background: var(--accent); color: var(--accent-fg); }
+/* Настройки: карточки, открытка, шрифт, тема и уведомления. */
 .set-card {
   margin-top: 12px;
   padding: 16px;
@@ -1821,6 +1845,7 @@ html.modal-lock body {
   right: 0;
 }
 
+/* Экскурсия первого запуска: дырка вокруг шага и карточка текста. */
 .tour {
   position: fixed;
   inset: 0;
@@ -1917,6 +1942,7 @@ html.modal-lock body {
   background: var(--elevated, #1c1c20);
   color: var(--fg);
 }
+/* Шутка с вороном на весь экран. Её включает код админки, не обычный тап. */
 .raven-joke {
   position: fixed;
   inset: 0;
@@ -2090,6 +2116,7 @@ body.char-dragging .ccard {
   object-fit: cover;
 }
 
+/* Карта двора: крошки слоёв, булавки и карточка места. */
 .ymap-crumb {
   display: flex;
   flex-wrap: wrap;
@@ -2360,6 +2387,7 @@ body.char-dragging .ccard {
 
 
 
+/* Аркады: АВ, Арк, Ящер и «Сто к одному». Хост на весь экран, матч рисует game/*.js. */
 .page.av-fill {
   position: relative;
   padding: 6px 8px env(safe-area-inset-bottom, 0px);
@@ -2643,6 +2671,7 @@ html.av-nodock [data-app-dock] {
   stroke-linecap: round;
   stroke-linejoin: round;
 }
+/* Окно новостей версии. Правила .yt-* ниже снова про Ящера, не про это окно. */
 .news-root {
   position: fixed;
   inset: 0;
@@ -3801,6 +3830,7 @@ html[data-wide="1"] .av-shell.is-match .ark-hud .av-lvl-row {
   color: #fff;
 }
 
+/* Зашквары, паспорт двора и звёздный дождь достижений. */
 .btn.zash { background: #7a5420; color: #f6e7c2; }
 .btn.pass { background: #e3b341; color: #1a1408; }
 .set-card.yard-file {
@@ -3978,6 +4008,7 @@ html[data-wide="1"] .ach-board { grid-template-columns: 1fr 1fr 1fr; }
   .star-fall, .star-burst, .starfall-card, .starfall-flash { animation: none; }
 }
 
+/* Чат с Юрцом: шапка, лента реплик и поле ввода. */
 .chat-page { display: flex; flex-direction: column; flex: 1; min-height: 0; height: auto; overflow: hidden; margin: 0; padding: 0; position: relative; }
 .chat-sticky { flex-shrink: 0; position: relative; z-index: 6; padding: 12px 16px 8px; background: var(--bg, #0b0b0c); box-shadow: 0 8px 16px rgba(0,0,0,0.28); }
 .chat-head { display: flex; align-items: center; gap: 12px; }
@@ -4074,6 +4105,7 @@ html[data-wide="1"] .chat-log { max-width: 720px; margin-inline: auto; width: 10
   .chat-bubble.typing span { animation: none; }
 }
 
+/* «Своя игра»: заставка, табло, вопрос и перья. */
 .svoya-intro {
   position: fixed;
   inset: 0;
@@ -4283,6 +4315,7 @@ html[data-wide="1"] .svoya-cell { min-height: 56px; font-size: 18px; }
 .walk-go { display: grid; place-items: center; height: 40px; margin-top: 10px; width: 100%; border: 0; border-radius: 12px; background: #c9a227; color: #1a1408; font-size: 13px; font-weight: 650; text-decoration: none; }
 .walk-row { display: flex; gap: 8px; margin-top: 12px; }
 .walk-row .walk-go { margin-top: 0; flex: 1; }
+/* Погружение в мир двора и прогулка по слоям. Оверлей не должен снимать чужой экран. */
 .yw-viz {
   position: relative;
   overflow: hidden;
@@ -4361,6 +4394,7 @@ html[data-wide="1"] .svoya-cell { min-height: 56px; font-size: 18px; }
 .shout { position: fixed; z-index: 70; left: 16px; right: 16px; top: calc(4.2rem + env(safe-area-inset-top, 0px)); text-align: left; border: 0; border-radius: 16px; padding: 12px 14px; background: #1c160e; color: #f4efe4; box-shadow: 0 0 0 1px #c9a227, 0 16px 40px rgba(0,0,0,.45); }
 .shout b { display: block; font-size: 11px; letter-spacing: .14em; text-transform: uppercase; color: #e8c547; font-weight: 650; }
 .shout span { display: block; margin-top: 4px; font-family: var(--serif); font-size: 16px; line-height: 1.35; }
+/* Стена подъезда и полноэкранная парадная. */
 .wall { margin-top: 16px; border-radius: 18px; background: #1c2418; padding: 14px; }
 .wall li { display: flex; gap: 8px; align-items: flex-start; margin: 0 0 10px; }
 .wall p { flex: 1; margin: 0; color: #e7f0d8; font-family: "Comic Sans MS", "Segoe Print", cursive; font-size: 18px; line-height: 1.35; }

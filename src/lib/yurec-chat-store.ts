@@ -1,10 +1,25 @@
+/**
+ * Шапка. Журнал разговора с Юрцем. Ключ «yurec-ai-log». Куда писать решает «yurec-ai-keep» из настроек: «1» — localStorage, иначе sessionStorage. Закрыл вкладку без тумблера — переписка сгорела.
+ * Выбор чипов — «yurec-ai-pick». Черновик шаринга — «yurec-ai-share». Зашквар чата смотрит, есть ли в логе role user, и в том же ключе.
+ * migrateChatLog переносит журнал между session и local, когда тумблер щёлкнули. Перепутать хранилища — старый лог останется в том, которое экран уже не читает.
+ */
+
 import type { ChatMode, ChatMsg } from "@/lib/yurec-brain";
 import { noteFlag } from "@/lib/use-achievements";
 
 const CHAT_LOG_KEY = "yurec-ai-log";
 const AI_KEEP_KEY = "yurec-ai-keep";
+/**
+ * Имя ключа выбранных чипов. Экспорт, чтобы экран не заводил второй ключ. Чужой учёт с этим не смешивать.
+ */
 export const AI_PICK_KEY = "yurec-ai-pick";
+/**
+ * Имя ключа шаринга куска чата. Не журнал целиком. Чужой учёт с этим не смешивать.
+ */
 export const AI_SHARE_KEY = "yurec-ai-share";
+/**
+ * Короткие подсказки под поле. В хранилище не лежат, это константа. Выбор пользователя — уже ключ pick. Чужой учёт с этим не смешивать.
+ */
 
 export const CHAT_CHIPS = [
   "Как там Светка?",
@@ -15,6 +30,9 @@ export const CHAT_CHIPS = [
   "НЛО водку спёрло?",
   "Неси бред",
 ];
+/**
+ * Стартовые фразы пустого чата. Тоже константа, не лог. Чужой учёт с этим не смешивать.
+ */
 
 export const CHAT_STARTERS = [
   "Алё, чем двор дышит?",
@@ -42,6 +60,9 @@ function store(): Storage {
     return sessionStorage;
   }
 }
+/**
+ * Читает лог из нужного хранилища. Битый JSON — пустой массив. Чужой role лучше не кормить дальше без проверки. Чужой учёт с этим не смешивать.
+ */
 
 export function readChatLog(): ChatMsg[] {
   try {
@@ -56,6 +77,9 @@ export function readChatLog(): ChatMsg[] {
     return [];
   }
 }
+/**
+ * Пишет массив туда, куда указывает keep. Слишком большой лог может не влезть — ошибка глушится, старое значение останется. Чужой учёт с этим не смешивать.
+ */
 
 export function writeChatLog(list: ChatMsg[]) {
   const payload = JSON.stringify(list.slice(-80));
@@ -72,6 +96,9 @@ export function writeChatLog(list: ChatMsg[]) {
     }
   }
 }
+/**
+ * При включении keep копирует session → local, при выключении наоборот и чистит прежнее. Зовут вместе с setAiKeep. Забыть миграцию — журнал «пропадёт», хотя лежит в другом Storage.
+ */
 
 export function migrateChatLog(keep: boolean) {
   try {
@@ -83,6 +110,9 @@ export function migrateChatLog(keep: boolean) {
     /* ignore */
   }
 }
+/**
+ * Стирает лог в текущем хранилище. Второе хранилище само не чистит. Зашквар уже выданный не отзывает. Чужой учёт с этим не смешивать.
+ */
 
 export function clearChatLog() {
   try {
@@ -96,6 +126,9 @@ export function clearChatLog() {
     /* ignore */
   }
 }
+/**
+ * Текст для копирования. Можно отдать не все индексы. Пустой список — пустая строка. Чужой учёт с этим не смешивать.
+ */
 
 export function formatChat(list: ChatMsg[], mode: ChatMode, indexes?: number[]) {
   const src = Array.isArray(indexes)
@@ -109,6 +142,9 @@ export function formatChat(list: ChatMsg[], mode: ChatMode, indexes?: number[]) 
       .join("\n\n")
   ).trim();
 }
+/**
+ * Буфер обмена. «empty» если нечего класть, «copy» если ушло. Ключ не меняет. Чужой учёт с этим не смешивать.
+ */
 
 export async function copyChatText(text: string): Promise<"copy" | "empty"> {
   const body = String(text || "").trim();
@@ -134,6 +170,9 @@ export async function copyChatText(text: string): Promise<"copy" | "empty"> {
     return "empty";
   }
 }
+/**
+ * Мост сохранения или скачивание файла. «need» — нет разрешения, «native», «file», «empty». Чужой учёт с этим не смешивать.
+ */
 
 export async function saveChatFile(text: string): Promise<"native" | "need" | "file" | "empty"> {
   const body = String(text || "").trim();
@@ -163,6 +202,9 @@ export async function saveChatFile(text: string): Promise<"native" | "need" | "f
     return "empty";
   }
 }
+/**
+ * Короткий звук, если звук двора включён. Смотрит «yurec-sound», не пишет его. Выключенный звук — тишина.
+ */
 
 export function flyBeep() {
   try {
@@ -189,6 +231,9 @@ export function flyBeep() {
     /* ignore */
   }
 }
+/**
+ * Просит Android закрепить ярлык чата. «web», если моста нет. Ключ ярлыка приложения это не меняет. Чужой учёт с этим не смешивать.
+ */
 
 export function pinChatShortcut(): "ok" | "need" | "web" {
   const native = (window as Window & { YurecNative?: { pinChatShortcut?: () => string | void } }).YurecNative;

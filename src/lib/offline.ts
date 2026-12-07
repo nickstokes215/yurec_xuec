@@ -1,4 +1,15 @@
+/**
+ * Шапка. Офлайн-ролики и звонки. Каталог берётся из offline-index.json, это не localStorage.
+ * Какие id уже скачаны помнит «yurec-offline-ids» (JSON-массив). Зашквар «vkarmane» смотрит, что массив не пуст. Плеер «внутри или снаружи» — «yurec-off-player»: «ext» либо всё остальное как «in».
+ * Файлы: в APK их кладёт YurecNative.download, в браузере — OPFS-папка «yurec-offline» (имя id.mp4 или id.mp3) либо объектный URL на время сессии в window.__yurecBlob.
+ * Прогресс живёт в памяти (snaps), не в ключе. Мост зовёт window.yurecOfflineEvent → applyOfflineEvent.
+ * Зовут offline-manager, кнопки ролика, донат (счётчик), маршруты видео и рассказа. Перепутать id ролика с videoId — скачается не тот файл, а список «yurec-offline-ids» укажет на пустоту.
+ */
+
 import pack from "@/data/offline-index.json";
+/**
+ * Одна позиция пакета: id файла, videoId, slug рассказа, код, заголовок, kind, url, размер, sha256, md5. id — это имя файла, не ключ localStorage целиком. Чужой учёт с этим не смешивать.
+ */
 
 export type OfflineItem = {
   id: string;
@@ -15,6 +26,9 @@ export type OfflineItem = {
   md5: string;
   duration?: string;
 };
+/**
+ * Подпись «Звонок», «Визит», «Shorts» по kind и code. Хранилище не трогает. Чужой учёт с этим не смешивать.
+ */
 
 export function offlineKindLabel(item: Pick<OfflineItem, "code" | "kind">) {
   const kind = String(item.kind || "");
@@ -24,8 +38,14 @@ export function offlineKindLabel(item: Pick<OfflineItem, "code" | "kind">) {
   if (kind === "short" || code === "SHORT") return "Shorts";
   return item.code || "";
 }
+/**
+ * Состояние снимка в памяти: idle, downloading, cached, error. Чужой учёт с этим не смешивать.
+ */
 
 export type OfflineState = "idle" | "downloading" | "cached" | "error";
+/**
+ * state, progress, error для одного id. В «yurec-offline-ids» этого объекта нет — там только строки id. Чужой учёт с этим не смешивать.
+ */
 
 export type OfflineSnap = {
   state: OfflineState;
@@ -51,6 +71,9 @@ function native(): Native | null {
   const n = (window as Window & { YurecNative?: Native }).YurecNative;
   return n && typeof n.download === "function" ? n : null;
 }
+/**
+ * mp3 для звонка или явного ext, иначе mp4. Ошибка здесь кладёт не то расширение в OPFS, и playSrc ищет другой файл.
+ */
 
 export function offlineExt(item: Pick<OfflineItem, "ext" | "kind" | "file">): "mp3" | "mp4" {
   if (item.ext === "mp3") return "mp3";
@@ -58,22 +81,37 @@ export function offlineExt(item: Pick<OfflineItem, "ext" | "kind" | "file">): "m
   if (f.endsWith(".mp3") || item.kind === "call") return "mp3";
   return "mp4";
 }
+/**
+ * audio/mpeg или video/mp4 от расширения. Для blob и проверки. Чужой учёт с этим не смешивать.
+ */
 
 export function offlineMime(item: Pick<OfflineItem, "ext" | "kind" | "file">) {
   return offlineExt(item) === "mp3" ? "audio/mpeg" : "video/mp4";
 }
+/**
+ * Короткий вид offlineExt === mp3. Плеер от этого выбирает аудио, не видео. Чужой учёт с этим не смешивать.
+ */
 
 export function isOfflineAudio(item: Pick<OfflineItem, "ext" | "kind" | "file">) {
   return offlineExt(item) === "mp3";
 }
+/**
+ * Весь пакет из json. Это не список скачанного. Чужой учёт с этим не смешивать.
+ */
 
 export function offlineItems(): OfflineItem[] {
   return items;
 }
+/**
+ * Ищет позицию по videoId ролика. Не по id файла. Чужой id — undefined, кнопка офлайна не появится. Чужой учёт с этим не смешивать.
+ */
 
 export function offlineForVideo(v: { id: string }): OfflineItem | undefined {
   return items.find((o) => o.videoId === v.id);
 }
+/**
+ * Сначала по youtubeId рассказа, иначе по паре storySlug + kind. Визит и серия с одним slug не должны делить файл. Чужой учёт с этим не смешивать.
+ */
 
 export function offlineForStory(s: { youtubeId?: string | null; slug: string; kind: string }): OfflineItem | undefined {
   if (s.youtubeId) {
@@ -82,10 +120,16 @@ export function offlineForStory(s: { youtubeId?: string | null; slug: string; ki
   }
   return items.find((o) => o.storySlug === s.slug && o.kind === s.kind);
 }
+/**
+ * Снимок из памяти или idle. До initOffline кэш с диска ещё не подтянут.
+ */
 
 export function offlineSnap(id: string): OfflineSnap {
   return snaps.get(id) || { state: "idle", progress: 0, error: "" };
 }
+/**
+ * Подписка на смену снимков. Возвращает отписку. Это не localStorage storage-event. Чужой учёт с этим не смешивать.
+ */
 
 export function subscribeOffline(fn: () => void) {
   listeners.add(fn);
@@ -93,6 +137,9 @@ export function subscribeOffline(fn: () => void) {
     listeners.delete(fn);
   };
 }
+/**
+ * «yurec-off-player» === «ext» → внешний плеер, иначе внутри приложения. Битая строка тоже «in». Чужой учёт с этим не смешивать.
+ */
 
 export function offlinePlayerMode(): "in" | "ext" {
   try {
@@ -101,6 +148,9 @@ export function offlinePlayerMode(): "in" | "ext" {
     return "in";
   }
 }
+/**
+ * Пишет режим и будит подписчиков. Значение должно быть in или ext. Чужой учёт с этим не смешивать.
+ */
 
 export function setOfflinePlayerMode(mode: "in" | "ext") {
   try {
@@ -119,6 +169,9 @@ function setSnap(id: string, next: OfflineSnap) {
   snaps.set(id, next);
   emit();
 }
+/**
+ * Приём прогресса от Android: id, state, progress, error. Неизвестный state схлопывается в idle. id должен совпасть с OfflineItem.id.
+ */
 
 export function applyOfflineEvent(ev: { id: string; state: string; progress?: number; error?: string }) {
   const state = (ev.state as OfflineState) || "idle";
@@ -171,6 +224,9 @@ function rememberId(id: string) {
     /* ignore */
   }
 }
+/**
+ * Один раз вешает yurecOfflineEvent, читает cachedJson моста, а без моста — OPFS или запасной «yurec-offline-ids». Повторный вызов ничего не делает. Чужой учёт с этим не смешивать.
+ */
 
 export function initOffline() {
   if (inited) return;
@@ -180,15 +236,24 @@ export function initOffline() {
   void markCachedFromNative();
   if (!native()) void markCachedFromOpfs();
 }
+/**
+ * Сколько позиций пакета в состоянии cached. Зовут донат. Не равно длине «yurec-offline-ids», если файл стёрли вручную.
+ */
 
 export function cachedCount() {
   initOffline();
   return items.filter((o) => offlineSnap(o.id).state === "cached").length;
 }
+/**
+ * Сумма размеров всего пакета, не скачанного. Для подписи «сколько весит двор». Чужой учёт с этим не смешивать.
+ */
 
 export function packBytes() {
   return items.reduce((s, o) => s + (o.size || 0), 0);
 }
+/**
+ * Человеческий размер с запятой в гигабайтах. Порог ГБ, МБ, КБ. Не путать с прогрессом в процентах. Чужой учёт с этим не смешивать.
+ */
 
 export function formatBytes(n: number) {
   if (n >= 1073741824) return (n / 1073741824).toFixed(2).replace(".", ",") + " ГБ";
@@ -221,6 +286,9 @@ async function removeOpfs(id: string) {
     /* ignore */
   }
 }
+/**
+ * Мост remove, OPFS, blob, затем forgetId из «yurec-offline-ids» и снимок idle. Стирает и mp4, и mp3 одного id. Чужой учёт с этим не смешивать.
+ */
 
 export async function removeOffline(item: OfflineItem) {
   initOffline();
@@ -243,6 +311,9 @@ export async function removeOffline(item: OfflineItem) {
 const webQueue: OfflineItem[] = [];
 let webRunning = false;
 const webAbort = new Map<string, AbortController>();
+/**
+ * Качает, если ещё не cached и не downloading. С мостом — JSON в native.download (id, url, size, sha256, ext). Без моста — очередь на /api/offline. Проверка размера и sha256 в вебе; расхождение — error.
+ */
 
 export function startDownload(item: OfflineItem) {
   initOffline();
@@ -275,12 +346,18 @@ async function pumpWeb() {
   }
   webRunning = false;
 }
+/**
+ * Все ещё не cached. Не обходит очередь умного «что уже в ids»: смотрит снимок.
+ */
 
 export function startDownloadAll() {
   items.forEach((item) => {
     if (offlineSnap(item.id).state !== "cached") startDownload(item);
   });
 }
+/**
+ * Мост cancel, abort веба, выброс из очереди, снимок idle. Уже скачанный файл сам не удаляет — это removeOffline. Чужой учёт с этим не смешивать.
+ */
 
 export function cancelDownload(item: OfflineItem) {
   native()?.cancel(item.id);
@@ -292,6 +369,9 @@ export function cancelDownload(item: OfflineItem) {
   }
   setSnap(item.id, { state: "idle", progress: 0, error: "" });
 }
+/**
+ * Мост playExternal, иначе playSrc и window.open. Не смотрит «yurec-off-player». Чужой учёт с этим не смешивать.
+ */
 
 export function playExternal(item: OfflineItem) {
   const n = native();
@@ -303,6 +383,9 @@ export function playExternal(item: OfflineItem) {
     if (src) window.open(src, "_blank");
   });
 }
+/**
+ * Если режим ext — наружу, иначе событие «yurec-offline-play» с src. Нет src — запасной playExternal. Чужой учёт с этим не смешивать.
+ */
 
 export async function playOffline(item: OfflineItem) {
   if (offlinePlayerMode() === "ext") {
@@ -316,6 +399,9 @@ export async function playOffline(item: OfflineItem) {
   }
   playExternal(item);
 }
+/**
+ * URL для плеера: мост playUrl, иначе blob сессии, иначе файл OPFS. Пустая строка — файла нет. Не путать с url скачивания из пакета. Чужой учёт с этим не смешивать.
+ */
 
 export async function playSrc(item: OfflineItem): Promise<string> {
   const n = native();

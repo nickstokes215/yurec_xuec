@@ -1,3 +1,5 @@
+// Кнопка «Скачать / Оффлайн» у ролика. Её ставят карточки медиа и страница рассказа.
+// Нельзя сломать гейт лицензии: без оплаты открывается ключ, а не закачка. Подпись берётся из снимка offlineSnap.
 import { useEffect, useState } from "react";
 import {
   cancelDownload,
@@ -16,6 +18,7 @@ export function OfflineBtn({ item, className }: { item: OfflineItem; className?:
   const { paid } = usePaid();
   const [gate, setGate] = useState(false);
   const [, bump] = useState(0);
+  // Перерисовка на каждое событие закачки: прогресс живёт в модуле, не в стейте кнопки.
   useEffect(() => {
     initOffline();
     return subscribeOffline(() => bump((n) => n + 1));
@@ -25,6 +28,7 @@ export function OfflineBtn({ item, className }: { item: OfflineItem; className?:
   const cached = snap.state === "cached";
   const label = busy ? `${snap.progress}%` : cached ? "Оффлайн" : snap.state === "error" ? "Ещё раз" : "Скачать";
 
+  // Без лицензии — диалог ключа. Повторный тап во время закачки её отменяет, готовый файл сразу играет.
   async function onClick() {
     if (!paid) {
       setGate(true);

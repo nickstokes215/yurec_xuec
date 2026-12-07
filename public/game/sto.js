@@ -1,4 +1,11 @@
+/* «Сто к одному бутылке» — телеигра двора, ведущий Александр.
+   Вход: YurecSto.mount(host). Хост становится колонкой студии, вёрстка живёт в sto.css.
+   Телефон (data-wide=0): колонка тянется на всю ширину хоста.
+   Складной (data-wide=1): оболочка держит поле 9:16 и боковые рейки, этот файл ширину не считает.
+   Экраны: меню, бар, правила, брифинг, раунд, подготовка финала и большая игра.
+   Победа финала предлагает имя в свою десятку и кладёт бутылку на полку. */
 (function () {
+  // Собирает студию в host и отдаёт destroy. Зовётся как YurecSto.mount один раз на экран.
   function mount(host) {
     host.id = host.id || "sto-root";
     host.innerHTML = "<canvas id=\"fxCanvas\" aria-hidden=\"true\"></canvas>\n<div class=\"studio-shell\" id=\"studioShell\">\n  <header class=\"tv-header\">\n    <div class=\"bank-led\" id=\"ledBank\"><span class=\"bank-label\">Банк</span><span class=\"bank-value\" id=\"hdrBank\">0</span></div>\n  </header>\n  <main class=\"tv-stage\" id=\"appStage\"></main>\n</div>\n<div class=\"host-dock\">\n  <div class=\"host-avatar-box\" id=\"hostAvatarBox\" title=\"Ведущий Александр\"><svg viewBox=\"0 0 100 100\" width=\"100%\" height=\"100%\" aria-label=\"Ведущий Александр\">\n        <path d=\"M16 100 C18 76 34 72 50 72 C66 72 82 76 84 100 Z\" fill=\"#102554\" />\n        <polygon points=\"44,73 56,73 50,94\" fill=\"#ffffff\" />\n        <polygon points=\"48,74 52,74 54,96 50,100 46,96\" fill=\"#e62337\" />\n        <circle cx=\"35\" cy=\"83\" r=\"3\" fill=\"#ffd452\" stroke=\"#040b1f\" stroke-width=\"1.2\" />\n        <circle cx=\"29\" cy=\"48\" r=\"5\" fill=\"#f2c49b\" />\n        <circle cx=\"71\" cy=\"48\" r=\"5\" fill=\"#f2c49b\" />\n        <ellipse cx=\"50\" cy=\"47\" rx=\"21\" ry=\"23\" fill=\"#f7cfa8\" />\n        <path d=\"M29 42 C29 22 42 18 50 18 C58 18 71 22 71 42 C67 32 58 29 50 29 C42 29 33 32 29 42 Z\" fill=\"#3a4559\" />\n        <rect x=\"31\" y=\"40\" width=\"16\" height=\"11\" rx=\"4\" fill=\"rgba(60,232,255,0.22)\" stroke=\"#ffd452\" stroke-width=\"2.2\" />\n        <rect x=\"53\" y=\"40\" width=\"16\" height=\"11\" rx=\"4\" fill=\"rgba(60,232,255,0.22)\" stroke=\"#ffd452\" stroke-width=\"2.2\" />\n        <line x1=\"47\" y1=\"45\" x2=\"53\" y2=\"45\" stroke=\"#ffd452\" stroke-width=\"2.2\" />\n        <g id=\"hostEyes\">\n          <circle cx=\"39\" cy=\"45.5\" r=\"2.2\" fill=\"#0d1526\" />\n          <circle cx=\"61\" cy=\"45.5\" r=\"2.2\" fill=\"#0d1526\" />\n        </g>\n        <path d=\"M50 45 L48 53 L52 53\" fill=\"none\" stroke=\"#c9936b\" stroke-width=\"1.8\" stroke-linecap=\"round\" />\n        <path d=\"M36 58 Q43 52 50 56 Q57 52 64 58 Q57 61 50 59 Q43 61 36 58 Z\" fill=\"#3a4559\" />\n        <path id=\"hostMouth\" d=\"M44 63 Q50 67 56 63\" fill=\"none\" stroke=\"#8a3232\" stroke-width=\"2.2\" stroke-linecap=\"round\" />\n      </svg></div>\n  <div class=\"host-bubble\">\n    <div class=\"host-name\">Александр · Ведущий</div>\n    <div class=\"host-speech\" id=\"hostSpeech\">Добро пожаловать в студию «100 к 1 бутылке». Вопросы — по канону двора.</div>\n  </div>\n</div>\n<div class=\"overlay-full is-passthrough\" id=\"intermissionOverlay\"><div class=\"intermission-card\"><div class=\"intermission-title\" id=\"interTitle\">Раунд 1</div><div class=\"intermission-sub\" id=\"interSub\">Готовимся к эфиру...</div></div></div>\n<div class=\"overlay-full is-passthrough\" id=\"strikeOverlay\"><div class=\"big-strike-symbol\">X</div></div>\n<div class=\"overlay-full is-passthrough\" id=\"hackerOverlay\"><div class=\"hacker-box\"><div>БАР ОТКРЫТ</div><div>Все десять бутылок уже на полке.</div></div></div>\n<div class=\"overlay-full is-passthrough\" id=\"bottleOverlay\"><div class=\"modal-card bottle-modal\" role=\"dialog\" aria-modal=\"true\"><img id=\"bottleModalImg\" alt=\"\" /><div class=\"bottle-modal-name\" id=\"bottleModalName\"></div><div class=\"bottle-modal-desc\" id=\"bottleModalDesc\"></div><p class=\"bottle-modal-tale\" id=\"bottleModalTale\"></p><button type=\"button\" class=\"tv-btn tv-btn-gold\" id=\"bottleModalClose\">Закрыть</button></div></div>\n<div class=\"av-cheat-modal\" id=\"stoCheat\" hidden>\n  <form class=\"av-cheat-box\" id=\"stoCheatForm\" role=\"dialog\" aria-modal=\"true\">\n    <p>Чит-код: введите слово</p>\n    <input class=\"av-cheat-in\" id=\"stoCheatIn\" type=\"text\" placeholder=\"код\" autocomplete=\"off\" />\n    <p class=\"av-cheat-hint\">Слово из бара. В самом вопросе оно считается обычным ответом.</p>\n    <div class=\"av-cheat-actions\"><button type=\"button\" class=\"av-cheat-cancel\" id=\"stoCheatClose\">Отмена</button><button type=\"submit\" class=\"av-cheat-go\">Открыть</button></div>\n  </form>\n</div>\n";
@@ -386,6 +393,7 @@
       /* =========================================================
          5. РУЧНАЯ КАНОНИЧНАЯ БАЗА: 110 СМЕШНЫХ И ОЧЕВИДНЫХ ВОПРОСОВ
          ========================================================= */
+      // Одна карточка вопроса: тема, текст и шесть ответов с очками и синонимами. Зовётся при сборке банка.
       function mkQ(category, question, answers) {
         return {
           category,
@@ -1390,6 +1398,7 @@
       /* =========================================================
          6. НЕЧЁТКИЙ ПОИСК ОТВЕТОВ (Ё/Е, КОРНИ, ЛЕВЕНШТЕЙН)
          ========================================================= */
+      // Приводит ответ к виду для сверки: нижний регистр, ё как е, без лишней пунктуации.
       function normalizeText(str) {
         return String(str || '')
           .toLowerCase()
@@ -1399,6 +1408,7 @@
           .trim();
       }
 
+      // Сколько правок между двумя строками. Зовётся, когда игрок опечатался, но попал близко.
       function levenshtein(a, b) {
         if (a === b) return 0;
         if (!a.length) return b.length;
@@ -1414,6 +1424,7 @@
         return m[a.length][b.length];
       }
 
+      // Ищет ответ на табло: точное, корень или близкая опечатка. Уже открытое не берёт.
       function findBestAnswerMatch(rawInput, answers, revealedMask) {
         const query = normalizeText(rawInput);
         if (!query || query.length < 2) return null;
@@ -1463,6 +1474,7 @@
         return bestIdx >= 0 ? bestIdx : null;
       }
 
+      // Экранирует строку для вёрстки. Зовётся перед именем, репликой и ответом.
       function escapeHtml(str) {
         return String(str || '')
           .replace(/&/g, '&amp;')
@@ -1474,6 +1486,7 @@
       /* =========================================================
          7. ХРАНИЛИЩЕ: РЕКОРДЫ (С ИМЕНЕМ ИГРОКА), БАР, ОБУЧЕНИЕ
          ========================================================= */
+      // Своя десятка выпуска. Чужие таблицы игр сюда не входят. Зовётся отсюда.
       function loadRecords() {
         try {
           const raw = localStorage.getItem(RECORDS_KEY);
@@ -1484,6 +1497,7 @@
         }
       }
 
+      // Кладёт имя, банк и бутылку в десятку. Зовётся один раз в финале, повторно не дублирует.
       function saveRecord(playerName, score, bottleName, bottleIcon) {
         const now = new Date();
         const pad = (n) => String(n).padStart(2, '0');
@@ -1504,6 +1518,7 @@
         } catch (_) {}
       }
 
+      // Какие бутылки уже стоят в баре. Берётся при входе в бар и после победы.
       function loadOwnedBottles() {
         try {
           const raw = localStorage.getItem(BAR_KEY);
@@ -1514,16 +1529,19 @@
         }
       }
 
+      // Пишет полку бара. Зовётся после честной победы и после чита «хакер».
       function saveOwnedBottles(ids) {
         try {
           localStorage.setItem(BAR_KEY, JSON.stringify(Array.from(new Set(ids))));
         } catch (_) {}
       }
 
+      // Собраны ли все десять бутылок. Зовётся, когда бар рисует полку и ачивки.
       function isGoldenBar() {
         return loadOwnedBottles().length >= PRIZE_BOTTLES.length;
       }
 
+      // Какие правила раундов игрок уже читал. Повторно брифинг можно короче. Зовётся отсюда.
       function loadSeenRules() {
         try {
           const raw = localStorage.getItem(SEEN_RULES_KEY);
@@ -1534,6 +1552,7 @@
         }
       }
 
+      // Помечает правила этого раунда прочитанными. Зовётся отсюда.
       function markRuleSeen(stageId) {
         const obj = loadSeenRules();
         obj[stageId] = true;
@@ -1562,6 +1581,7 @@
       let hostTalkTimer = null;
       let hostClicks = 0;
 
+      // Живое состояние выпуска: экран, банк, табло, промахи и финал на 45 секунд. Зовётся отсюда.
       const state = {
         screen: 'menu',
         stageIdx: 0,
@@ -1603,6 +1623,7 @@
         recordError: ''
       };
 
+      // Цифры призового банка в шапке. animate кратко увеличивает табло. Зовётся отсюда.
       function updateBankDisplay(animate) {
         hdrBank.textContent = String(state.prizeBank);
         if (animate) {
@@ -1612,6 +1633,7 @@
         }
       }
 
+      // Шапка с банком видна только в раунде и финале, в меню её прячут.
       function syncLobbyChrome() {
         var inMatch = state.screen === 'play' || state.screen === 'briefing' || state.screen === 'prep-big' || state.screen === 'big';
         if (ledBank) {
@@ -1620,10 +1642,12 @@
         }
       }
 
+      // Игрок написал «сдаюсь». Это не обычный промах, а выход из раунда. Зовётся отсюда.
       function isGiveUp(text) {
         return String(text || '').replace(/^\s+|\s+$/g, '').toLowerCase() === 'сдаюсь';
       }
 
+      // Сдаёт раунд или финал и уводит на экран поражения, банк при этом сгорает по правилам.
       function surrenderGame() {
         clearOverlaysAndTimers();
         state.prizeBank = 0;
@@ -1638,6 +1662,7 @@
         render();
       }
 
+      // Закрывает историю бутылки. Зовётся крестиком и тычком мимо карточки.
       function closeBottleTale() {
         const overlay = document.getElementById('bottleOverlay');
         if (!overlay) return;
@@ -1645,6 +1670,7 @@
         overlay.classList.add('is-passthrough');
       }
 
+      // Открывает сказку бутылки. Из бара — только если она уже своя, из победы — сразу. Зовётся отсюда.
       function openBottleTale(bottle, fromBar) {
         if (!bottle) return;
         const overlay = document.getElementById('bottleOverlay');
@@ -1663,6 +1689,7 @@
         if (fromBar) hostSay('«' + bottle.name + '». ' + bottle.desc, 3600, 'happy');
       }
 
+      // Реплика Александра и на сколько её держать. Пустой текст не затирает прошлую фразу зря.
       function hostSay(text, durationMs, mood) {
         hostSpeech.textContent = text;
         hostAvatarBox.classList.remove('is-happy', 'is-sad', 'is-shock', 'is-hacker');
@@ -1674,6 +1701,7 @@
         }, durationMs || 2800);
       }
 
+      // Всплывающие очки над табло. Сами гаснут, клики не ловят. Зовётся отсюда.
       function spawnFloatingPoints(text) {
         const el = document.createElement('div');
         el.className = 'floating-pts';
@@ -1682,6 +1710,7 @@
         TimerRegistry.setTimeout(() => el.remove(), 1150);
       }
 
+      // Снимает перебивки, крест промаха и таймеры. Зовётся перед сменой экрана.
       function clearOverlaysAndTimers() {
         TimerRegistry.clearAll();
         closeBottleTale();
@@ -1692,12 +1721,14 @@
         host.classList.remove('is-hacker-glitch');
       }
 
+      // Переход на экран по имени. Сначала гасит оверлеи, потом render. Зовётся отсюда.
       function navigateTo(screenName) {
         clearOverlaysAndTimers();
         state.screen = screenName;
         render();
       }
 
+      // Берёт вопрос, которого ещё не было в этом выпуске. Повтор темы не отдаёт.
       function drawUniqueQuestion() {
         if (state.usedIndices.size >= CANON_QUESTIONS.length) {
           state.usedIndices.clear();
@@ -1718,12 +1749,14 @@
         return CANON_QUESTIONS[0];
       }
 
+      // Лампочки бегущей строки над и под табло. pos — верх или низ. Зовётся отсюда.
       function marqueeHtml(pos) {
         let bulbs = '';
         for (let i = 0; i < 16; i++) bulbs += '<span class="bulb"></span>';
         return `<div class="marquee-bulbs ${pos || ''}">${bulbs}</div>`;
       }
 
+      // Ставит курсор в поле ответа. На телефоне клавиатура может не открыться сама — это нормально. Зовётся отсюда.
       function focusAnswerInput() {
         const input = document.getElementById('answerInput');
         // Раунды 1–4: клавиатура сама не вылезает, игрок сначала читает вопрос.
@@ -1737,6 +1770,7 @@
       /* =========================================================
          9. ЧИТ-КОД «ХАКЕР» (ТОЛЬКО В БАРЕ ПРИЗОВ) И СБРОС С ДОЖДЁМ
          ========================================================= */
+      // Чит «хакер»: вся полка бара сразу и глитч. Очки выпуска сами не растут. Зовётся отсюда.
       function activateHackerCheat() {
         saveOwnedBottles(PRIZE_BOTTLES.map((b) => b.id));
         SoundFX.hacker();
@@ -1757,6 +1791,7 @@
         }, 2000);
       }
 
+      // Сносит рекорды и бар, включает грустный дождь. Зовётся только после подтверждения.
       function wipeAllProgressWithRain() {
         try {
           localStorage.removeItem(RECORDS_KEY);
@@ -1785,6 +1820,7 @@
       /* =========================================================
          10. ИГРОВАЯ ЛОГИКА: РАУНДЫ 1–4 И БОЛЬШАЯ ИГРА
          ========================================================= */
+      // Новый выпуск: банк ноль, вопросы ещё не брали, первый раунд через перебивку.
       function startNewGame() {
         clearOverlaysAndTimers();
         state.stageIdx = 0;
@@ -1799,6 +1835,7 @@
         enterStageWithIntermission(0);
       }
 
+      // Показывает карточку раунда и через паузу зовёт саму игру.
       function enterStageWithIntermission(idx) {
         clearOverlaysAndTimers();
         state.stageIdx = idx;
@@ -1823,6 +1860,7 @@
         }, 1400);
       }
 
+      // Старт раунда после перебивки: обычное табло, наоборот или подготовка финала. Зовётся отсюда.
       function beginStageGameplay(idx) {
         const stage = STAGES[idx];
         markRuleSeen(stage.id);
@@ -1859,6 +1897,7 @@
         focusAnswerInput();
       }
 
+      // Ответ раундов 1–3. Попадание открывает строку и копит банк, промах ставит крест. Зовётся отсюда.
       function handleStandardAnswer(rawText) {
         if (state.roundDone || state.isChecking || state.isAutoRevealing) return;
         const trimmed = String(rawText || '').trim();
@@ -2015,6 +2054,7 @@
       }
 
       // Постепенное открытие оставшихся строчек после 3 промахов
+      // После полного табло или трёх крестов дооткрывает закрытые строки по очереди.
       function revealRemainingGradually() {
         const closed = [];
         for (let i = 0; i < 6; i++) {
@@ -2026,6 +2066,7 @@
           return;
         }
         let step = 0;
+        // Следующая ещё закрытая плашка. Внутренний шаг revealRemainingGradually.
         function openNext() {
           if (step >= closed.length) {
             state.isAutoRevealing = false;
@@ -2049,6 +2090,7 @@
       }
 
       // Постепенное открытие Игры наоборот сверху вниз (№1 -> №6)
+      // Игра наоборот: вскрывает строки с редкой к угаданной, очки по таблице REVERSE_POINTS. Зовётся отсюда.
       function revealReverseSequentially(idx) {
         if (idx >= 6) {
           state.isAutoRevealing = false;
@@ -2066,6 +2108,7 @@
       }
 
       // Подсказка «Помощь зала»: один раз за всю игру, без списания очков
+      // Подсказка «зал»: открывает самую редкую ещё закрытую строку. Один раз за раунд.
       function useHallHint() {
         if (stoLearnOff()) return;
         if (state.roundDone || state.isChecking || state.isAutoRevealing) return;
@@ -2109,6 +2152,7 @@
       /* =========================================================
          11. БОЛЬШАЯ ИГРА (45 СЕК / 5 ВОПРОСОВ / КЛИК-ОГЛАШЕНИЕ)
          ========================================================= */
+      // Запускает 45 секунд финала. На паузе оглашения таймер не тикает. Зовётся отсюда.
       function startBigGameTimer() {
         clearOverlaysAndTimers();
         state.screen = 'big';
@@ -2152,6 +2196,7 @@
         }, 1000);
       }
 
+      // Ответ финала. Пустой ввод или «пас» переходит к оглашению, не сжигая вопрос зря. Зовётся отсюда.
       function handleBigAnswer(rawText, skipOnly) {
         if (state.bigPhase !== 'input') return;
         const trimmed = String(rawText || '').trim();
@@ -2191,6 +2236,7 @@
         }
       }
 
+      // Пауза между вопросами финала: ведущий оглашает, игрок ждёт следующую строку.
       function enterBigGamePause(reason) {
         clearOverlaysAndTimers();
         state.bigPhase = 'pause';
@@ -2220,6 +2266,7 @@
         TimerRegistry.setTimeout(() => tick(2), 1000);
       }
 
+      // Показывает следующий заготовленный ответ финала и добавляет его очки. Зовётся отсюда.
       function revealNextBigAnswer() {
         if (state.bigPhase !== 'reveal') return;
         const i = state.bigRevealIdx;
@@ -2273,6 +2320,7 @@
         }
       }
 
+      // Итог финала. Сто и больше — банк плюс финал и бутылка, 150 ещё и удваивает. Меньше ста — банк сгорел.
       function finalizeBigGame() {
         state.bigPhase = 'done';
         state.bigWon = state.bigScore >= 100;
@@ -2323,6 +2371,7 @@
       /* =========================================================
          12. РЕНДЕРИНГ ЭКРАНОВ
          ========================================================= */
+      // Кнопки «сдаюсь» и подсказка зала видны только там, где они ещё имеют смысл.
       function syncPlayChrome() {
         var live = state.screen === 'play' || state.screen === 'big' || state.screen === 'briefing' || state.screen === 'prep-big';
         try {
@@ -2331,6 +2380,7 @@
         } catch (e) {}
       }
 
+      // Рисует текущий экран state.screen. Сюда сходятся все переходы. Зовётся отсюда.
       function render() {
         syncPlayChrome();
         syncLobbyChrome();
@@ -2347,6 +2397,7 @@
         else if (state.screen === 'learn') renderLearn();
       }
 
+      // Главный экран: начать выпуск, бар, правила, таблица, чит и сброс. Зовётся отсюда.
       function renderMenu() {
         const owned = loadOwnedBottles();
         const golden = isGoldenBar();
@@ -2425,6 +2476,7 @@
         document.getElementById('stoWipeYes').addEventListener('click', wipeAllProgressWithRain);
       }
 
+      // Полка десяти бутылок. Чужие серые, свои открывают сказку. Зовётся отсюда.
       function renderBar() {
         const owned = loadOwnedBottles();
         const golden = isGoldenBar();
@@ -2468,6 +2520,7 @@
         });
       }
 
+      // Карточки правил текущего или всех раундов. Зовётся из меню и перед раундом.
       function renderRules() {
         appStage.innerHTML = `
           ${marqueeHtml('')}
@@ -2501,24 +2554,29 @@
         document.getElementById('btnRulesStart').addEventListener('click', startNewGame);
       }
 
+      // Обучение уже смотрели. Берётся, чтобы не долбить его каждый выпуск.
       function stoLearnDone() {
         try {
           if (localStorage.getItem('yurec-learn-done-sto') === '1') return true;
           return localStorage.getItem('yurec-sto-lesson') === '1';
         } catch (e) { return false; }
       }
+      // Игрок сам выключил повтор обучения. Зовётся отсюда.
       function stoLearnOff() {
         if (!stoLearnDone()) return false;
         try { return localStorage.getItem('yurec-learn-off-sto') === '1'; } catch (e) { return false; }
       }
+      // Помечает обучение пройденным. Зовётся отсюда.
       function stoLearnMark() {
         try { localStorage.setItem('yurec-learn-done-sto', '1'); } catch (e) {}
       }
+      // Включает или выключает повтор обучения. Пока его не прошли — флаг не трогает. Зовётся отсюда.
       function stoLearnSet(off) {
         if (!stoLearnDone()) return;
         try { localStorage.setItem('yurec-learn-off-sto', off ? '1' : '0'); } catch (e) {}
       }
 
+      // Экран «обучение заново». Зовётся отсюда.
       function renderLearn() {
         const done = stoLearnDone();
         const off = stoLearnOff();
@@ -2537,6 +2595,7 @@
         document.getElementById('btnLearnBack').addEventListener('click', () => navigateTo('menu'));
       }
 
+      // Своя десятка: имя, банк, бутылка. Пустая таблица тоже рисуется честно. Зовётся отсюда.
       function renderRecords() {
         const records = loadRecords();
         const rows = records.length
@@ -2611,6 +2670,7 @@
         }
       }
 
+      // Карточка правил перед раундом. Кнопка «дальше» зовёт enterStageWithIntermission.
       function renderBriefing() {
         const stage = STAGES[state.stageIdx];
         appStage.innerHTML = `
@@ -2625,6 +2685,7 @@
         document.getElementById('btnBriefGo').addEventListener('click', () => beginStageGameplay(state.stageIdx));
       }
 
+      // Обычный раунд и игра наоборот: вопрос, шесть плашек, поле ответа. Зовётся отсюда.
       function renderPlay() {
         const stage = STAGES[state.stageIdx];
         const isRev = stage.type === 'reverse';
@@ -2705,6 +2766,7 @@
         });
       }
 
+      // Обратный отсчёт перед большой игрой. По нулю зовёт сам финал.
       function renderBigPrep() {
         appStage.innerHTML = `
           ${marqueeHtml('')}
@@ -2723,6 +2785,7 @@
         document.getElementById('btnBigStart').addEventListener('click', startBigGameTimer);
       }
 
+      // Финал: таймер, пять вопросов, оглашение ответов и ввод имени при победе. Зовётся отсюда.
       function renderBigGame() {
         const rowsHtml = state.bigQuestions.map((q, i) => {
           const a = state.bigAnswers[i];
@@ -2848,6 +2911,7 @@
         if (doneAgain) doneAgain.addEventListener('click', startNewGame);
       }
 
+      // Экран «сдался»: что сгорело и как вернуться в меню. Зовётся отсюда.
       function renderSurrender() {
         appStage.innerHTML = `
           ${marqueeHtml('')}
@@ -2866,6 +2930,7 @@
         document.getElementById('btnGiveAgain').addEventListener('click', startNewGame);
       }
 
+      // Экран «вышли из студии»: сигнал уже ушёл в оболочку, кнопка возвращает в меню.
       function renderExit() {
         appStage.innerHTML = `
           ${marqueeHtml('')}
@@ -2930,6 +2995,7 @@
         if (e.target === bottleOverlayEl) closeBottleTale();
       });
 
+      // Снимает таймеры и погружение. Зовётся из destroy, не из каждого кадра.
       window.__stoDestroy = function () {
         TimerRegistry.clearAll();
         try {
@@ -2941,6 +3007,7 @@
       updateBankDisplay(false);
       render();
     
+    // destroy чистит хост. Закрытие экрана снаружи должно звать его один раз, не на каждом кадре. Зовётся отсюда.
     return {
       destroy: function () {
         if (window.__stoDestroy) window.__stoDestroy();

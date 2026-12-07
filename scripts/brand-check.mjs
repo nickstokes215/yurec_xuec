@@ -1,4 +1,9 @@
 /**
+ * Проверка бренд-карточки для превью и смоука «Жизнь Юрца» / Grok PWA.
+ * Зачем: поймать игру без своей og-карточки, пока превью ещё не уехало.
+ * Когда: browser-smoke.mjs зовёт computeBrandWarnings после съёмки страницы.
+ * Нельзя сломать: порог 600 КБ, флаг card=custom и тип x:game. Это не сборка APK.
+ *
  * Brand-asset gate shared by browser-smoke.mjs (and unit-testable without a
  * browser): a canvas app is almost always a game / visually rich app, and
  * those must ship a custom share card — the default og.grok.me placeholder is
@@ -17,15 +22,18 @@ import { existsSync, statSync } from "node:fs";
 import { join } from "node:path";
 import { OG_SITE_REL_PATH, readOgSite, siteHasCustomCard } from "./grok-pwa-shared.mjs";
 
+// Выше этого объёма скрейпер ссылки молча не берёт картинку.
 // Over this, link scrapers (X card previews included) time out or skip the
 // image, so the card silently fails to unfurl. The og skill's JPEG contract
 // (ffmpeg -q:v 4, ~150-300 KB) exists precisely to stay under it.
 export const MAX_CARD_BYTES = 600 * 1024;
 
+// Игра для карточки X — только type=x:game, не самодельный x:type.
 export function siteDeclaresOgTypeGame(site) {
   return String(site?.type ?? "").toLowerCase() === "x:game";
 }
 
+// Собирает предупреждения: нет карточки, она тяжёлая, нет x:game или баннера 50:11.
 export function computeBrandWarnings({ hasCanvas, workspaceRoot = "/workspace" }) {
   const skillPath = join(workspaceRoot, ".grok/skills/og/SKILL.md");
   const sitePath = join(workspaceRoot, OG_SITE_REL_PATH);
@@ -78,6 +86,7 @@ export function computeBrandWarnings({ hasCanvas, workspaceRoot = "/workspace" }
     );
   }
 
+  // Игре с уже своей карточкой нужен ещё и баннер ленты X. Заглушку не трогаем.
   // Games with a custom link card must also ship the 50:11 X feed card.
   // Skip while still on the og.grok.me placeholder — that pass has not started yet.
   if (hasCanvas && cardPath !== undefined) {

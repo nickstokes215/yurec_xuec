@@ -1,3 +1,9 @@
+/**
+ * Шапка. Серверная проверка сессии превью и деплоя. В APK файл не исполняется.
+ * Кука своего Better Auth или bearer, который middleware передал из iframe. Клиентский id без этой проверки не принимают.
+ * DEV_USER_ID совпадает с клиентским DEV_USER. Если вход выключен, а DATABASE_URL задан, requireUserId падает: одного dev на боевой базе нет. Чужой учёт с этим не смешивать.
+ */
+
 import { getRequest } from "@tanstack/react-start/server";
 import { auth, authConfigured } from "./server";
 
@@ -14,6 +20,9 @@ import { auth, authConfigured } from "./server";
 /** True when a real database is configured server-side. */
 const databaseConfigured = Boolean(process.env.DATABASE_URL?.trim());
 
+/**
+ * Реэкспорт флага, чтобы серверные вызовы не импортировали весь server.ts ради одной проверки. Чужой учёт с этим не смешивать.
+ */
 /** Re-export so callers can branch on it without importing `server.ts`. */
 export { authConfigured };
 
@@ -25,9 +34,15 @@ if (databaseConfigured && !authConfigured) {
   );
 }
 
+/**
+ * Строка «dev-user». Только режим без входа и без боевой БД. Не путать с «yurec-dev». Чужой учёт с этим не смешивать.
+ */
 /** Dev fallback user id, used only when auth is disabled (VITE_AUTH_ENABLED=false). */
 export const DEV_USER_ID = "dev-user";
 
+/**
+ * 401 и сообщение Unauthorized. Клиент узнаёт отказ по этому тексту. Менять message нельзя.
+ */
 /**
  * Thrown by `requireUserId` when the caller has no valid session. Carries
  * `status: 401`; the message is a stable contract — match
@@ -40,9 +55,15 @@ export class UnauthorizedError extends Error {
     this.name = "UnauthorizedError";
   }
 }
+/**
+ * id и почта после getSession. Больше полей сессии наружу не тащат. Чужой учёт с этим не смешивать.
+ */
 
 export type VerifiedUser = { id: string; email: string | null };
 
+/**
+ * Сессия или null. bearer подставляется заголовком только в превью. Нет запроса — null. Чужой учёт с этим не смешивать.
+ */
 /**
  * Resolve the signed-in user from the current request, or `null` when auth isn't
  * configured / nobody is signed in. Safe to call from server functions and SSR
@@ -69,6 +90,9 @@ export async function getSessionUser(
   return { id: session.user.id, email: session.user.email ?? null };
 }
 
+/**
+ * id или бросок. Выключенный вход плюс боевая БД — отказ. Выключенный вход без БД — dev-user. Зовут middleware. Чужой учёт с этим не смешивать.
+ */
 /**
  * Resolve the current user id for a server function, or throw when unauthorized.
  * Prefer `authMiddleware` (`./middleware`), which calls this for you.

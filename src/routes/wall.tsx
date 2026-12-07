@@ -1,3 +1,11 @@
+/*
+ * Роут /wall — стена подъезда, мел только на этом телефоне.
+ * Откуда открывается: тизер на списке героев. Отсюда же уходят в парадную.
+ * Надписи читает и пишет src/lib/yard-life (readWall / addWall / removeWall). Чужих комментариев нет.
+ * Текст уезжает вместе со справкой двора из настроек — не заводи отдельное облако.
+ * Нельзя сломать: лимит длины поля и то, что пустая стена остаётся честной, а не ошибкой.
+ */
+
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { ArrowLeft } from "lucide-react";
 import { useState } from "react";
@@ -5,10 +13,13 @@ import { addWall, readWall, removeWall, type WallNote } from "@/lib/yard-life";
 
 export const Route = createFileRoute("/wall")({ component: WallPage });
 
+// Лента мела живёт в состоянии, но источник правды — хранилище двора, не сервер.
 function WallPage() {
+  // Читаем стену один раз при входе. Потом список обновляется только своими записями и стиранием.
   const [notes, setNotes] = useState<WallNote[]>(() => readWall());
   const [text, setText] = useState("");
 
+  // addWall сам решает, пустой ли мел. Экран лишь подхватывает новый список и чистит поле.
   function write() {
     const next = addWall(text);
     setNotes(next);
@@ -27,6 +38,7 @@ function WallPage() {
         Мел только на этом телефоне. Чужих комментариев нет. Надписи уезжают вместе со справкой из настроек.
       </p>
       <section className="wall mt-4">
+        {/* Парадная — отдельная сцена подъезда, не часть списка надписей. */}
         <Link to="/paradnaya" className="paradnaya-go">
           Посетить парадную
         </Link>

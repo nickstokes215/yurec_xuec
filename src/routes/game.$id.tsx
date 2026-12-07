@@ -1,3 +1,13 @@
+/*
+ * Роут /game/$id — один уровень квеста или одна сетка кроссворда.
+ * Откуда открывается: карточка на /game/quest или /game/crosswords.
+ * Если id есть в кроссвордах — сразу CrosswordPage. Иначе сценарий уровня из src/data/game.
+ * Сохранение, концовки и таймер живут в use-game и game-stats. Этот экран только ведёт сцену.
+ * Нельзя сломать: развилку кроссворд/квест и запись сохранения на каждом выборе. Иначе «продолжить» врёт.
+ * Чит открывает все концовки уровня, не чужие уровни. Сброс чистит и таймер уровня.
+ * Статы режутся в 0…100 только на полоске. В данные уходит то, что посчитал applyDelta.
+ */
+
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { ArrowLeft } from "lucide-react";
 import { useEffect, useLayoutEffect, useMemo, useState } from "react";
@@ -28,10 +38,13 @@ import { matchCheat } from "@/lib/secret-gate";
 
 export const Route = createFileRoute("/game/$id")({ component: GameLevelPage });
 
+// Три фазы одной партии. Титул, сцена выбора, финал. Сетка кроссворда сюда не входит.
 type Phase = "title" | "play" | "end";
 
+// Развилка id. Кроссворд не должен получить титульный экран квеста.
 function GameLevelPage() {
   const { id } = Route.useParams();
+  // Сетка узнаётся раньше сценария. Один и тот же /game/$id обслуживает оба вида игр.
   if (getCrossword(id)) return <CrosswordPage id={id} />;
   const script = getLevel(id);
 
@@ -49,6 +62,7 @@ function GameLevelPage() {
   return <LevelPlay script={script} />;
 }
 
+// Партия квеста. Узел, статы и шаг. Сохранение пишется на каждый выбор, кроме финала.
 function LevelPlay({ script }: { script: GameScript }) {
   const { save, endings } = useGameProgress(script.id);
   const [phase, setPhase] = useState<Phase>("title");
@@ -63,6 +77,7 @@ function LevelPlay({ script }: { script: GameScript }) {
   const end = endId ? endingMeta(script, endId) : undefined;
 
   useEffect(() => {
+    // Смена уровня (другой script) возвращает на титул. Не продолжай чужую сцену.
     setPhase("title");
     setNodeId(script.start);
     setStats(freshStats(script));
@@ -70,14 +85,17 @@ function LevelPlay({ script }: { script: GameScript }) {
   }, [script]);
 
   useEffect(() => {
+    // Финал идёт в список концовок сразу. Повторный заход на тот же финал не должен плодить дубли — это дело recordEnding.
     if (phase === "end" && endId) recordEnding(script.id, endId);
   }, [phase, endId, script.id]);
 
+  // С сохранения таймер продолжается, с нуля — стартует заново и старое сохранение стирается.
   function begin(from?: GameSave | null) {
     if (from) {
       setNodeId(from.node);
       setStats(from.stats);
       setSteps(from.steps);
+      // false — не обнулять уже идущий таймер. Человек продолжил, а не начал день с нуля.
       startQuestTimer(script.id, false);
     } else {
       setNodeId(script.start);
@@ -89,9 +107,11 @@ function LevelPlay({ script }: { script: GameScript }) {
     setRunMs(null);
     setPhase("play");
     setTick((n) => n + 1);
+    // Длинный текст предыдущего узла не должен оставлять человека внизу новой сцены.
     window.scrollTo(0, 0);
   }
 
+  // Выбор двигает статы и узел. Финал стирает сохранение: «продолжить» не должно кидать в уже сыгранный конец.
   function choose(to: string, delta?: GameStats) {
     const nextStats = applyDelta(stats, delta);
     const nextNode = getNode(script, to);
@@ -103,6 +123,7 @@ function LevelPlay({ script }: { script: GameScript }) {
     window.scrollTo(0, 0);
     if (nextNode?.end) {
       writeGameSave(script.id, null);
+      // Время партии нужно финальной реплике. Без него флейвор про «сколько шёл» не из чего собрать.
       setRunMs(finishQuestTimer(script.id));
       setPhase("end");
     } else {
@@ -157,6 +178,7 @@ function LevelPlay({ script }: { script: GameScript }) {
   );
 }
 
+// Обложка уровня: продолжить, сначала, список концовок, чит и сброс. Сама сцена здесь не идёт.
 function TitleScreen({
   script,
   save,
@@ -175,6 +197,7 @@ function TitleScreen({
   const [readEnd, setReadEnd] = useState<string | null>(null);
   const readNode = readEnd ? endingNode(script, readEnd) : undefined;
   const readMeta = readEnd ? endingMeta(script, readEnd) : undefined;
+  // Зелёный счёт только когда собраны все финалы. Пустой список концовок в данных зелёным не становится.
   const allEnds = endings.length >= script.endings.length && script.endings.length > 0;
 
   return (
@@ -226,6 +249,7 @@ function TitleScreen({
             const open = endings.includes(e.id);
             return (
               <li key={e.id}>
+                {/* Закрытый финал нельзя прочитать. Подпись «ещё не открыта» — и есть намёк, без спойлера. */}
                 <button
                   type="button"
                   disabled={!open}
@@ -349,6 +373,7 @@ function TitleScreen({
             className="w-full max-w-[340px] rounded-2xl bg-surface p-5 shadow-[0_0_0_1px_rgba(255,255,255,0.08)]"
             onSubmit={(e) => {
               e.preventDefault();
+              // Слово сверяет секретный шлюз. Неверное не открывает концовки и не пишет ошибку в хранилище.
               if (!matchCheat(cheatVal)) {
                 setCheatErr(true);
                 return;
@@ -397,6 +422,7 @@ function TitleScreen({
   );
 }
 
+// Одна сцена. key=tick на родителе заставляет её смонтироваться заново и прокрутиться вверх.
 function PlayScreen({
   script,
   title,
@@ -433,6 +459,7 @@ function PlayScreen({
           <p className="mt-3 font-serif text-[16px] leading-relaxed whitespace-pre-wrap text-muted rise-in">{text}</p>
           <div className="mt-6 flex flex-col gap-2">
             {choices.map((c, i) => {
+              // Выбор закрыт, пока статы не дотянули. Подсказка говорит, чего не хватает, а не просто «нельзя».
               const ok = meetsNeed(stats, c.need);
               const hint = needHint(script, c.need);
               return (
@@ -462,6 +489,7 @@ function PlayScreen({
   );
 }
 
+// Финал партии. Концовка уже записана родителем. Здесь текст, вердикт, время и выходы.
 function EndingScreen({
   script,
   title,
@@ -489,6 +517,7 @@ function EndingScreen({
 }) {
   const found = useMemo(() => {
     const set = new Set(endings);
+    // Только что открытый финал ещё может не успеть в массив endings. В счёт его добавляем сами.
     set.add(endId);
     return set.size;
   }, [endings, endId]);
@@ -539,6 +568,7 @@ function EndingScreen({
   );
 }
 
+// Полоски статов. Подписи и ключи задаёт сценарий уровня, экран только режет показ в 0…100.
 function StatsHud({ script, stats }: { script: GameScript; stats: GameStats }) {
   return (
     <ul className="mt-4 grid grid-cols-2 gap-2">

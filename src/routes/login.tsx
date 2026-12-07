@@ -1,8 +1,17 @@
+/*
+ * Роут /login — вход в сборник превью.
+ * Откуда открывается: когда закладки хотят привязаться к аккаунту. Чтение рассказов вход не требует.
+ * Провайдеры берутся из src/lib/auth/client. Если authEnabled выключен, кнопок нет — так и задумано.
+ * После входа колбэк ведёт на /saved, не на главную: человек пришёл за своими закладками.
+ * Нельзя сломать: ветку «вход выключен». Не показывай мёртвые кнопки провайдера.
+ */
+
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { GROK_PROVIDERS, authEnabled, signIn } from "@/lib/auth/client";
 
 export const Route = createFileRoute("/login")({ component: Login });
 
+// Экран без своей сессии. Успех входа решает клиент auth, эта страница только зовёт signIn.
 function Login() {
   return (
     <main className="flex min-h-dvh flex-col justify-center px-6">
@@ -12,6 +21,8 @@ function Login() {
         Закладки привяжутся к аккаунту. Рассказы можно читать и без входа.
       </p>
 
+      {/* После входа — закладки. На главную не кидай: иначе человек не увидит, что аккаунт их подхватил. */}
+      {/* Провайдер не подключён. Не рисуй фальшивую кнопку — входа всё равно не будет. */}
       <div className="mt-8 space-y-3">
         {authEnabled ? (
           GROK_PROVIDERS.map((p) => (

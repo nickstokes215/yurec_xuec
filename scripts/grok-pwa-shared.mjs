@@ -1,4 +1,10 @@
 /**
+ * Единый источник шапки PWA, OG и расширений для Vite и Nitro.
+ * Зачем: плагин и сервер не разъезжались в тегах и в адресе карточки.
+ * Когда: импорт из grok-pwa-plugin.mjs и из middleware на деплое.
+ * Нельзя сломать: экранирование HTML, порядок og-тегов и порог «своя карточка».
+ * Ещё нельзя подставлять хост *.vercel.app в og:image — Envoy его подменяет.
+ *
  * Single source of truth for platform head chrome (PWA, extensions.js, OG),
  * shared by the Vite plugin and Nitro middleware. Plain ESM so `node --test`
  * and the Nitro bundler can both consume it.
@@ -28,6 +34,7 @@ const SHARE_META_KEYS = new Set([
   "x:game:image:height",
 ]);
 
+// Экранирует &, <, > и кавычки. Без этого чужой текст ломает тег.
 export function escapeHtml(value) {
   return String(value)
     .replaceAll("&", "&amp;")
@@ -38,6 +45,7 @@ export function escapeHtml(value) {
 }
 
 /** Inverse of escapeHtml. Decode &amp; last so a single pass undoes one encode. */
+// Обратный ход escapeHtml. & снимается последним, чтобы не раскодировать дважды.
 function unescapeHtml(value) {
   return String(value)
     .replaceAll("&lt;", "<")
@@ -48,6 +56,7 @@ function unescapeHtml(value) {
 }
 
 /** 6-digit hex for the og.grok.me placeholder, or "" if site.color is missing/invalid. */
+// Цвет заглушки og.grok.me: только #RRGGBB, иначе пусто.
 function placeholderCardColor(site = {}) {
   const raw = String(site.color ?? "").trim();
   const hex = raw.startsWith("#") ? raw.slice(1) : raw;
@@ -59,6 +68,7 @@ function placeholderCardColor(site = {}) {
  * display name in the first label. Preview / guest hosts are image origins
  * only — slugifying them produced internal names like "Hds Abc 3000 Xy".
  */
+// Имя из первого ярлыка *.grok.me. Чужой хост остаётся «Grok App».
 export function appNameFromHost(hostHeader) {
   const host = String(hostHeader ?? "")
     .split(",")[0]
@@ -82,6 +92,7 @@ export function appNameFromHost(hostHeader) {
 }
 
 /** True for Vercel system domains. Envoy rewrites origin Host to these; they SSO-protect `/og.jpg`. */
+// Системный хост Vercel. В og:image его подставлять нельзя.
 function isVercelSystemHost(host) {
   return (
     host === "vercel.app" ||
@@ -92,6 +103,7 @@ function isVercelSystemHost(host) {
 }
 
 /** Hostname suitable for absolute og:image URLs. Preview guests (X-Forwarded-Host) are allowed. */
+// Хост для абсолютного og:image. IP и vercel.app отбрасываются.
 export function publicAppHost(hostHeader) {
   const host = String(hostHeader ?? "")
     .split(",")[0]
@@ -110,12 +122,14 @@ export function publicAppHost(hostHeader) {
  * request host / X-Forwarded-Host. Never prefer request Host on a published
  * app — Envoy rewrites it to `*.vercel.app`.
  */
+// Сначала VITE_PUBLIC_HOSTNAME, потом хост запроса. У опубликованного приложения запрос не главный.
 export function resolvePublicHost(hostHeader) {
   return (
     publicAppHost(process.env?.VITE_PUBLIC_HOSTNAME) || publicAppHost(hostHeader)
   );
 }
 
+// Страница установки только при install=1 и platform=ios.
 export function isInstallQuery(url) {
   const query = String(url ?? "").split("?", 2)[1] ?? "";
   const params = new URLSearchParams(query);
@@ -125,6 +139,7 @@ export function isInstallQuery(url) {
 }
 
 /** Paths that can carry an app document (vs assets / API / internals). */
+// Путь документа, не ассета, не /api и не внутренностей Vite.
 export function isDocumentPath(pathname) {
   const path = String(pathname ?? "");
   return (
@@ -136,12 +151,14 @@ export function isDocumentPath(pathname) {
   );
 }
 
+// Клиент ждёт HTML, пустой Accept или */*.
 export function acceptsHtml(accept) {
   const value = String(accept ?? "");
   return value === "" || value.includes("text/html") || value.includes("*/*");
 }
 
 /** The same URL without the install-tutorial params (used as the app link). */
+// Тот же адрес без install и platform — ссылка «открыть приложение».
 export function stripInstallParams(url) {
   const [path = "/", query = ""] = String(url ?? "/").split("?", 2);
   const params = new URLSearchParams(query);
@@ -151,12 +168,14 @@ export function stripInstallParams(url) {
   return rest ? `${path}?${rest}` : path;
 }
 
+// Подставляет имя и адрес в шаблон инструкции. Значения экранируются.
 export function renderInstallPageHtml(template, { host, url } = {}) {
   return String(template)
     .replaceAll("{{APP_NAME}}", escapeHtml(appNameFromHost(host)))
     .replaceAll("{{APP_URL}}", escapeHtml(stripInstallParams(url)));
 }
 
+// Манифест standalone. Иконка фиксированная, scope — корень.
 export function renderWebManifest(hostHeader) {
   const name = appNameFromHost(hostHeader);
   return JSON.stringify(
@@ -182,6 +201,7 @@ export function renderWebManifest(hostHeader) {
   );
 }
 
+// Теги PWA, которых может не быть в исходном HTML.
 export function grokPwaHeadTags(appName = DEFAULT_APP_NAME) {
   return [
     // Standalone display comes from the manifest ("display": "standalone");
@@ -202,26 +222,31 @@ export function grokPwaHeadTags(appName = DEFAULT_APP_NAME) {
 
 export const GROK_EXTENSIONS_SCRIPT_SRC = "https://grok.com/grok-app-builder/extensions.js";
 
+// Id проекта из окружения. Пустое значение тег не рисует.
 export function readGrokProjectId() {
   const fromProcess = typeof process !== "undefined" ? process.env?.VITE_PROJECT_ID : "";
   return String(fromProcess ?? "").trim();
 }
 
+// Расширения выключены только явным VITE_GROK_EXTENSIONS=0.
 export function readGrokExtensionsEnabled() {
   const fromProcess = typeof process !== "undefined" ? process.env?.VITE_GROK_EXTENSIONS : "";
   return String(fromProcess ?? "").trim() !== "0";
 }
 
+// Имя автора для x:creator. Пусто — тега нет.
 export function readXCreator() {
   const fromProcess = typeof process !== "undefined" ? process.env?.X_CREATOR : "";
   return String(fromProcess ?? "").trim();
 }
 
+// Числовой id автора. Без пары с именем теги не ставятся.
 export function readXCreatorId() {
   const fromProcess = typeof process !== "undefined" ? process.env?.X_CREATOR_ID : "";
   return String(fromProcess ?? "").trim();
 }
 
+// Пара мета x:creator. Одно поле без второго не отдаём.
 export function grokXCreatorHeadTags(creator = readXCreator(), creatorId = readXCreatorId()) {
   const name = String(creator ?? "").trim();
   const id = String(creatorId ?? "").trim();
@@ -233,6 +258,7 @@ export function grokXCreatorHeadTags(creator = readXCreator(), creatorId = readX
 }
 
 /** Platform "Created with Grok" banner — injected into every HTML document. */
+// Баннер «сделано в Grok»: meta id и отложенный скрипт.
 export function grokExtensionsHeadTags(projectId = readGrokProjectId()) {
   const id = escapeHtml(projectId);
   const tags = [];
@@ -248,6 +274,7 @@ export function grokExtensionsHeadTags(projectId = readGrokProjectId()) {
   return tags;
 }
 
+// Читает site.json. Битый файл или не-объект — пустой сайт, не падение.
 export function readOgSite(cwd = process.cwd()) {
   try {
     const raw = readFileSync(join(cwd, OG_SITE_REL_PATH), "utf8");
@@ -259,12 +286,14 @@ export function readOgSite(cwd = process.cwd()) {
 }
 
 /** Public path of an on-disk share card, or "" if neither file exists. */
+// Путь своей карточки на диске: jpg важнее png, иначе пусто.
 export function ogCardPublicPath(cwd = process.cwd()) {
   if (existsSync(join(cwd, "public/og.jpg"))) return "/og.jpg";
   if (existsSync(join(cwd, "public/og.png"))) return "/og.png";
   return "";
 }
 
+// Своя карточка есть, если файл на диске или bake уже её видел.
 function detectCustomOgCard(cwd = process.cwd(), site = {}) {
   if (ogCardPublicPath(cwd)) return true;
   // Vercel runtime has no public/: trust a bake that already saw the file.
@@ -272,6 +301,7 @@ function detectCustomOgCard(cwd = process.cwd(), site = {}) {
 }
 
 /** Snapshot for Vite/Nitro to bake into the server bundle (Vercel has no workspace FS). */
+// Снимок для бандла: на Vercel диска public/ уже нет.
 export function snapshotOgIdentity(cwd = process.cwd()) {
   const site = { ...readOgSite(cwd) };
   const disk = ogCardPublicPath(cwd);
@@ -289,20 +319,24 @@ export function snapshotOgIdentity(cwd = process.cwd()) {
   return { site };
 }
 
+// Путь карточки или запасной /og.jpg.
 export function customOgAssetPath(cwd = process.cwd()) {
   return ogCardPublicPath(cwd) || "/og.jpg";
 }
 
+// Хост генератора заглушки. Хвост слэшей срезается.
 export function ogServiceUrl() {
   const fromEnv = String(process.env?.VITE_OG_SERVICE_URL ?? "").trim();
   return (fromEnv || OG_SERVICE_URL_DEFAULT).replace(/\/+$/, "");
 }
 
+// Текст <title>, уже без сущностей.
 export function titleFromDocument(html) {
   const match = String(html ?? "").match(/<title\b[^>]*>([^<]*)<\/title>/i);
   return match ? unescapeHtml(match[1]).trim() : "";
 }
 
+// Заголовок карточки: site, потом <title>, потом имя с хоста.
 export function resolveOgTitle(
   site = {},
   appName = DEFAULT_APP_NAME,
@@ -319,6 +353,7 @@ export function resolveOgTitle(
   return fromArg || DEFAULT_APP_NAME;
 }
 
+// Явный флаг card=custom. Файл на диске сам по себе его не заменяет.
 export function siteHasCustomCard(site = {}) {
   return String(site.card ?? "").toLowerCase() === "custom";
 }
@@ -328,17 +363,20 @@ export function siteHasCustomCard(site = {}) {
  * Vercel: the bake (`card=custom` / `image`) because the function cannot stat public/.
  * Otherwise empty — caller emits the og.grok.me placeholder.
  */
+// Что класть в og:image: файл, bake или пусто (тогда заглушка).
 export function resolveOgCardAsset(site = {}, cwd = process.cwd()) {
   return ogCardPublicPath(cwd) || (detectCustomOgCard(cwd, site) ? String(site.image ?? "").trim() || "/og.jpg" : "");
 }
 
 /** Stamp `card=custom` when public/og.jpg or public/og.png is on disk. */
+// Если jpg/png лежит в public/, помечает карточку своей.
 function applyCustomCardFromFs(site, cwd) {
   const disk = ogCardPublicPath(cwd);
   if (!disk) return site;
   return { ...site, card: "custom", image: disk };
 }
 
+// Собирает twitter/og теги. Игра дополнительно получает og:type=x:game.
 export function grokOgHeadTags({
   host = "",
   appName = DEFAULT_APP_NAME,
@@ -381,6 +419,7 @@ export function grokOgHeadTags({
   return tags;
 }
 
+// Вырезает уже вставленный скрипт расширений, чтобы не задвоить.
 function stripGrokExtensionsScript(html) {
   return String(html).replace(
     /<script\b[^>]*\bsrc\s*=\s*["'][^"']*\/grok-app-builder\/extensions\.js[^"']*["'][^>]*>\s*<\/script>/gi,
@@ -388,6 +427,7 @@ function stripGrokExtensionsScript(html) {
   );
 }
 
+// Снимает чужие og/twitter, чтобы платформа поставила свои.
 export function stripShareMetaTags(html) {
   return String(html).replace(/<meta\b[^>]*>/gi, (tag) => {
     const attrs = [...tag.matchAll(/\b(?:property|name)\s*=\s*["']([^"']+)["']/gi)];
@@ -398,6 +438,7 @@ export function stripShareMetaTags(html) {
   });
 }
 
+// Вставляет сниппет сразу после <head>. Нет head — оборачивает документ.
 function insertAfterHeadOpen(html, snippet) {
   if (/<head\b[^>]*>/i.test(html)) {
     return html.replace(/<head\b[^>]*>/i, (open) => `${open}${snippet}`);
@@ -408,11 +449,13 @@ function insertAfterHeadOpen(html, snippet) {
   return `<!doctype html><html><head>${snippet}</head>${html}`;
 }
 
+// Вставляет сниппет перед </head>, иначе после открытия head.
 function insertBeforeHeadClose(html, snippet) {
   if (/<\/head>/i.test(html)) return html.replace(/<\/head>/i, `${snippet}</head>`);
   return insertAfterHeadOpen(html, snippet);
 }
 
+// Сводит cwd, сайт и имена к одному объекту перед инъекцией.
 export function normalizeHeadContext(ctx = {}) {
   const cwd = ctx.cwd ?? process.cwd();
   // Middleware passes a baked `site`. Still consult the workspace so a
@@ -435,6 +478,7 @@ export function normalizeHeadContext(ctx = {}) {
   };
 }
 
+// Главный проход: чистит шапку и дописывает недостающие теги.
 export function injectGrokPwaHead(html, ctx = {}) {
   if (typeof html !== "string") return html;
   const { site, projectId, creator, creatorId, host, cwd } = normalizeHeadContext(ctx);
@@ -486,6 +530,7 @@ export function injectGrokPwaHead(html, ctx = {}) {
   return insertBeforeHeadClose(next, missing.join(""));
 }
 
+// Ищет </head> в latin1, чтобы маркер не разъехался по UTF-8.
 function findHeadClose(buf) {
   const at = buf.toString("latin1").search(/<\/head>/i);
   return at;
@@ -496,6 +541,7 @@ function findHeadClose(buf) {
  * appears inside a UTF-8 continuation byte), overwrites share-card metas,
  * then passes later chunks through so streaming SSR keeps streaming.
  */
+// Потоковый инжектор: копится только до </head>, дальше чанки идут как есть.
 export function createHeadInjector(ctx = {}) {
   const normalized = normalizeHeadContext(ctx);
 
@@ -515,6 +561,7 @@ export function createHeadInjector(ctx = {}) {
     });
 
   return {
+    // Копит чанки до </head>, потом отдаёт уже пропатченный кусок.
     /** @param {Uint8Array | string} chunk @returns {Buffer[]} chunks ready to emit */
     push(chunk) {
       const buf = Buffer.isBuffer(chunk) ? chunk : Buffer.from(chunk);
@@ -529,6 +576,7 @@ export function createHeadInjector(ctx = {}) {
       const head = apply(joined.subarray(0, at + closeLen).toString("utf8"));
       return [Buffer.concat([Buffer.from(head, "utf8"), joined.subarray(at + closeLen)])];
     },
+    // Хвост без </head> всё равно прогоняется через инъекцию один раз.
     /** @returns {Buffer[]} whatever is still buffered (no `</head>` seen) */
     flush() {
       if (done || pending.length === 0) return [];

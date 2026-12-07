@@ -1,3 +1,12 @@
+/*
+ * Роут /characters/ — список героев двора.
+ * Откуда открывается: вкладка «Герои». Карточка — /characters/$id, карта и стена — тизеры сверху.
+ * Состав и группы берутся из каталога. Порядок карточек — useCharOrder, его можно сбросить в настройках.
+ * Долгий зажим перетаскивает карточку. Короткий тап открывает героя. Жесты не должны срабатывать оба.
+ * Нельзя сломать: yurec-char-from стирается здесь. Иначе «назад» с карточки всегда уведёт на карту.
+ * Сброс фильтра слушает yurec-reset-chars. Вибрация зажима слушается настройки, не включай её насильно.
+ */
+
 import { createFileRoute, useNavigate, Link } from "@tanstack/react-router";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { ChipRow } from "@/components/chip-row";
@@ -10,6 +19,7 @@ import { cn } from "@/lib/utils";
 
 export const Route = createFileRoute("/characters/")({ component: CharactersPage });
 
+// Список. Плеер цитат и тизеры карты/стены живут здесь, не в каркасе /characters.
 function CharactersPage() {
   const [group, setGroup] = useState<(typeof CHAR_GROUPS)[number]["id"]>("all");
   const order = useCharOrder();
@@ -17,11 +27,13 @@ function CharactersPage() {
     function onReset() {
       setGroup("all");
     }
+    // Оболочка просит вернуть группу «все». Не держи фильтр только в стейте — событие общее.
     window.addEventListener("yurec-reset-chars", onReset);
     return () => window.removeEventListener("yurec-reset-chars", onReset);
   }, []);
   useEffect(() => {
     try {
+      // Метка «пришли с карты» живёт один переход. На списке её быть не должно.
       sessionStorage.removeItem("yurec-char-from");
     } catch {
       /* ignore */
@@ -63,6 +75,7 @@ function CharactersPage() {
   );
 }
 
+// Две двери: карта двора и стена подъезда. Это не герои, но с этой вкладки их ищут.
 function YardTeaser() {
   return (
     <>
@@ -120,6 +133,7 @@ function YardTeaser() {
   );
 }
 
+// Сетка с перетаскиванием. Порядок пишется в группу, не в общий список всех героев сразу.
 function CharGrid({ group, list }: { group: string; list: Character[] }) {
   const navigate = useNavigate();
   const listRef = useRef(list);
@@ -131,6 +145,7 @@ function CharGrid({ group, list }: { group: string; list: Character[] }) {
   const hold = useRef(0);
   const start = useRef({ x: 0, y: 0 });
   const swallowed = useRef(false);
+  // Порог зажима. Короче — люди будут таскать вместо открытия, дольше — жест не найдут.
   const CHAR_HOLD_MS = 400;
 
   function clearHold() {
@@ -161,6 +176,7 @@ function CharGrid({ group, list }: { group: string; list: Character[] }) {
     }
   }
 
+  // Тянущую карточку прячем от hit-test, иначе она всегда «над собой» и ни с кем не меняется.
   function hitCid(x: number, y: number) {
     const skipId = dragIdRef.current;
     const skip = skipId ? (document.querySelector(`[data-cid="${skipId}"]`) as HTMLElement | null) : null;
@@ -187,6 +203,7 @@ function CharGrid({ group, list }: { group: string; list: Character[] }) {
     }
     const dx = x - start.current.x;
     const dy = y - start.current.y;
+    // Сдвиг больше 12px до зажима — это скролл, не перестановка. Таймер зажима гасим.
     if (dx * dx + dy * dy > 144) clearHold();
   }
 
@@ -203,6 +220,7 @@ function CharGrid({ group, list }: { group: string; list: Character[] }) {
       stopDrag();
     }
     function onPointerCancel() {
+      // Уже зажали или тащим — отмену указателя глотаем, дальше ведёт touch. Иначе Android бросит карточку.
       // Android: длинный тап даёт pointercancel ~500мс и системную вибрацию.
       // Если уже зажали или тащим — не сбрасывать, дальше ведёт touchmove.
       if (hold.current || dragIdRef.current) return;
@@ -259,6 +277,7 @@ function CharGrid({ group, list }: { group: string; list: Character[] }) {
             }}
             onContextMenu={(e) => e.preventDefault()}
             onClick={() => {
+              // Зажим уже съел жест. Клик после него не должен открывать героя.
               if (swallowed.current) {
                 swallowed.current = false;
                 return;

@@ -1,3 +1,10 @@
+/**
+ * Шапка. Секундомер кроссворда и квеста, плюс звание в финальной фразе. Медали сюда не пишутся.
+ * Старт кроссворда — «yurec-cw-t:» + id (метка времени). Последний зачёт — «yurec-cw-last:» + id (миллисекунды).
+ * Квест — «yurec-quest-t:» + id и «yurec-quest-last:» + id. id квеста (day, olimpik…) и id сетки (crossword, crossword-2) нельзя класть в чужой префикс: finish тогда прочитает чужой старт.
+ * Зовут crossword.tsx и маршрут game.$id. Сброс прогресса в use-game чистит оба таймера. Перепутать last и t — звание посчитается от 1970 года.
+ */
+
 const CW_START = (id: string) => `yurec-cw-t:${id}`;
 const CW_LAST = (id: string) => `yurec-cw-last:${id}`;
 const Q_START = (id: string) => `yurec-quest-t:${id}`;
@@ -27,6 +34,9 @@ function drop(key: string) {
     /* ignore */
   }
 }
+/**
+ * Миллисекунды в «N сек» или «N мин N сек». Отрицательное зажимается в ноль. Это текст, не ключ. Чужой учёт с этим не смешивать.
+ */
 
 export function formatSpan(ms: number): string {
   const sec = Math.max(0, Math.round(ms / 1000));
@@ -70,20 +80,32 @@ const Q_TAIL: Record<string, string> = {
   вахтёр: "Сидели долго, чай остыл, концовка всё равно та же.",
   "пациент вытрезвителя": "Маршрут потерялся между шагом и рюмкой.",
 };
+/**
+ * Фраза финиша сетки и звание по минутам: читер, читатель, задрот, зануда, алкаш. Пороги 1, 3, 5, 7 минут. В хранилище не пишет. Чужой учёт с этим не смешивать.
+ */
 
 export function crosswordFlavor(ms: number): string {
   const rank = rankByMs(ms, CW_RANKS);
   return `На этот раз вы потратили ${formatSpan(ms)} на разгадывание кроссворда! Звание: ${rank}. ${CW_TAIL[rank]}`;
 }
+/**
+ * То же для квеста, другие звания. Те же пороги минут. Не путать строки: хвост берётся из своего словаря.
+ */
 
 export function questFlavor(ms: number): string {
   const rank = rankByMs(ms, Q_RANKS);
   return `Этот заход занял ${formatSpan(ms)}. Звание: ${rank}. ${Q_TAIL[rank]}`;
 }
+/**
+ * Пишет «yurec-cw-t:id», если старта ещё нет или restart. Повторный заход без restart старые секунды не обнуляет.
+ */
 
 export function startCrosswordTimer(id: string, restart = false) {
   if (restart || readNum(CW_START(id)) == null) writeNum(CW_START(id), Date.now());
 }
+/**
+ * Разница с стартом, либо прошлый last, если старта нет. Пишет «yurec-cw-last:id» и снимает старт. null — считать было нечего. Чужой учёт с этим не смешивать.
+ */
 
 export function finishCrosswordTimer(id: string): number | null {
   const start = readNum(CW_START(id));
@@ -93,19 +115,31 @@ export function finishCrosswordTimer(id: string): number | null {
   drop(CW_START(id));
   return ms;
 }
+/**
+ * Только last кроссворда. Паспорт и финальный экран читают это, не живой старт. Чужой учёт с этим не смешивать.
+ */
 
 export function readCrosswordLast(id: string): number | null {
   return readNum(CW_LAST(id));
 }
+/**
+ * Снимает и старт, и last этой сетки. Чужой id не заденет. Чужой учёт с этим не смешивать.
+ */
 
 export function clearCrosswordTimer(id: string) {
   drop(CW_START(id));
   drop(CW_LAST(id));
 }
+/**
+ * «yurec-quest-t:id». Та же логика, что у сетки. Префикс другой — не взаимозаменяем. Чужой учёт с этим не смешивать.
+ */
 
 export function startQuestTimer(id: string, restart = false) {
   if (restart || readNum(Q_START(id)) == null) writeNum(Q_START(id), Date.now());
 }
+/**
+ * Пишет «yurec-quest-last:id» и снимает старт. Возврат — миллисекунды или null. Чужой учёт с этим не смешивать.
+ */
 
 export function finishQuestTimer(id: string): number | null {
   const start = readNum(Q_START(id));
@@ -115,6 +149,9 @@ export function finishQuestTimer(id: string): number | null {
   drop(Q_START(id));
   return ms;
 }
+/**
+ * Снимает оба ключа квеста. use-game зовёт и его, и кроссвордный clear на всякий случай.
+ */
 
 export function clearQuestTimer(id: string) {
   drop(Q_START(id));

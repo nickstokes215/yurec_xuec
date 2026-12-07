@@ -1,3 +1,13 @@
+/*
+ * Роут /game/ — хаб шести игр двора.
+ * Откуда открывается: вкладка «Игры». Отсюда же паспорт двора.
+ * Игры: квест, кроссворды, Помойкобол (av), Алконоид (ark), Юртрис (yt), «Юрца игра» (svoya).
+ * Счёт на карточках берётся из своих хранилищ и событий. Порядок карточек — useGameOrder.
+ * Долгий зажим двигает карточку. Ссылка «Открыть» не должна сработать, если жест уже съеден.
+ * Нельзя сломать: id в catalog и поле to. Хаб — единственное место, где шесть игр собраны вместе.
+ * Помойкобол слушает yurec-av-wins, Алконоид — yurec-ark-wins, Юртрис — yurec-yt, перья — yurec-svoya.
+ */
+
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { LEVELS, QUEST_COVER, CROSSWORDS_COVER, AV_COVER, AV_CHAIN, avBeatenCount, ARK_COVER, ARK_CHAIN, arkBeatenCount, YT_COVER, AV_HUB_BLURB, ARK_HUB_BLURB, QUEST_HUB_BLURB, CROSSWORD_HUB_BLURB } from "@/data/game";
@@ -12,8 +22,10 @@ import { cn } from "@/lib/utils";
 
 export const Route = createFileRoute("/game/")({ component: GamesHub });
 
+// Тот же порог, что у героев: зажим узнаётся одной рукой на всех досках.
 const HOLD_MS = 400;
 
+// Карточка хаба. to — куда ведёт «Открыть». score — чужой счёт, хаб его только показывает.
 type GameMeta = {
   id: GameHubId;
   to: "/game/quest" | "/game/crosswords" | "/game/av" | "/game/ark" | "/game/yt" | "/game/svoya";
@@ -23,6 +35,7 @@ type GameMeta = {
   blurb?: string;
 };
 
+// Собирает шесть карточек в сохранённом порядке. Нет id в каталоге — карточка просто не рисуется.
 function GamesHub() {
   const all = useAllEndings();
   const order = useGameOrder();
@@ -35,6 +48,7 @@ function GamesHub() {
         window.removeEventListener("yurec-av-wins", fn);
       };
     },
+    // Помойкобол. На сервере 0, чтобы гидрация не выдумала чужие победы.
     avBeatenCount,
     () => 0,
   );
@@ -47,6 +61,7 @@ function GamesHub() {
         window.removeEventListener("yurec-ark-wins", fn);
       };
     },
+    // Алконоид. Своё событие, не общее с Помойкоболом — счётчики не смешиваются.
     arkBeatenCount,
     () => 0,
   );
@@ -63,6 +78,7 @@ function GamesHub() {
       try {
         const clears = JSON.parse(localStorage.getItem("yurec-yt-clears") || "{}") as Record<string, number>;
         let n = 0;
+        // Юртрис пишет уровень то числом, то строкой. Считаем оба, иначе «пройдено» врёт.
         for (let i = 1; i <= 10; i++) if (clears[i] || clears[String(i)]) n += 1;
         const hall = JSON.parse(localStorage.getItem("yurec-yt-scores") || "[]") as { score?: number }[];
         const best = Array.isArray(hall) ? hall.reduce((m, row) => Math.max(m, row.score || 0), 0) : 0;
@@ -82,6 +98,7 @@ function GamesHub() {
         window.removeEventListener("yurec-svoya", fn);
       };
     },
+    // «Юрца игра»: перья — собранные призы, рекорд — лучший счёт. Это не концовки квеста.
     () => `перья: ${readFeathers().length} / 10\nрекорд: ${bestScore()}`,
     () => "перья: 0 / 10\nрекорд: 0",
   );
@@ -136,6 +153,7 @@ function GamesHub() {
   );
 }
 
+// Перестановка карточек. Жест общий с героями, класс char-dragging тоже общий — не заводи второй.
 function GameGrid({ list }: { list: GameMeta[] }) {
   const listRef = useRef(list);
   listRef.current = list;
@@ -173,6 +191,7 @@ function GameGrid({ list }: { list: GameMeta[] }) {
     }
   }
 
+  // Тянущую карточку исключаем из попадания, иначе она не уедет на чужое место.
   function hitGid(x: number, y: number) {
     const skipId = dragIdRef.current;
     const skip = skipId ? (document.querySelector(`[data-gid="${skipId}"]`) as HTMLElement | null) : null;
@@ -273,6 +292,7 @@ function GameGrid({ list }: { list: GameMeta[] }) {
             <button
               type="button"
               onClick={() => {
+                // Зажим съел жест — зум обложки не открываем.
                 if (swallowed.current) return;
                 openZoom(g.cover);
               }}
@@ -289,6 +309,7 @@ function GameGrid({ list }: { list: GameMeta[] }) {
                 to={g.to}
                 className="mt-2 grid h-10 w-full place-items-center rounded-xl bg-hero text-sm font-medium text-hero-fg"
                 onClick={(e) => {
+                  // И ссылку «Открыть» тоже гасим, пока палец ещё в перетаскивании.
                   if (swallowed.current) {
                     e.preventDefault();
                     return;

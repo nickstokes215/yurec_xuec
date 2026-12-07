@@ -1,9 +1,18 @@
+/*
+ * Роут /changelog — история сборок.
+ * Откуда открывается: кнопка на экране «О приложении».
+ * Список CHANGELOG и текущая APP_VERSION берутся из каталога, а каталог — из changelog.json.
+ * Нельзя сломать: не хардкодь номер версии и не правь текст пунктов здесь. Источник один — changelog.
+ * Превью показывает ту же историю, что и остальные оболочки, пока каталог не разъехался.
+ */
+
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { ArrowLeft } from "lucide-react";
 import { APP_VERSION, CHANGELOG } from "@/data/catalog";
 
 export const Route = createFileRoute("/changelog")({ component: ChangelogPage });
 
+// Чистый показ списка. Сортировку не добавляй: порядок уже задан в данных.
 function ChangelogPage() {
   return (
     <main className="px-4 pt-4 pb-10">
@@ -20,6 +29,7 @@ function ChangelogPage() {
       <h2 className="mt-1 font-sans text-2xl font-semibold leading-tight">История изменений</h2>
       <p className="mt-2 text-sm text-subtle">Краткая история сборок.</p>
       <ol className="mt-4 flex flex-col gap-2">
+        {/* Каждая сборка — своя карточка. Ключ — номер версии, он в данных уникален. */}
         {CHANGELOG.map((entry) => (
           <li
             key={entry.version}
@@ -39,6 +49,7 @@ function ChangelogPage() {
           </li>
         ))}
       </ol>
+      {/* Номер снизу тот же, что в мете приложения. Не подставляй строку версии руками. */}
       <p className="mt-6 text-xs tabular-nums text-subtle">Текущая версия {APP_VERSION}.</p>
     </main>
   );

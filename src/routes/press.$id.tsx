@@ -1,3 +1,12 @@
+/*
+ * Роут /press/$id — один выпуск газеты, листание полос.
+ * Откуда открывается: карточка выпуска на полке «газета». Назад — в киоск /videos/press.
+ * Полосы берёт getPressIssue из каталога. Зум открывает текущую полосу и умеет листать весь выпуск.
+ * Свайп горизонтальный, вертикаль не перехватываем — иначе нельзя спокойно тянуть страницу.
+ * Нельзя сломать: очередь flip и флаг flipping. Двойной свайп в середине анимации прыгнет через полосу.
+ * Событие yurec-zoom-page возвращает номер полосы из зума. Без него закрыл лупу — и снова первая полоса.
+ */
+
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { ArrowLeft, ChevronLeft, ChevronRight } from "lucide-react";
 import { useEffect, useRef, useState, type PointerEvent } from "react";
@@ -7,6 +16,7 @@ import { cn } from "@/lib/utils";
 
 export const Route = createFileRoute("/press/$id")({ component: PressIssuePage });
 
+// Листалка. Сами картинки полос лежат в данных выпуска, здесь только номер и анимация.
 function PressIssuePage() {
   const { id } = Route.useParams();
   const issue = getPressIssue(id);
@@ -18,6 +28,7 @@ function PressIssuePage() {
   const flipping = useRef(false);
   const n = issue ? issue.pages.length : 0;
 
+  // Новый выпуск — с первой полосы. Иначе останется номер от прошлой газеты.
   useEffect(() => {
     setPage(0);
     setFlip("none");
@@ -29,6 +40,7 @@ function PressIssuePage() {
       const i = (e as CustomEvent<number>).detail;
       if (typeof i === "number" && n > 0) setPage(Math.max(0, Math.min(n - 1, i)));
     }
+    // Зум листает полосы сам и сообщает номер. Экран обязан его принять, пока лупа открыта.
     window.addEventListener("yurec-zoom-page", onZoomPage);
     return () => window.removeEventListener("yurec-zoom-page", onZoomPage);
   }, [n]);
@@ -46,6 +58,7 @@ function PressIssuePage() {
 
   const current = issue.pages[page] ?? issue.pages[0];
 
+  // Два таймера: сначала доиграть переворот, потом сменить картинку. flipping не пускает второй жест.
   function go(delta: number) {
     const next = Math.max(0, Math.min(n - 1, page + delta));
     if (next === page || flipping.current) return;
@@ -69,6 +82,7 @@ function PressIssuePage() {
   function onPointerUp(e: PointerEvent<HTMLDivElement>) {
     const dx = e.clientX - startX.current;
     const dy = e.clientY - startY.current;
+    // Порог и перевес по горизонтали: вертикальная прокрутка страницы не должна листать газету.
     if (Math.abs(dx) > 40 && Math.abs(dx) > Math.abs(dy) + 8) {
       swiped.current = true;
       go(dx < 0 ? 1 : -1);
@@ -100,6 +114,7 @@ function PressIssuePage() {
         <button
           type="button"
           onClick={() => {
+            // Тап после свайпа не должен открывать зум. Иначе лист и лупа срабатывают вместе.
             if (swiped.current || flipping.current) return;
             openZoom(
               current.src,

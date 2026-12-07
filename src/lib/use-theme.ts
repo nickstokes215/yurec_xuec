@@ -1,8 +1,20 @@
+/**
+ * Шапка. Тема оформления. Ключ «yurec-theme»: light, dark, black, sepia, negative, eink или system. Пусто и мусор — dark.
+ * system смотрит prefers-color-scheme. На документ вешается data-theme уже разрешённым значением, не словом system.
+ * Зашквар черноты ждёт именно «black». Смена темы зовёт noteFlag и, для чёрной, noteRedo('reblack'). Не путать с иконкой horror в «yurec-app-icon».
+ */
+
 import { useCallback, useEffect, useSyncExternalStore } from "react";
 
 import { noteFlag, noteRedo } from "@/lib/use-achievements";
+/**
+ * Семь значений, включая system. В ключ пишется выбор, не вычисленная тема. Чужой учёт с этим не смешивать.
+ */
 
 export type ThemeChoice = "light" | "dark" | "black" | "sepia" | "negative" | "eink" | "system";
+/**
+ * Тема без system. Её видит CSS. Чёрная — и выбор black, и system в тёмной ОС, но зашквар смотрит сырой ключ.
+ */
 export type ThemeResolved = "light" | "dark" | "black" | "sepia" | "negative" | "eink";
 
 const KEY = "yurec-theme";
@@ -24,6 +36,9 @@ function readChoice(): ThemeChoice {
   }
   return cache;
 }
+/**
+ * Выбор → конкретная тема. system падает в dark, если matchMedia недоступен. Чужой учёт с этим не смешивать.
+ */
 
 export function resolveTheme(choice: ThemeChoice = readChoice()): ThemeResolved {
   if (choice === "system") {
@@ -35,6 +50,9 @@ export function resolveTheme(choice: ThemeChoice = readChoice()): ThemeResolved 
   }
   return choice;
 }
+/**
+ * Ставит data-theme на html. Ключ не пишет. Зовут при старте и после setTheme. Чужой учёт с этим не смешивать.
+ */
 
 export function applyTheme(choice?: ThemeChoice) {
   const resolved = resolveTheme(choice ?? readChoice());
@@ -53,6 +71,9 @@ export function applyTheme(choice?: ThemeChoice) {
     meta.setAttribute("content", color);
   }
 }
+/**
+ * Пишет «yurec-theme», применяет, зовёт зашквары. Чужое слово readChoice потом прочитает как dark и затрёт при следующей записи.
+ */
 
 export function setTheme(next: ThemeChoice) {
   cache = next;
@@ -70,6 +91,9 @@ export function setTheme(next: ThemeChoice) {
     /* ignore */
   }
 }
+/**
+ * Только light ↔ dark. С black, sepia и остальных прыгает в light. Не крутит весь список. Чужой учёт с этим не смешивать.
+ */
 
 export function cycleLightDark() {
   const now = resolveTheme();
@@ -82,6 +106,9 @@ function subscribe(fn: () => void) {
     listeners.delete(fn);
   };
 }
+/**
+ * Хук выбора и разрешённой темы. Серверный снимок dark.
+ */
 
 export function useTheme() {
   const choice = useSyncExternalStore(subscribe, readChoice, () => "dark" as ThemeChoice);

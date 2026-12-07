@@ -1,5 +1,13 @@
+/**
+ * Шапка. Серверная проверка того же сайта у мутаций. В APK не исполняется. Чужой Origin/Referer не должен писать в БД превью.
+ * Класс ошибки и функцию зовёт middleware. Ослаблять проверку нельзя: иначе чужая вкладка ударит в сессию.
+ */
+
 import { getRequest } from "@tanstack/react-start/server";
 
+/**
+ * Ошибка чужого сайта. Её бросает assertSameSiteRequest. Текст и тип ловить снаружи по классу.
+ */
 /**
  * Fetch-Metadata sibling isolation — **server-only** (`.server.ts` suffix).
  *
@@ -30,6 +38,9 @@ export class CrossSiteRequestError extends Error {
   }
 }
 
+/**
+ * Сверяет запрос с своим хостом. Зовут из серверной половины middleware до работы с БД. Чужой учёт с этим не смешивать.
+ */
 /** Throw `CrossSiteRequestError` for a scripted cross-site/sibling request. */
 export function assertSameSiteRequest(): void {
   const request = getRequest();

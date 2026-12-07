@@ -1,4 +1,9 @@
 /**
+ * Шапка. Диалект Better Auth поверх PGLite для превью без DATABASE_URL. Серверный файл, в APK не исполняется.
+ * Боевой деплой с Postgres сюда не идёт. Схему таблиц задаёт сам Better Auth, диалект только выполняет SQL. Ломать сигнатуру — сервер превью не поднимет сессии.
+ */
+
+/**
  * Kysely dialect for Better Auth over the app's embedded PGLite instance.
  * Lazy: resolves `getClient` on first connection so migrations can finish first.
  */
@@ -20,6 +25,9 @@ import {
 
 type Client = PGlite;
 
+/**
+ * Адаптер, который server.ts отдаёт в betterAuth, когда базы Neon нет. Не путать с getSql для закладок: пользователи сессии и прогресс чтения делят один процесс, но таблицы разные.
+ */
 /** Factory used by `auth/server.ts`: `pgliteDialect(() => getPglite())`. */
 export function pgliteDialect(
   getClient: () => Promise<Client> | Client,

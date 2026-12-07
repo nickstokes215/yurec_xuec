@@ -1,3 +1,5 @@
+// Короткий дождь поверх всего. Хост монтирует AppShell, playRain() зовут сброс кроссворда, квест и настройки.
+// Нельзя сломать событие yurec-rain: слой aria-hidden и сам гаснет, клики он не перехватывает.
 import { useEffect, useState } from "react";
 
 type Drop = { id: number; left: number; delay: number; dur: number; h: number };
@@ -19,6 +21,7 @@ export function playRain() {
 export function RainHost() {
   const [drops, setDrops] = useState<Drop[]>([]);
 
+  // Капли живут чуть больше двух секунд и потом всё снимается, чтобы не копились.
   useEffect(() => {
     function onRain() {
       setDrops(buildDrops());

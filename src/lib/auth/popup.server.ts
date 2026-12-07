@@ -1,4 +1,9 @@
 /**
+ * Шапка. Серверный ответ окна входа превью. В APK не исполняется. Окно возвращает токен родительскому iframe, схема сообщения уже договорённая.
+ * Ломать HTML ответа или имя канала нельзя — клиентский signIn его разбирает.
+ */
+
+/**
  * Live-preview sign-in popup — server-only (NEVER import from the client).
  *
  * The sandbox preview runs the app in a partitioned iframe, so OAuth must happen
@@ -25,6 +30,9 @@ type PopupMessage = {
   error?: string;
 };
 
+/**
+ * Отдаёт Response окна по запросу. Зовут маршрут popup. Это не запись localStorage.
+ */
 /**
  * Handle `GET /auth/popup`. Invoked by the Vite `authPopupPlugin` (dev / live
  * preview). Do not re-export this from a React route file.

@@ -1,5 +1,14 @@
+/**
+ * Шапка. Серверный ход чата, когда есть ключ модели. В APK этот server function не исполняется: на телефоне отвечает локальный мозг из yurec-brain.
+ * askYurec режет историю, собирает канон и зовёт модель. Без ключа API ответ offline — экран падает в localYurecReply. Схему валидатора не ломать.
+ * Журнал здесь не хранится. Перепутать режим sms и yurec — модель получит чужой лимит длины.
+ */
+
 import { createServerFn } from "@tanstack/react-start";
 import { type ChatMode, type ChatMsg, detectMood, trimYurec } from "@/lib/yurec-brain";
+/**
+ * Реэкспорт типов, чтобы экран брал их рядом с askYurec. Определение живёт в yurec-brain.
+ */
 
 export type { ChatMode, ChatMsg };
 
@@ -70,6 +79,9 @@ function systemFor(mode: ChatMode, canon: string, mood: string) {
     canon
   );
 }
+/**
+ * POST серверной функции. Нет XAI_API_KEY — {ok:false, error:offline}. В APK вызов не должен быть единственным путём ответа.
+ */
 
 export const askYurec = createServerFn({ method: "POST" })
   .validator((input: { mode?: string; messages?: { role?: string; text?: string }[] }) => {

@@ -1,3 +1,12 @@
+/**
+ * Шапка. Лицензия двора, не код разработчика. Код сверяет matchPaid в secret-gate, слово здесь не хранится.
+ * Ключ «yurec-license» = «1». Разовый салют — «yurec-celebrate» = «1», его съедает consumeCelebrate.
+ * unlockPaid пишет оба ключа. grantPaidSilent пишет только лицензию (так делает режим разработчика, без второго салюта).
+ * lockPaid снимает лицензию, салют и ещё «yurec-dev», гасит notesDev. Перепутать lock и unlock — двор снова станет гостем, а каналы Grok замолчат.
+ * Запись уезжает в следующий тик (later), чтобы Android WebView не размонтировал поле ввода в тот же keydown. Зовут paid-gate, донат, фейерверк, читы, license-key.
+ * Серверный снимок usePaid всегда false: в APK правду держит localStorage, не сессия превью.
+ */
+
 import { useCallback, useSyncExternalStore } from "react";
 import { noteRedo } from "@/lib/use-achievements";
 import { matchPaid } from "@/lib/secret-gate";
@@ -38,6 +47,9 @@ function later(fn: () => void) {
     }
   }, 0);
 }
+/**
+ * matchPaid, затем «yurec-license» и «yurec-celebrate». noteRedo('relic') в следующем тике. Ложный код ключ не трогает. Не пишет «yurec-dev». Чужой учёт с этим не смешивать.
+ */
 
 export function unlockPaid(input: string): boolean {
   const ok = matchPaid(input);
@@ -57,6 +69,9 @@ export function unlockPaid(input: string): boolean {
   });
   return true;
 }
+/**
+ * Снимает лицензию, салют и «yurec-dev», молчит мосту notesDev(false). Шлёт «yurec-license-changed» и «yurec-dev-changed». Это полный замок, не только рубль.
+ */
 
 export function lockPaid() {
   cache = false;
@@ -83,6 +98,9 @@ export function lockPaid() {
     }
   });
 }
+/**
+ * Один раз читает «yurec-celebrate» и сразу удаляет. Фейерверк должен звать это один раз, иначе салют повторится на каждом заходе. Чужой учёт с этим не смешивать.
+ */
 
 export function consumeCelebrate(): boolean {
   try {
@@ -95,6 +113,9 @@ export function consumeCelebrate(): boolean {
   }
   return false;
 }
+/**
+ * Лицензия без ключа celebrate. Её зовёт unlockDeveloper. Повторный салют не ставит. Всё равно noteRedo('relic').
+ */
 
 export function grantPaidSilent() {
   cache = true;
@@ -110,6 +131,9 @@ export function grantPaidSilent() {
 }
 
 const getServerPaid = () => false;
+/**
+ * Хук {paid, unlock, lock}. Подписка на emit. На сервере paid всегда false — не класть этот снимок в ключ. Чужой учёт с этим не смешивать.
+ */
 
 export function usePaid() {
   const paid = useSyncExternalStore(subscribe, readPaid, getServerPaid);

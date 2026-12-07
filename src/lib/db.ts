@@ -1,3 +1,12 @@
+/**
+ * Шапка. Какая БД у сервера превью и деплоя. В APK этот модуль не исполняется.
+ * DATABASE_URL непустой — Neon, иначе встроенный PGLite. Пустая строка в переменной считается «не задано», чтобы деплой не молча сел на wasm.
+ * Закладки и прогресс (library.ts) и сессия (auth) сходятся сюда. Перепутать источник — прогресс превью пропадёт при рестарте, а деплой начнёт писать мимо Postgres.
+ */
+
+/**
+ * «neon» или «pglite». Других значений нет. Чужой учёт с этим не смешивать.
+ */
 /** Which database backend is active. */
 export type DbSource = "neon" | "pglite";
 
@@ -9,6 +18,9 @@ const databaseUrl =
   rawDatabaseUrl && rawDatabaseUrl.trim() ? rawDatabaseUrl : undefined;
 
 /**
+ * Что выбрано сейчас. Читают, чтобы не гадать по env второй раз. Чужой учёт с этим не смешивать.
+ */
+/**
  * Active backend: real **Neon** when `DATABASE_URL` is set (deployed / configured
  * sandbox), otherwise a local embedded **PGLite** (Postgres compiled to WASM) so
  * the app has a working database even with nothing configured — the live preview
@@ -16,6 +28,9 @@ const databaseUrl =
  */
 export const dbSource: DbSource = databaseUrl ? "neon" : "pglite";
 
+/**
+ * Общий интерфейс: шаблонная строка и query. Оба возвращают массив строк. И Neon, и PGLite обязаны его держать. Чужой учёт с этим не смешивать.
+ */
 /**
  * Minimal shared SQL surface, satisfied by both Neon and PGLite. Both the
  * tagged-template and `.query()` forms resolve to an array of row objects:
@@ -180,6 +195,9 @@ async function createSql(): Promise<Sql> {
 }
 
 /**
+ * Обещание Sql после готовности. Зовут серверные функции. До ensureDbReady таблицы могут ещё не существовать.
+ */
+/**
  * Get the shared, **server-only** SQL client. Neon when `DATABASE_URL` is set,
  * otherwise the local PGLite fallback. Memoized — safe to call per request.
  *
@@ -195,6 +213,9 @@ export function getSql(): Promise<Sql> {
 }
 
 /**
+ * Сам движок PGLite. Нужен диалекту входа. На Neon звать его как основную базу нельзя. Чужой учёт с этим не смешивать.
+ */
+/**
  * The shared PGLite instance (preview only), with `migrations/*.sql` applied.
  * Lets Better Auth persist to the SAME embedded DB as app data in preview (via a
  * Kysely dialect). Throws when `DATABASE_URL` is set (that path uses Neon).
@@ -209,6 +230,9 @@ export async function getPglite(): Promise<import("@electric-sql/pglite").PGlite
   return pg;
 }
 
+/**
+ * Поднимает схему один раз. Гонка HMR держится на globalThis. Повторный вызов ждёт тот же promise.
+ */
 /**
  * Finish DB bootstrap before the server handles traffic.
  *

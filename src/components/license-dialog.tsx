@@ -1,3 +1,5 @@
+// Окно лицензионного ключа. Его открывает кнопка оффлайн-скачивания (OfflineBtn).
+// Нельзя сломать applyLicenseKey и уход на /donate: ключ даёт доступ навсегда, «Купить» ведёт к пожертвованию.
 import { useState } from "react";
 import { useNavigate } from "@tanstack/react-router";
 import { applyLicenseKey } from "@/lib/license-key";
@@ -9,6 +11,7 @@ export function LicenseDialog({ open, onClose }: { open: boolean; onClose: () =>
 
   if (!open) return null;
 
+  // Неверный ключ остаётся в поле. Верный закрывает окно на следующем кадре, чтобы событие лицензии успело разойтись.
   function submit() {
     if (!applyLicenseKey(value)) {
       setErr(true);

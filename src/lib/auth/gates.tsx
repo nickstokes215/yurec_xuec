@@ -1,3 +1,8 @@
+/**
+ * Шапка. Заглушки «вошёл / не вошёл» вокруг useCurrentUserState. Пока сессия грузится, signed-out ничего не рисует, чтобы не мигал логин.
+ * Вход превью, не лицензия двора. SIGN_IN_PATH — маршрут /login. В APK эти ворота сессию сервера не создают.
+ */
+
 import type { ReactNode } from "react";
 import { Navigate } from "@tanstack/react-router";
 import { authEnabled, signOut } from "./client";
@@ -13,15 +18,24 @@ import { useCurrentUser, useCurrentUserState } from "./use-current-user";
  * render nothing so there's no signed-out flash on hard reload.
  */
 
+/**
+ * Куда RedirectToSignIn отправляет гостя. Маршрут должен существовать. Это не ключ хранилища. Чужой учёт с этим не смешивать.
+ */
 /** Where `RedirectToSignIn` sends signed-out visitors. Create this route. */
 export const SIGN_IN_PATH = "/login";
 
+/**
+ * Дети только при пользователе, включая dev-пользователя, когда вход явно выключен. Пока user null — пусто, даже если ещё грузится.
+ */
 /** Render children only when a user is present (real session, or the disabled-auth dev user). */
 export function SignedIn({ children }: { children: ReactNode }) {
   const { user } = useCurrentUserState();
   return user ? <>{children}</> : null;
 }
 
+/**
+ * Дети только когда уже точно никого нет: isPending прошёл и user пуст. Во время загрузки прячется.
+ */
 /**
  * Render children only once we KNOW the visitor is signed out (`isPending` has
  * cleared and there is no user). Hidden while the session is still loading.
@@ -32,6 +46,9 @@ export function SignedOut({ children }: { children: ReactNode }) {
   return <>{children}</>;
 }
 
+/**
+ * Navigate на SIGN_IN_PATH. Зовут закрытые экраны. Не путать с лицензионной калиткой paid-gate. Чужой учёт с этим не смешивать.
+ */
 /**
  * Client-side redirect to the sign-in route (TanStack `<Navigate>` — NOT a full
  * `window.location` reload). A hard navigation re-bootstraps the SPA and re-runs
@@ -44,6 +61,9 @@ export function RedirectToSignIn({ to = SIGN_IN_PATH }: { to?: string }) {
   return <Navigate to={to} />;
 }
 
+/**
+ * Кнопка пользователя и выход через signOut. Рисует то, что дал хук сессии. Чужой учёт с этим не смешивать.
+ */
 /**
  * Minimal signed-in identity chip + sign-out. Restyle freely (see the
  * `design-ui` skill). Sign-out is only shown when auth is enabled (the

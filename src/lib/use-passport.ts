@@ -1,3 +1,9 @@
+/**
+ * Шапка. Сборка «паспорта двора» для экрана, не отдельный сейв. collectPassport читает чужие ключи и ничего не пишет.
+ * Берёт полку, концовки «yurec-game-endings:*» (старый день мигрирует), победы и поражения av/ark, зашквары «yurec-achievements», лицензию, перья и счёт «Юрца игры», рекорды Юртриса и сто к одному.
+ * Формат строк — подписи для карточки. Перепутать источник — в паспорте окажется чужая цифра, а настоящий ключ останется цел, потому что запись тут запрещена.
+ */
+
 import { stories } from "@/data/catalog";
 import { CROSSWORDS } from "@/data/crossword";
 import { LEVELS, AV_CHAIN, ARK_CHAIN } from "@/data/game";
@@ -99,13 +105,22 @@ function ruNoun(n: number, one: string, few: string, many: string): string {
   if (b >= 2 && b <= 4) return `${n} ${few}`;
   return `${n} ${many}`;
 }
+/**
+ * Одна строка паспорта: подпись k, значение v, необязательное золото. Это не ключ хранилища. Чужой учёт с этим не смешивать.
+ */
 
 export type PassportRow = { k: string; v: string; gold?: boolean };
+/**
+ * Набор блоков паспорта, который рисует экран. Поля не сериализуют обратно. Чужой учёт с этим не смешивать.
+ */
 
 export type PassportData = {
   rows: PassportRow[];
   lines: string[];
 };
+/**
+ * Снимок на сейчас. Каждый заход перечитывает localStorage. Кэш модуля не держит, чтобы справка и продажа медалей были видны сразу. Чужой учёт с этим не смешивать.
+ */
 
 export function collectPassport(): PassportData {
   const read = new Set(slugs("yurec-read"));

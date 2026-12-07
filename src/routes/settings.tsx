@@ -1,3 +1,15 @@
+/*
+ * Роут /settings — все тумблеры двора.
+ * Откуда открывается: шестерёнка оболочки. Поиск по карточкам прячет чужие секции, не уводит на другой роут.
+ * Тема, шрифт, меню, ИИ, виджеты, звук, читалка, порядок героев и игр, иконка, справка, уведомления, лицензия.
+ * Почти всё пишется хуками src/lib (use-settings, use-font, use-paid, notes, backup). Этот файл их только вызывает.
+ * Нельзя сломать: поиск с нормализацией «ё»→«е» и data-set-find. Иначе карточка не найдётся своим же словом.
+ * Версия на экране — APP_VERSION из каталога. Не хардкодь номер и не правь changelog отсюда.
+ * Админка ниже разделителя видна только после секретного набора. Чужой аккаунт туда не пускай без ключа.
+ * Сбросы (прочитанное, порядок, чат) с двойным подтверждением. Дождь — общий знак, что действие уже свершилось.
+ * Превью. Виджеты, иконка лаунчера и папка Backup по-настоящему оживают в телефонной сборке, не в браузере.
+ */
+
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import {
@@ -109,6 +121,7 @@ import { startTour } from "@/lib/use-tour";
 import { applyAdminCheat, CHEAT_BOOK, CHEAT_MSG, type CheatKind } from "@/lib/use-cheat";
 import { playFireworks } from "@/components/fireworks";
 
+// Одна дорожка уведомлений: двор, обновления или разработка. Своё время, случайный час и разовая дата.
 function NoteLane({
   title,
   text,
@@ -128,6 +141,7 @@ function NoteLane({
   onChange: (next: NoteChan) => void;
   onTest: () => void;
 }) {
+  // Режим «через сутки» без часов. Поле времени тогда серое, чтобы не врать точным часом.
   const timed = chan.on && chan.mode !== "span";
   const shown = timed && chan.min >= 0 ? notesHHMM(chan.min) : "08:00";
   const dated = Boolean(allowDate && chan.date && /^\d{4}-\d{2}-\d{2}$/.test(chan.date));
@@ -155,6 +169,7 @@ function NoteLane({
               onChange(
                 e.target.checked
                   ? { ...chan, on: true, mode: "clock", min: chan.min >= 0 ? chan.min : 8 * 60 }
+                  // span — стук спустя сутки после прошлого, не в конкретный час. min=-1 это и помечает.
                   : { ...chan, on: true, mode: "span", min: -1 },
               )
             }
@@ -217,6 +232,7 @@ function NoteLane({
       {!allowDate ? (
       <>
       <div className="mt-3 flex gap-2">
+        {/* Случайный час только на эти сутки. Завтра выпадет другой, сегодняшняя минута уже записана. */}
         <button
           type="button"
           onClick={() => onChange({ ...chan, on: true, mode: "random", min: rollMinute() })}
@@ -246,8 +262,10 @@ function NoteLane({
   );
 }
 
+// Роут настроек. Карточки ниже — части той же страницы, не отдельные адреса.
 export const Route = createFileRoute("/settings")({ component: SettingsPage });
 
+// Длинная лента. Состояние модалок и двойных сбросов живёт здесь, сами значения — в хуках.
 function SettingsPage() {
   const theme = useTheme();
   const books = useBookmarksNav();
@@ -299,6 +317,7 @@ function SettingsPage() {
     try {
       if (sessionStorage.getItem("yurec-open-bug") === "1") {
         sessionStorage.removeItem("yurec-open-bug");
+        // Оболочка попросила форму бага флагом сессии. Флаг одноразовый, иначе форма откроется снова.
         setBugOpen(true);
       }
     } catch {
@@ -312,6 +331,7 @@ function SettingsPage() {
       if (!stop) setNotesPerm(how);
     };
     tick();
+    // Разрешение уведомлений система может сменить, пока экран открыт. Опрос ловит это без перезахода.
     const id = window.setInterval(tick, 1500);
     const onVis = () => {
       if (document.visibilityState === "visible") tick();
@@ -335,15 +355,18 @@ function SettingsPage() {
   useLayoutEffect(() => {
     const root = mainRef.current;
     if (!root) return;
+    // Поиск по тексту карточек. «Ё» и «е» одно и то же, иначе «ещё» не найдёт «еще» и наоборот.
     const q = setQ.trim().toLowerCase().replace(/ё/g, "е").replace(/\s+/g, " ");
     const parts = q.split(" ").filter(Boolean);
     root.querySelectorAll<HTMLElement>("section, [data-set-find]").forEach((el) => {
       if (el.id === "set-search") return;
       const text = (el.textContent || "").toLowerCase().replace(/ё/g, "е");
+      // Прячем секцию атрибутом hidden, не размонтируем: состояние тумблера внутри не сбросится.
       el.hidden = parts.length > 0 && parts.some((part) => !text.includes(part));
     });
   });
 
+  // Только разработчик. У лицензии без ключа разработчика — отказ, у остальных — окно ключа.
   function openGemini() {
     if (!dev.on) {
       if (paid) {
@@ -361,6 +384,7 @@ function SettingsPage() {
     }
     window.open("https://gemini.google.com", "_blank");
   }
+  // Стол, студия, Grok. Тот же замок, что у Gemini: чужой платный аккаунт ссылку не откроет.
   function openDevOnly(url: string) {
     if (dev.on) {
       setAdminNote("");
@@ -376,6 +400,7 @@ function SettingsPage() {
     }
     setDevOpen(true);
   }
+  // Секретный набор по строке версии. Пустой ответ — ещё не набрано, подпись версии не меняется.
   function onVersionTap() {
     const line = bumpAdminTap();
     if (!line) return;
@@ -386,6 +411,7 @@ function SettingsPage() {
 
   return (
     <main ref={mainRef} className="px-4 pt-4 pb-10">
+      {/* Поиск настроек. id не прячется фильтром: иначе нельзя стереть запрос, когда всё исчезло. */}
       <section id="set-search" data-tour="set-search" className="rounded-2xl bg-surface px-4 py-4 shadow-[0_0_0_1px_rgba(255,255,255,0.06)]">
         <p className="text-center text-[11px] font-medium tracking-[0.14em] text-muted uppercase">Поиск</p>
         <p className="mt-1 text-center text-[13px] leading-relaxed text-subtle">
@@ -406,6 +432,7 @@ function SettingsPage() {
         Тема на весь сборник, письма о багах и пара кнопок, которые нужны автору, а не двору.
       </p>
 
+      {/* Тема на весь сборник, включая читалку. «Как в системе» слушает телефон, не фиксирует свет или тьму. */}
       <section data-tour="set-theme" className="mt-6 rounded-2xl bg-surface px-4 py-4 shadow-[0_0_0_1px_rgba(255,255,255,0.06)]">
         <p className="flex items-center justify-center gap-1.5 text-[11px] font-medium tracking-[0.14em] text-muted uppercase">
           <Palette className="size-3.5" />
@@ -434,9 +461,12 @@ function SettingsPage() {
         </button>
       </section>
 
+      {/* Размер и гарнитура читалки. Превью фразы сразу показывает, чем поедет рассказ. */}
       <FontSizeCard />
+      {/* Открытка цитаты дня. Выключенный режим прячет остальную карточку, превью не крутится зря. */}
       <PostcardCard />
 
+      {/* Повтор обучения. Первый заход водит сам, медаль — в конце. Здесь только ручной старт. */}
       <section data-tour="set-tour" className="mt-3 rounded-2xl bg-surface px-4 py-4 shadow-[0_0_0_1px_rgba(255,255,255,0.06)]">
         <p className="flex items-center justify-center gap-1.5 text-[11px] font-medium tracking-[0.14em] text-muted uppercase">
           <GraduationCap className="size-3.5" />
@@ -457,6 +487,7 @@ function SettingsPage() {
         </button>
       </section>
 
+      {/* Нижний ряд. Спрятанный пункт остаётся достижимым со своего экрана, кнопка лишь уходит из дока. */}
       <section data-tour="set-dock" className="mt-3 rounded-2xl bg-surface px-4 py-4 shadow-[0_0_0_1px_rgba(255,255,255,0.06)]">
         <p className="flex items-center justify-center gap-1.5 text-[11px] font-medium tracking-[0.14em] text-muted uppercase">
           <Columns3 className="size-3.5" />
@@ -550,6 +581,7 @@ function SettingsPage() {
       <section className="mt-3 rounded-2xl bg-surface px-4 py-4 shadow-[0_0_0_1px_rgba(255,255,255,0.06)]">
         <p className="flex items-center justify-center gap-1.5 text-[11px] font-medium tracking-[0.14em] text-muted uppercase">
           <Sparkles className="size-3.5" />
+          {/* Локальный чат. Сеть не нужна. Кнопки входа можно оставить одну, обе или ни одной. */}
           Юрец AI
         </p>
         <p className="mt-1 text-center text-[13px] leading-relaxed text-subtle">
@@ -653,6 +685,7 @@ function SettingsPage() {
       <section className="mt-3 rounded-2xl bg-surface px-4 py-4 shadow-[0_0_0_1px_rgba(255,255,255,0.06)]">
         <p className="flex items-center justify-center gap-1.5 text-[11px] font-medium tracking-[0.14em] text-muted uppercase">
           <Quote className="size-3.5" />
+          {/* Цитата на рабочий стол телефона. В браузере превью жест только объяснит, что виджета нет. */}
           Виджет
         </p>
         <p className="mt-1 text-center text-[13px] leading-relaxed text-subtle">
@@ -710,6 +743,7 @@ function SettingsPage() {
       <section className="mt-3 rounded-2xl bg-surface px-4 py-4 shadow-[0_0_0_1px_rgba(255,255,255,0.06)]">
         <p className="flex items-center justify-center gap-1.5 text-[11px] font-medium tracking-[0.14em] text-muted uppercase">
           <Volume2 className="size-3.5" />
+          {/* Второй виджет: та же случайная реплика, что плеер на вкладке героев. */}
           Голос двора
         </p>
         <p className="mt-1 text-center text-[13px] leading-relaxed text-subtle">
@@ -734,6 +768,7 @@ function SettingsPage() {
       <section className="mt-3 rounded-2xl bg-surface px-4 py-4 shadow-[0_0_0_1px_rgba(255,255,255,0.06)]">
         <p className="flex items-center justify-center gap-1.5 text-[11px] font-medium tracking-[0.14em] text-muted uppercase">
           <Volume2 className="size-3.5" />
+          {/* Звук и вибрация на все игры и на перетаскивание карточек. По умолчанию оба включены. */}
           Мультимедиа
         </p>
         <p className="mt-1 text-center text-[13px] leading-relaxed text-subtle">
@@ -784,6 +819,7 @@ function SettingsPage() {
       <section className="mt-3 rounded-2xl bg-surface px-4 py-4 shadow-[0_0_0_1px_rgba(255,255,255,0.06)]">
         <p className="flex items-center justify-center gap-1.5 text-[11px] font-medium tracking-[0.14em] text-muted uppercase">
           <Monitor className="size-3.5" />
+          {/* Не гасить, пока сборник открыт. Иначе Помойкобол и Юртрис уснут посреди розыгрыша. */}
           Экран
         </p>
         <p className="mt-1 text-center text-[13px] leading-relaxed text-subtle">
@@ -814,6 +850,7 @@ function SettingsPage() {
       <section className="mt-3 rounded-2xl bg-surface px-4 py-4 shadow-[0_0_0_1px_rgba(255,255,255,0.06)]">
         <p className="flex items-center justify-center gap-1.5 text-[11px] font-medium tracking-[0.14em] text-muted uppercase">
           <BookOpen className="size-3.5" />
+          {/* Своя полоса в рассказе. Если наезжает на системную — выключают, остаётся обычный скролл. */}
           Читалка
         </p>
         <p className="mt-1 text-center text-[13px] leading-relaxed text-subtle">
@@ -844,6 +881,7 @@ function SettingsPage() {
       <section className="mt-3 rounded-2xl bg-surface px-4 py-4 shadow-[0_0_0_1px_rgba(255,255,255,0.06)]">
         <p className="flex items-center justify-center gap-1.5 text-[11px] font-medium tracking-[0.14em] text-muted uppercase">
           <BookCheck className="size-3.5" />
+          {/* Сброс отметок. Тексты остаются. Второй тап обязателен, дождь — знак, что отметки уже сняты. */}
           Прочитанное
         </p>
         <p className="mt-1 text-center text-[13px] leading-relaxed text-subtle">
@@ -869,6 +907,7 @@ function SettingsPage() {
       <section className="mt-3 rounded-2xl bg-surface px-4 py-4 shadow-[0_0_0_1px_rgba(255,255,255,0.06)]">
         <p className="flex items-center justify-center gap-1.5 text-[11px] font-medium tracking-[0.14em] text-muted uppercase">
           <Users className="size-3.5" />
+          {/* Заводской порядок карточек. Сами герои и их биографии не трогаются. */}
           Герои
         </p>
         <p className="mt-1 text-center text-[13px] leading-relaxed text-subtle">
@@ -894,6 +933,7 @@ function SettingsPage() {
       <section className="mt-3 rounded-2xl bg-surface px-4 py-4 shadow-[0_0_0_1px_rgba(255,255,255,0.06)]">
         <p className="flex items-center justify-center gap-1.5 text-[11px] font-medium tracking-[0.14em] text-muted uppercase">
           <Gamepad2 className="size-3.5" />
+          {/* Заводской порядок хаба: квест, кроссворды, Помойкобол, Алконоид, Юртрис, Юрца игра. */}
           Игры
         </p>
         <p className="mt-1 text-center text-[13px] leading-relaxed text-subtle">
@@ -919,6 +959,7 @@ function SettingsPage() {
       <section className="mt-3 rounded-2xl bg-surface px-4 py-4 shadow-[0_0_0_1px_rgba(255,255,255,0.06)]">
         <p className="flex items-center justify-center gap-1.5 text-[11px] font-medium tracking-[0.14em] text-muted uppercase">
           <Smartphone className="size-3.5" />
+          {/* Ярлык лаунчера. В превью выбор запоминается, картинка на телефоне меняется уже в APK. */}
           Иконка приложения
         </p>
         <p className="mt-1 text-center text-[13px] leading-relaxed text-subtle">
@@ -950,6 +991,7 @@ function SettingsPage() {
       <section className="mt-3 rounded-2xl bg-surface px-4 py-4 shadow-[0_0_0_1px_rgba(255,255,255,0.06)]">
         <p className="flex items-center justify-center gap-1.5 text-[11px] font-medium tracking-[0.14em] text-muted uppercase">
           <Type className="size-3.5" />
+          {/* Подпись под ярлыком. Три готовых варианта, свой текст здесь не вводится. */}
           Название приложения
         </p>
         <p className="mt-1 text-center text-[13px] leading-relaxed text-subtle">
@@ -978,6 +1020,7 @@ function SettingsPage() {
       <section className="yard-file mt-3 rounded-2xl bg-[#1a140c] px-4 py-4 shadow-[0_0_0_1px_#e3b341]">
         <p className="flex items-center justify-center gap-1.5 text-[11px] font-medium tracking-[0.14em] text-[#e3b341] uppercase">
           <ArchiveRestore className="size-3.5" />
+          {/* Один json: лицензия, чтение, игры, зашквары, стена, тумблеры. На телефоне — /sdcard/Backup. */}
           Справка двора
         </p>
         <p className="mt-1 text-center text-[13px] leading-relaxed text-subtle">
@@ -1050,6 +1093,7 @@ function SettingsPage() {
       <section className="mt-3 rounded-2xl bg-surface px-4 py-4 shadow-[0_0_0_1px_rgba(255,255,255,0.06)]">
         <p className="flex items-center justify-center gap-1.5 text-[11px] font-medium tracking-[0.14em] text-muted uppercase">
           <Bell className="size-3.5" />
+          {/* Мастер-выключатель. Пока он выключен, каналы спрятаны и стуки не ставятся. */}
           Уведомления
         </p>
         <p className="mt-1 text-center text-[13px] leading-relaxed text-subtle">
@@ -1170,6 +1214,7 @@ function SettingsPage() {
       <section className="mt-3 rounded-2xl bg-surface px-4 py-4 shadow-[0_0_0_1px_rgba(255,255,255,0.06)]">
         <p className="flex items-center justify-center gap-1.5 text-[11px] font-medium tracking-[0.14em] text-muted uppercase">
           <Download className="size-3.5" />
+          {/* Куда брать сборку. Номер в тексте — APP_VERSION из каталога, не строка в этой карточке. */}
           Скачать и поставить
         </p>
         <p className="mt-1 text-center text-[13px] leading-relaxed text-subtle">
@@ -1214,6 +1259,7 @@ function SettingsPage() {
         </Link>
       </section>
 
+      {/* Баг уходит в Telegram или на почту вместе с карточкой устройства. Форма — BugModal. */}
       <SettingsCard
         tone="tg"
         icon={<Bug className="size-4" />}
@@ -1225,6 +1271,7 @@ function SettingsPage() {
       />
 
 
+      {/* Дверь на /donate. Пока ключа нет, рубль в шапке ведёт туда же. */}
       <section className="mt-3 rounded-2xl bg-surface px-4 py-4 shadow-[0_0_0_1px_rgba(255,255,255,0.06)]">
         <p className="flex items-center justify-center gap-1.5 text-[11px] font-medium tracking-[0.14em] text-muted uppercase">
           <KeyRound className="size-3.5" />
@@ -1248,6 +1295,7 @@ function SettingsPage() {
         О приложении
       </Link>
 
+      {/* Строка версии ещё и секретный набор админки. Номер по-прежнему берётся из каталога. */}
       <button
         type="button"
         onClick={onVersionTap}
@@ -1265,6 +1313,7 @@ function SettingsPage() {
         <span className="h-px flex-1 bg-border" />
         <span className="inline-flex items-center gap-1.5 text-[11px] font-medium tracking-[0.16em] text-muted uppercase">
           <Shield className="size-3.5" />
+          {/* Ниже только для разработчика. Ссылки на стол, студию и чаты сборки. Чужой аккаунт не пускаем. */}
           Админка
         </span>
         <span className="h-px flex-1 bg-border" />
@@ -1277,6 +1326,7 @@ function SettingsPage() {
       <section className="mt-3 rounded-2xl bg-surface px-4 py-4 shadow-[0_0_0_1px_rgba(255,255,255,0.06)]">
         <p className="flex items-center justify-center gap-1.5 text-[11px] font-medium tracking-[0.14em] text-muted uppercase">
           <BookOpen className="size-3.5" />
+          {/* Где сначала писались истории. Сценарий канала — отдельной кнопкой ниже, не здесь. */}
           Письменный стол
         </p>
         <p className="mt-1 text-center text-[13px] leading-relaxed text-subtle">
@@ -1293,6 +1343,7 @@ function SettingsPage() {
       <section className="mt-3 rounded-2xl bg-surface px-4 py-4 shadow-[0_0_0_1px_rgba(255,255,255,0.06)]">
         <p className="flex items-center justify-center gap-1.5 text-[11px] font-medium tracking-[0.14em] text-muted uppercase">
           <Tv className="size-3.5" />
+          {/* YouTube-студия и полный сценарий. Истории остаются на столе выше. */}
           Творческая студия
         </p>
         <p className="mt-1 text-center text-[13px] leading-relaxed text-subtle">
@@ -1316,6 +1367,7 @@ function SettingsPage() {
       <section className="mt-3 rounded-2xl bg-surface px-4 py-4 shadow-[0_0_0_1px_rgba(255,255,255,0.06)]">
         <p className="flex items-center justify-center gap-1.5 text-[11px] font-medium tracking-[0.14em] text-muted uppercase">
           <Code2 className="size-3.5" />
+          {/* Grok собирает двор, Gemini — другой взгляд. Конкретный чат Gemini ещё не прибит, открывается само приложение. */}
           Разработка
         </p>
         <p className="mt-1 text-center text-[13px] leading-relaxed text-subtle">
@@ -1336,6 +1388,7 @@ function SettingsPage() {
           Разработка в Gemini
         </button>
       </section>
+      {/* Набор помойному королю. Живой номер в превью не лежит — его знает только телефонная сборка. */}
       <SettingsCard
         tone="call"
         icon={<Phone className="size-4" />}
@@ -1355,6 +1408,7 @@ function SettingsPage() {
       <section className="mt-3 rounded-2xl bg-surface px-4 py-4 shadow-[0_0_0_1px_rgba(255,255,255,0.06)]">
         <p className="flex items-center justify-center gap-1.5 text-[11px] font-medium tracking-[0.14em] text-muted uppercase">
           <KeyRound className="size-3.5" />
+          {/* Одно поле на все слова. Список слов закрыт ещё одним ключом разработчика. */}
           Чит-коды
         </p>
         <p className="mt-1 text-center text-[13px] leading-relaxed text-subtle">
@@ -1440,6 +1494,7 @@ function SettingsPage() {
   );
 }
 
+// Маленький выбор в открытке: шрифт, фон, узор. Включённый — акцентный, остальные остаются тихими.
 function Chip({
   on,
   label,
@@ -1463,6 +1518,7 @@ function Chip({
   );
 }
 
+// Сборка открытки. Превью на canvas перерисовывается при любом изменении prefs.
 function PostcardCard() {
   const [post, setPost] = useState<PostcardPrefs>(() => readPostcard());
   const [note, setNote] = useState("");
@@ -1470,6 +1526,7 @@ function PostcardCard() {
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const fileRef = useRef<HTMLInputElement>(null);
 
+  // Пишем в хранилище и сразу берём обратно то, что реально легло. Черновик пути до blur не сохраняется.
   function patch(p: Partial<PostcardPrefs>) {
     setPost(writePostcard(p));
   }
@@ -1478,6 +1535,7 @@ function PostcardCard() {
     const canvas = canvasRef.current;
     if (!canvas) return;
     let dead = false;
+    // Превью — образец, не сегодняшняя цитата. На главной открытка соберётся уже из цитаты дня.
     void drawPostcardPreview(canvas, post, {
       text: "Двор орёт, а Юрец уже в подъезде. Кто не верит — пусть сам послушает.",
       speaker: "Юрец",
@@ -1654,6 +1712,7 @@ function PostcardCard() {
   );
 }
 
+// Размер читалки: число и шкала пишут один и тот же размер, но помнят, чего коснулись последним.
 function FontSizeCard() {
   const { size, source, face } = useReaderFont();
   const [draft, setDraft] = useState(String(size));
@@ -1665,6 +1724,7 @@ function FontSizeCard() {
     setTouched(source);
   }, [size, source]);
 
+  // src нужен подписи «последним было». Само число всё равно режется границами в setReaderFont.
   function apply(raw: string, src: FontSource) {
     const n = Number(raw);
     if (!Number.isFinite(n)) return;
@@ -1747,6 +1807,7 @@ function FontSizeCard() {
   );
 }
 
+// Кнопка темы с образцом цвета. Активная обводится акцентом, подпись темы не меняет сам цвет образца.
 function ThemeBtn({
   id,
   label,
@@ -1792,6 +1853,7 @@ function ThemeBtn({
   );
 }
 
+// Короткая карточка-ссылка: поддержка, звонок. href уходит наружу, onClick остаётся в приложении.
 function SettingsCard({
   tone,
   icon,
@@ -1848,6 +1910,7 @@ function SettingsCard({
   );
 }
 
+// Текст бага плюс карточка устройства. Почта через openSupportMail, если система умеет её перехватить.
 function BugModal({ onClose }: { onClose: () => void }) {
   const [text, setText] = useState("");
   const [info] = useState(() => deviceInfoBlock());
@@ -1909,6 +1972,7 @@ function BugModal({ onClose }: { onClose: () => void }) {
   );
 }
 
+// Замок фона под модалкой. Поле ввода и карточка фактов остаются прокручиваемыми, страница под ними — нет.
 function useBodyLock(on: boolean) {
   useEffect(() => {
     if (!on) return;
@@ -1932,12 +1996,14 @@ function useBodyLock(on: boolean) {
   }, [on]);
 }
 
+// Ключ разработчика. Один верный ввод, и окно больше не нужно, пока ключ не снимут вместе с лицензией.
 function DevModal({ onClose }: { onClose: () => void }) {
   const { unlock } = useDeveloper();
   const [value, setValue] = useState("");
   const [err, setErr] = useState(false);
   useBodyLock(true);
 
+    // Неверный ключ только красит ошибку. Верный закрывает окно — хук уже запомнил доступ.
   function submit() {
     if (!unlock(value)) {
       setErr(true);
@@ -1988,12 +2054,14 @@ function DevModal({ onClose }: { onClose: () => void }) {
   );
 }
 
+// Одно поле на слова двора. «Ворон» не закрывает окно сразу: сначала объяснение, второе «ОК» уводит в зашквары.
 function CheatModal({ onClose, onRaven }: { onClose: () => void; onRaven: () => void }) {
   const [value, setValue] = useState("");
   const [err, setErr] = useState(false);
   const [ok, setOk] = useState<CheatKind | null>(null);
   useBodyLock(true);
 
+  // Ворон — отдельный шаг: медали не открываются здесь, человека ведут смотреть доску.
   function submit() {
     if (ok === "raven") {
       onRaven();
@@ -2065,6 +2133,7 @@ function CheatModal({ onClose, onRaven }: { onClose: () => void; onRaven: () => 
   );
 }
 
+// Замок перед списком слов. Тот же ключ разработчика, что и у студии. Без него книги кодов нет.
 function LegendLock({ onClose, onOpen }: { onClose: () => void; onOpen: () => void }) {
   const { unlock } = useDeveloper();
   const [value, setValue] = useState("");
@@ -2119,6 +2188,7 @@ function LegendLock({ onClose, onOpen }: { onClose: () => void; onOpen: () => vo
   );
 }
 
+// Сам список. Слова и что они делают берутся из CHEAT_BOOK, здесь их не дублируй второй копией.
 function CheatBookModal({ onClose }: { onClose: () => void }) {
   useBodyLock(true);
   return (

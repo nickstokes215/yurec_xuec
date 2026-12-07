@@ -1,3 +1,10 @@
+// Черновик сетки кроссворда: раскладывает слова и ключ секрета.
+// Зачем: подобрать сетку 14×14, которую потом кладут в crossword.json.
+// Когда: вручную, если добавляется новый секрет. В APK сам файл не зовётся.
+// Нельзя сломать: секрет должен целиком найтись в клетках, иначе сетка бракуется.
+// Порядок слов случайный, но длинные идут раньше — так пересечения живут.
+
+// Одна попытка укладки. null — секрет не влез или поиск упёрся в лимит.
 function packOne(secret, words, rows, cols) {
   const W = words.slice();
   for (let i = W.length - 1; i > 0; i--) {
@@ -10,6 +17,7 @@ function packOne(secret, words, rows, cols) {
   }
   const grid = Array.from({ length: rows }, () => Array(cols).fill(null));
   const placed = [];
+  // Слово встаёт целиком и хотя бы раз пересекается с уже лежащим (кроме первого).
   function canPlace(word, r, c, dir) {
     if (r < 0 || c < 0) return false;
     if (dir === "across" && c + word.length > cols) return false;
@@ -25,6 +33,7 @@ function packOne(secret, words, rows, cols) {
     if (placed.length && cross === 0) return false;
     return true;
   }
+  // Кладёт буквы и возвращает снимок, чтобы откатить неудачную ветку.
   function put(word, r, c, dir) {
     const undo = [];
     for (let i = 0; i < word.length; i++) {
@@ -37,12 +46,14 @@ function packOne(secret, words, rows, cols) {
   }
   function revert(undo) { for (const [r, c, ch] of undo) grid[r][c] = ch; }
 
+  // Первое слово — поперёк, не у самого края, чтобы вниз было куда расти.
   const first = W[0];
   const fc = Math.max(0, Math.floor(Math.random() * Math.max(1, cols - first.length)));
   const fr = 2 + Math.floor(Math.random() * Math.max(1, rows - 8));
   put(first, fr, fc, "across");
   placed.push({ answer: first, r: fr, c: fc, dir: "across" });
 
+  // Слоты на общих буквах с уже уложенными словами, вперемешку.
   function slotsFor(word) {
     const out = [];
     for (const p of placed) {
@@ -63,6 +74,7 @@ function packOne(secret, words, rows, cols) {
     return out;
   }
   let calls = 0;
+  // Перебор с потолком 8000. Глубже — считаем, что эта перетасовка мертва.
   function rec(idx) {
     if (++calls > 8000) return false;
     if (idx >= W.length) return true;
@@ -79,6 +91,7 @@ function packOne(secret, words, rows, cols) {
     return false;
   }
   if (!rec(1)) return null;
+  // Ключ секрета — по одной ещё не занятой клетке на каждую букву.
   const cells = [];
   for (let r = 0; r < rows; r++) for (let c = 0; c < cols; c++) if (grid[r][c]) cells.push({ r, c, ch: grid[r][c] });
   const keys = [];
@@ -100,6 +113,7 @@ function packOne(secret, words, rows, cols) {
   return { secret, rows, cols, keys, words: placed, grid };
 }
 
+// Оставшиеся секреты. Если не влезло — выкидываем до двух коротких слов и пробуем ещё.
 const rest = [
   ["cw12", "ДИАБЕТ", ["КАПЕЛЬНИЦА", "БОЛЬНИЦА", "ДИАГНОЗ", "ИНСУЛИН", "ГЛЮКОЗА", "СПРАВКА", "ПАЛАТА", "ДИЕТА", "САХАР", "ХАЛАТ", "ТАПОК"]],
   ["cw15", "ГОСУСЛУГИ", ["УСЛУГА", "БЕЗЛИМИТ", "ОЧЕРЕДЬ", "КАБИНЕТ", "ПАРОЛЬ", "ПОРТАЛ", "ЛОГИН", "ГУДКИ", "ГОША", "КНОПКА", "ФЛАЙ"]],

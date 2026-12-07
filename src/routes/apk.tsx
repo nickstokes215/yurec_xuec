@@ -1,3 +1,12 @@
+/*
+ * Роут /apk — как поставить сборник: APK, Safari, IPA, EXE, DEB, сайт.
+ * Откуда открывается: витрина канала и блок «скачать» в настройках.
+ * Ссылки на файлы и APP_VERSION берутся из каталога. Номер на кнопках не хардкодь.
+ * Платформу угадываем по userAgent уже на клиенте, чтобы сервер не отдал чужую инструкцию в гидрации.
+ * Нельзя сломать: порядок карточек. Своя платформа сверху и с золотой рамкой, остальные ниже без рамки.
+ * Ярлык «на экран Домой» — не APK. Не обещай оффлайн-пакет тому, кто ставит только сайт.
+ */
+
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { Download, Github, Monitor, Share2, Smartphone } from "lucide-react";
 import { useEffect, useState, type ReactNode } from "react";
@@ -13,6 +22,7 @@ import {
 
 export const Route = createFileRoute("/apk")({ component: ApkPage });
 
+// Грубый userAgent. На сервере всегда other, чтобы первая отрисовка не разошлась с гидрацией.
 function sniff(): "ios" | "android" | "other" {
   if (typeof navigator === "undefined") return "other";
   const ua = navigator.userAgent;
@@ -21,12 +31,14 @@ function sniff(): "ios" | "android" | "other" {
   return "other";
 }
 
+// Уже открыто как приложение (ярлык iOS или display-mode). Тогда ставить второй раз не надо.
 function isStandalone() {
   if (typeof window === "undefined") return false;
   const nav = window.navigator as Navigator & { standalone?: boolean };
   return nav.standalone === true || window.matchMedia("(display-mode: standalone)").matches;
 }
 
+// Инструкция. Файлы сами не качает — только ведёт на адрес релиза и объясняет шаг.
 function ApkPage() {
   const [plat, setPlat] = useState<"ios" | "android" | "other">("other");
   const [home, setHome] = useState(false);
@@ -50,6 +62,7 @@ function ApkPage() {
         </p>
       ) : null}
 
+      {/* Своя платформа рисуется первой и с рамкой. Чужие карточки ниже, без золота, чтобы не спорить. */}
       {plat === "android" ? <AndroidCard highlight /> : null}
       {plat === "ios" ? <IphoneCard highlight /> : null}
       {plat === "other" ? <DesktopCard highlight /> : null}
@@ -110,6 +123,7 @@ function ApkPage() {
   );
 }
 
+// Общая рамка карточки. highlight — «это твоё устройство», не «эта сборка новее».
 function Card({
   highlight,
   icon,
@@ -138,6 +152,7 @@ function Card({
   );
 }
 
+// APK. Пакет ru.yurec.xuec не ставь поверх другого id — текст прямо об этом предупреждает.
 function AndroidCard({ highlight }: { highlight: boolean }) {
   return (
     <Card highlight={highlight} icon={<Download className="size-4 text-muted" />} title="Android — APK">
@@ -159,6 +174,7 @@ function AndroidCard({ highlight }: { highlight: boolean }) {
   );
 }
 
+// Две дороги: Safari без джейлбрейка и IPA с ним. Не смешивай их в один список шагов.
 function IphoneCard({ highlight }: { highlight: boolean }) {
   return (
     <Card highlight={highlight} icon={<Share2 className="size-4 text-muted" />} title="iPhone — сайт и IPA">
@@ -192,6 +208,7 @@ function IphoneCard({ highlight }: { highlight: boolean }) {
   );
 }
 
+// Windows EXE, Ubuntu DEB и сайт для всех остальных. Mac сюда же, отдельного пакета у него нет.
 function DesktopCard({ highlight }: { highlight: boolean }) {
   return (
     <Card highlight={highlight} icon={<Monitor className="size-4 text-muted" />} title="Компьютер — EXE, DEB и сайт">

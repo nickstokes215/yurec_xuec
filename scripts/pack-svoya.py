@@ -4,6 +4,11 @@
 Ячейка 1 — паспорт двора. 2 — клички и места. 3 — серии и события.
 4 — био, кроссворды, точные фразы. 5 — ложь vs канон.
 Имена не дублируются в тексте вопроса и на кнопках.
+
+Зачем: заново собрать public/game/svoya-q.json из JSON двора.
+Когда: вручную, после правки персонажей, серий или кроссвордов.
+Нельзя сломать: сид RNG 215, id тем и формат [id, cat, tier, q, options, ok].
+Всё, что is_junk счёл мусором, в колоду не идёт. Имена не дублируются на кнопках.
 """
 from __future__ import annotations
 
@@ -74,6 +79,7 @@ BAN_SUB = (
 )
 
 
+# Снимает эмодзи и невидимые знаки. Пустая строка после чистки в вопрос не идёт.
 def clean(s: str) -> str:
     s = EMOJI.sub("", s or "")
     s = re.sub(r"[\u2190-\u21FF\u2300-\u23FF\u2460-\u24FF\u25A0-\u25FF\u2600-\u27BF\u2B00-\u2BFF\uFE0F\u200D]", "", s)
@@ -81,6 +87,7 @@ def clean(s: str) -> str:
     return " ".join(s.split()).strip(" -–—|")
 
 
+# Мусорные заготовки: запрещённые зачины и вопрос, где имена уже на кнопках.
 def is_junk(q: str) -> bool:
     low = q.casefold()
     if any(low.startswith(p) for p in BAN_PREFIX):
@@ -93,6 +100,7 @@ def is_junk(q: str) -> bool:
     return False
 
 
+# Обрезает по слову и ставит многоточие. Середину фразы не рвём.
 def clip(s: str, n: int = 92) -> str:
     s = clean(s)
     if len(s) <= n:
@@ -103,10 +111,12 @@ def clip(s: str, n: int = 92) -> str:
     return cut.rstrip(".,;:") + "…"
 
 
+# JSON из src/data. Имя файла — единственный аргумент, путь не собирается снаружи.
 def load(name: str):
     return json.loads((ROOT / "src" / "data" / name).read_text(encoding="utf-8"))
 
 
+# Четыре кнопки, верный ответ на случайном месте. Короткий ряд бракуется.
 def shuffle_row(ok: str, bads: list[str]) -> tuple[list[str], int]:
     opts = [ok] + [b for b in bads if b and b != ok]
     seen: set[str] = set()
@@ -132,11 +142,14 @@ def shuffle_row(ok: str, bads: list[str]) -> tuple[list[str], int]:
     return out, out.index(uniq[0])
 
 
+# Копилка вопросов. Ключ — тема и ячейка, повтор текста с тем же ответом не кладётся.
 class Pack:
+    # Пустые полки тем и множество уже виденных пар вопрос–ответ.
     def __init__(self) -> None:
         self.rows: dict[tuple[str, int], list[tuple[str, list[str], int]]] = defaultdict(list)
         self.seen_q: set[tuple[str, str]] = set()
 
+    # Кладёт вопрос, если он живой, не мусор и ещё не встречался.
     def add(self, cat: str, tier: int, q: str, ok: str, bads: list[str]) -> bool:
         q = clean(q)
         ok = clip(ok, 88)
@@ -155,10 +168,12 @@ class Pack:
         self.rows[(cat, tier)].append((q, a, idx))
         return True
 
+    # Сколько уже набрано в ячейке. Добор смотрит сюда.
     def count(self, cat: str, tier: int) -> int:
         return len(self.rows[(cat, tier)])
 
 
+# Тег серии → id темы. Незнакомый тег ничего не даёт.
 def tag_cat(tag: str) -> str | None:
     t = (tag or "").casefold()
     table = {
@@ -178,6 +193,7 @@ def tag_cat(tag: str) -> str | None:
     return None
 
 
+# Персонаж → темы колоды. Нет в таблице — остаётся «канон».
 def char_cats(cid: str) -> list[str]:
     table: dict[str, list[str]] = {
         "yurec": ["shotman", "treshka", "canon"],
@@ -220,6 +236,7 @@ def char_cats(cid: str) -> list[str]:
     return table.get(cid, ["canon"])
 
 
+# Темы серии по тегам и по словам заголовка. Канон добавляется всегда.
 def story_cats(s: dict) -> list[str]:
     cats: list[str] = []
     for t in s.get("tags") or []:
@@ -260,6 +277,7 @@ def story_cats(s: dict) -> list[str]:
     return list(dict.fromkeys(cats))
 
 
+# Ручные вопросы, которые генератор сам не выведет из паспортов.
 def hand_seed(p: Pack) -> None:
     seed = [
         ("shotman", 1, "На какой улице живёт Юрец?", "на Шотмана", ["на Невском", "на Дыбенко", "в Купчино"]),
@@ -313,6 +331,7 @@ def hand_seed(p: Pack) -> None:
         p.add(*row)
 
 
+# Вопросы из паспортов: роль, вайб, кличка, цитата, кусок био.
 def from_characters(p: Pack, chars: list[dict]) -> None:
     names = [c["name"] for c in chars]
     roles = [c.get("role") or "" for c in chars if c.get("role")]
@@ -353,6 +372,7 @@ def from_characters(p: Pack, chars: list[dict]) -> None:
                     p.add(cat, 3, f"Какая серия в картотеке у {name}: {clip(lab, 48)} — про кого карточка?", name, others[:3])
 
 
+# Серии, песни и спецвыпуски: код, название, абзац, пара код–имя.
 def from_stories(p: Pack, stories: list[dict]) -> None:
     eps = [s for s in stories if s.get("kind") == "episode"]
     songs = [s for s in stories if s.get("kind") == "song"]
@@ -400,6 +420,7 @@ def from_stories(p: Pack, stories: list[dict]) -> None:
             p.add("canon", 3, f"Что это в сборнике: «{clip(title, 52)}»?", "спецвыпуск / визит / SMS", ["обычная серия S01E00", "кроссворд киоска", "уровень квеста"])
 
 
+# Цитатник: кто сказал, в какой серии, и ложный спикер.
 def from_citats(p: Pack, citats: list[dict], chars: list[dict]) -> None:
     names = [c["name"] for c in chars]
     by_slug: dict[str, str] = {}
@@ -423,6 +444,7 @@ def from_citats(p: Pack, citats: list[dict], chars: list[dict]) -> None:
             p.add(cat, 5, f"Юрец врёт, что фразу «{clip(text, 56)}» сказали не {sp}. Кто сказал по канону?", sp, others[:3])
 
 
+# Кроссворды: золотое слово и определение. Дорогая ячейка — tier 4 и 5.
 def from_crossword(p: Pack, cws: list[dict]) -> None:
     secrets = [clean(cw.get("secret") or "") for cw in cws if clean(cw.get("secret") or "")]
     for cw in cws:
@@ -465,6 +487,7 @@ def from_crossword(p: Pack, cws: list[dict]) -> None:
                     p.add(cat, 5, f"{num}, дорогая ячейка. «{clip(clue, 64)}» — какое слово в сетке?", ans, bads[:3])
 
 
+# Пины карты двора: подпись и облачко. Тема берётся из id пина.
 def from_yard(p: Pack, yard: dict) -> None:
     pins = []
     for layer in yard.get("layers") or []:
@@ -493,6 +516,7 @@ def from_yard(p: Pack, yard: dict) -> None:
             p.add(extra, 4, f"На карте двора. О чём облачко: «{clip(blurb, 90)}»?", lab, others[:3])
 
 
+# Зашквары: имя по подсказке и что надо сделать.
 def from_achievements(p: Pack, ach: dict) -> None:
     items = ach.get("items") or []
     titles = [clean(it.get("title") or "") for it in items]
@@ -508,6 +532,7 @@ def from_achievements(p: Pack, ach: dict) -> None:
             p.add("canon", 5, f"Зашквар «{title}». Что надо сделать по канону двора?", clip(hint, 70), others[:3])
 
 
+# Ещё раз паспорт: кто с этой ролью и у кого такой вайб.
 def combo_identity(p: Pack, chars: list[dict]) -> None:
     names = [c["name"] for c in chars]
     for c in chars:
@@ -522,6 +547,7 @@ def combo_identity(p: Pack, chars: list[dict]) -> None:
                 p.add(cat, 2, f"У кого вайб «{clip(vibe, 36)}»?", name, RNG.sample(others, 3))
 
 
+# Ложь про героя собирается из фактов другого. Правда остаётся в кнопках.
 def combo_lies(p: Pack, chars: list[dict]) -> None:
     pool = []
     for c in chars:
@@ -555,6 +581,7 @@ def combo_lies(p: Pack, chars: list[dict]) -> None:
                 p.add(cat, 4, f"Какой факт про {name} из паспорта двора?", clip(trip[0], 80), [clip(lie, 80), clip(trip[1], 80), clip(trip[2], 80)])
 
 
+# Соседние серии как ложные кнопки, чтобы коды не путались.
 def fill_episode_matrix(p: Pack, stories: list[dict]) -> None:
     eps = []
     for s in stories:
@@ -574,6 +601,7 @@ def fill_episode_matrix(p: Pack, stories: list[dict]) -> None:
                 p.add(cat, 4, f"Узнай серию по абзацу: «{clip(excerpt, 96)}»", title, [prev[1], nxt[1], far[1]])
 
 
+# Добор по темам, если ячейка ещё не набрала объём.
 def fill_remaining(p: Pack) -> None:
     chars = load("characters.json")
     names = [c["name"] for c in chars]
@@ -615,6 +643,7 @@ def fill_remaining(p: Pack) -> None:
                 p.add(cat, 4, f"Какая строка про {c['name']} из паспорта?", clip(trip[0], 80), [lie] + [clip(t, 80) for t in trip[1:3]])
 
 
+# Режет до 80 на ячейку, ставит id и докладывает короткие клетки.
 def trim_and_id(p: Pack) -> tuple[list, list[str]]:
     out: list = []
     report: list[str] = []
@@ -635,6 +664,7 @@ def trim_and_id(p: Pack) -> tuple[list, list[str]]:
             if len(good) < 80:
                 report.append(f"SHORT {cat}:{t} = {len(good)}")
 
+            # Чем ниже число, тем раньше строка попадёт в восемьдесят. Ложь на дешёвой ячейке штрафуется.
             def score_row(row: tuple) -> float:
                 q = row[0]
                 low = q.casefold()
@@ -727,6 +757,7 @@ def trim_and_id(p: Pack) -> tuple[list, list[str]]:
     return out, report
 
 
+# Собирает колоду по слоям и пишет svoya-q.json без лишних пробелов.
 def main() -> None:
     chars = load("characters.json")
     stories = load("stories.json")

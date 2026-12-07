@@ -1,19 +1,28 @@
+// Вердикт смоука двора: хеш текста, сверка с базой, код выхода.
+// Зачем: browser-smoke.mjs не тащит эту логику внутрь Playwright.
+// Когда: каждый прогон смоука и юнит-тесты рядом (их этот файл не трогает).
+// Нельзя сломать: коды 0/1/2 и пороги «мелочь / обвал» текста. От них зависит CI.
 import { createHash } from "node:crypto";
+
+// Схлопывает пробелы, чтобы вёрстка не шумела в хеше.
 export function normalizeBodyText(text) {
   return String(text ?? "")
     .replace(/\s+/g, " ")
     .trim();
 }
 
+// SHA-256 уже нормализованного текста. Сырой HTML сюда не кладём.
 export function normalizedBodyTextHash(text) {
   return createHash("sha256").update(normalizeBodyText(text)).digest("hex");
 }
 
 const IDENTITY_PREFIX_LEN = 64;
 
+// Первые 64 символа: поймать подмену начала страницы при похожей длине.
 export function bodyTextPrefix(text) {
   return normalizeBodyText(text).slice(0, IDENTITY_PREFIX_LEN);
 }
+// Разбор argv: url, png и --baseline. Чужой флаг — ошибка, не молчаливый пропуск.
 export function parseSmokeArgs(argv, env = {}) {
   const positional = [];
   let baseline = env.BROWSER_SMOKE_BASELINE || "";
@@ -39,6 +48,7 @@ export function parseSmokeArgs(argv, env = {}) {
     baseline,
   };
 }
+// Рядом с основным PNG лежат мобильный кадр и JSON вердикта.
 export function derivedPaths(outPng) {
   const base = outPng.replace(/\.png$/i, "");
   return { mobilePng: `${base}-mobile.png`, verdictJson: `${base}.json` };
@@ -47,6 +57,7 @@ export function derivedPaths(outPng) {
 const TRIVIAL_LEN_DELTA = 20;
 const TRIVIAL_LEN_RATIO = 0.1;
 const COLLAPSE_RATIO = 0.5;
+// Сверяет вьюпорты с базой: статус, заголовок, канвас, переполнение, ошибки, текст.
 export function compareToBaseline(current, baseline) {
   const entries = Object.entries(current?.viewports ?? {});
   if (entries.length === 0) {
@@ -98,6 +109,7 @@ export function compareToBaseline(current, baseline) {
   }
   return { divergesFromBaseline: reasons.length > 0, reasons };
 }
+// Читает JSON базы. Битый файл — расхождение, а не падение разбора.
 export function baselineComparison(current, rawText) {
   let baseline;
   try {
@@ -117,6 +129,7 @@ export function baselineComparison(current, rawText) {
   }
   return compareToBaseline(current, baseline);
 }
+// 1 — HTTP/пусто, 2 — ошибки консоли при живой странице, 0 — тихо.
 export function exitCodeFor(viewports) {
   const list = Object.values(viewports ?? {});
   if (list.length === 0) return 1;

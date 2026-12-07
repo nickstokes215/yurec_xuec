@@ -1,4 +1,10 @@
 /**
+ * Половина PWA для dev/preview (Vite): страница ?install=1, манифест и теги head.
+ * Зачем: локальный сервер ведёт себя так же, как выложенное приложение.
+ * Когда: Vite подключает плагин на configureServer и configurePreviewServer.
+ * Нельзя сломать: инъекция идёт до </head> потоком, gzip-чанки не трогаем.
+ * Общая логика живёт в grok-pwa-shared.mjs — её контракт этот файл не дублирует.
+ *
  * Dev/preview (Vite) half of the platform PWA chrome: serves the ?install=1
  * tutorial and the per-app manifest, and injects missing PWA head tags into
  * app documents. The deployed-app half lives in server/middleware/grok-pwa.ts;
@@ -22,17 +28,20 @@ export const GROK_OG_IDENTITY_ID = "virtual:grok-og-identity";
 
 const INSTALL_PAGE_PATH = join(dirname(fileURLToPath(import.meta.url)), "install-page.html");
 
+// Хост из X-Forwarded-Host, иначе из Host. Массив заголовка схлопывается в первый.
 function requestHost(req) {
   const forwarded = req.headers["x-forwarded-host"];
   const host = forwarded ?? req.headers.host ?? req.headers[":authority"];
   return Array.isArray(host) ? host[0] : host;
 }
 
+// HTML инструкции установки iOS. Шаблон лежит рядом, плейсхолдеры подставляет shared.
 export function renderInstallPage(hostHeader, url = "/") {
   const template = readFileSync(INSTALL_PAGE_PATH, "utf8");
   return renderInstallPageHtml(template, { host: hostHeader, url });
 }
 
+// Отдаёт HTML без кэша. Длину считаем по байтам, не по символам.
 function sendHtml(res, html) {
   const body = Buffer.from(html, "utf8");
   res.statusCode = 200;
@@ -42,6 +51,7 @@ function sendHtml(res, html) {
   res.end(body);
 }
 
+// Манифест и ?install=1 перехватываются здесь. Остальное идёт дальше по цепочке.
 function serveGrokPwa(middlewares) {
   middlewares.use((req, res, next) => {
     const rawUrl = req.url ?? "";
@@ -78,6 +88,8 @@ function serveGrokPwa(middlewares) {
 }
 
 /**
+ * Оборачивает write/end документа и дописывает недостающие теги PWA у </head>.
+ * Сжатый ответ не трогаем: иначе испортим gzip.
  * Wrap res.write/res.end on app-document requests to inject missing PWA head
  * tags at the `</head>` boundary as chunks stream through (no full-document
  * buffering, so streaming SSR keeps its early flush). Skips anything already
@@ -108,6 +120,7 @@ function wrapHtmlResponses(middlewares, cwd) {
     });
     let mode = null; // null = undecided, "inject" | "passthrough"
 
+    // HTML без content-encoding идёт в инжектор. Сжатый ответ проходит мимо.
     const decideMode = () => {
       if (mode) return mode;
       const isHtml = String(res.getHeader("content-type") ?? "").includes("text/html");
@@ -119,6 +132,7 @@ function wrapHtmlResponses(middlewares, cwd) {
       return mode;
     };
 
+    // Чанк к Buffer. Строка берёт кодировку аргумента write, иначе utf8.
     const toBuffer = (chunk, encoding) => {
       if (Buffer.isBuffer(chunk)) return chunk;
       if (typeof chunk === "string") {
@@ -151,32 +165,39 @@ function wrapHtmlResponses(middlewares, cwd) {
   });
 }
 
+// Плагин Vite: виртуальный модуль og-идентичности и хуки dev/preview.
 export function grokPwaPlugin() {
   let root = process.cwd();
   return {
     name: "app-builder:grok-pwa",
+    // Корень Vite, не process.cwd(): превью может стартовать из другого каталога.
     configResolved(config) {
       root = config.root;
     },
+    // Виртуальный модуль идентичности карточки. Чужой id не перехватываем.
     resolveId(id) {
       if (id === GROK_OG_IDENTITY_ID) return `\0${GROK_OG_IDENTITY_ID}`;
     },
+    // Снимок site.json в экспорт. На Vercel файла public/ уже не будет.
     load(id) {
       if (id !== `\0${GROK_OG_IDENTITY_ID}`) return;
       return `export const grokOgIdentity = ${JSON.stringify(snapshotOgIdentity(root))};`;
     },
+    // То же, что потоковый инжектор, но для готового index.html на сборке.
     transformIndexHtml(html) {
       return injectGrokPwaHead(html, {
         host: process.env.VITE_PUBLIC_HOSTNAME ?? "",
         cwd: root,
       });
     },
+    // До SSR: манифест и обёртка HTML регистрируются сразу, не пост-хуком.
     configureServer(server) {
       // Registered directly (not in a returned post-hook) so both run BEFORE
       // TanStack Start's SSR middleware, like the auth-popup plugin.
       serveGrokPwa(server.middlewares);
       wrapHtmlResponses(server.middlewares, root);
     },
+    // В preview инжектор встаёт после сжатия, чтобы видеть уже распакованный HTML.
     configurePreviewServer(server) {
       serveGrokPwa(server.middlewares);
       // Post-hook: preview registers compression between the direct hooks and

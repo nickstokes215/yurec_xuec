@@ -1,3 +1,12 @@
+/*
+ * Роут /citats — цитатник «Зашквары Юрца». Это не экран достижений.
+ * Откуда открывается: «Цитата дня» на главной и пункт меню, если его не спрятали.
+ * Фразы, обложка и подводка берутся из src/data/citats. Ссылка с карточки ведёт в рассказ по slug.
+ * Порядок каждый заход перемешивается, чтобы одна и та же фраза не висела сверху.
+ * Нельзя сломать: пропуск цитаты, если рассказа больше нет в каталоге. Иначе карточка ведёт в никуда.
+ * Зашквары-достижения — соседний роут /zashkvary, не путай их.
+ */
+
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useState } from "react";
 import { CITATS, CITATS_COVER, CITATS_PITCH, type Citat } from "@/data/citats";
@@ -7,6 +16,7 @@ import { cn } from "@/lib/utils";
 
 export const Route = createFileRoute("/citats")({ component: CitatsPage });
 
+// Цвет плашки — чей голос. Незнакомый герой падает в общий фон, а не в чужой цвет.
 const SPEAKER_TONE: Record<string, string> = {
   yurec: "bg-hero text-hero-fg",
   svetlana: "bg-ms text-fg",
@@ -20,6 +30,7 @@ const SPEAKER_TONE: Record<string, string> = {
   batya: "bg-mv text-fg",
 };
 
+// Копия списка, исходный каталог не мешается. Иначе цитата дня и цитатник начнут врать друг другу.
 function shuffleCitats(list: Citat[]) {
   const rows = list.slice();
   for (let i = rows.length - 1; i > 0; i--) {
@@ -31,7 +42,9 @@ function shuffleCitats(list: Citat[]) {
   return rows;
 }
 
+// Перемешка один раз на монтирование. Повторный рендер не должен перетасовывать ленту под пальцем.
 function CitatsPage() {
+  // Ленивый инициализатор: тасовка не бежит на каждый рендер, лента остаётся на месте.
   const [rows] = useState(() => shuffleCitats(CITATS));
   return (
     <main className="px-4 pt-4 pb-10 wide:px-6">
@@ -53,6 +66,7 @@ function CitatsPage() {
       <p className="mt-4 text-center text-[12px] tabular-nums text-subtle">{CITATS.length} цитат</p>
       <ul className="citat-board mt-4">
         {rows.map((c) => {
+          // Нет рассказа — карточку не рисуем. Битая ссылка хуже дырки в ленте.
           const story = getStory(c.slug);
           if (!story) return null;
           return (

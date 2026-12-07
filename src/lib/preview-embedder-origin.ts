@@ -1,3 +1,12 @@
+/**
+ * Шапка. Чей iframe показывает превью. Не двор и не APK: только сверка origin родителя Grok.
+ * Разрешены https/http, хосты grok.com и localhost. Песочница — гость, не родитель. Чужой origin мост превью не откроет.
+ * Ключей localStorage нет. Зовут preview-host-bridge. Чужой учёт с этим не смешивать.
+ */
+
+/**
+ * true для grok.com, поддоменов, localhost и ::1. Битый URL — false. http тоже допускается для локальной отладки. Чужой учёт с этим не смешивать.
+ */
 export function isGrokEmbedderOrigin(origin: string): boolean {
   try {
     const url = new URL(origin);
@@ -10,6 +19,9 @@ export function isGrokEmbedderOrigin(origin: string): boolean {
     return false;
   }
 }
+/**
+ * Хост сам песочница grok-sandbox.com. Такого родителя за Grok не считаем. Чужой учёт с этим не смешивать.
+ */
 
 export function isSandboxPreviewGuestHost(hostname: string): boolean {
   const host = hostname.toLowerCase();
@@ -27,6 +39,9 @@ function isRemintPreviewPair(guestHost: string, parentHost: string): boolean {
   if (label.includes(".") || !rest.includes(".")) return false;
   return parent === rest || parent === `grok.${rest}`;
 }
+/**
+ * Ищет живой origin родителя среди referrer и ancestor. Свой родитель — null. Незнакомый хост — null, мост молчит. Чужой учёт с этим не смешивать.
+ */
 
 export function resolveParentEmbedderOrigin(
   parentIsSelf: boolean,

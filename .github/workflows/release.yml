@@ -1,6 +1,9 @@
 # Канон релиза. Тег (1.66) или кнопка «Релиз» собирает APK на GitHub
 # из исходников репозитория и кладёт yurec_xuec.apk в GitHub Release.
 # IPA / EXE / DEB сюда не входят — только явный запрос или их кнопки.
+# По тегу кладётся только APK. IPA, EXE и DEB стартуют только через workflow_dispatch.
+# Нельзя сломать: versionName берётся из changelog, versionCode не переписывается.
+# pack-www копирует игры и картинки и пересобирает data.js; стили и app.js он не копирует.
 name: Релиз
 
 on:
@@ -13,12 +16,15 @@ permissions:
   contents: write
 
 jobs:
+  # Единственная работа: собрать или подложить APK и прикрепить только его к релизу.
   apk:
     runs-on: ubuntu-latest
     timeout-minutes: 40
     steps:
+      # Полный checkout: gradle читает android/, pack-www читает public/ и src/data.
       - uses: actions/checkout@v4
 
+      # versionName из changelog. versionCode не трогаем. Бирка тега — имя ref или версия.
       - name: Версия
         id: ver
         run: |
@@ -35,22 +41,27 @@ jobs:
               f.write(f"tag={tag}\n")
           PY
 
+      # Игры и картинки в assets, data.js заново. Стили и app.js pack-www не копирует.
       - name: www
         run: sh scripts/pack-www.sh
 
+      # JDK 17 — тот же, что ждёт локальный build-apk.sh.
       - uses: actions/setup-java@v4
         with:
           distribution: temurin
           java-version: "17"
 
+      # Платформа 34. Пакеты не расширять без нужды: сборка завязана на эти версии.
       - uses: android-actions/setup-android@v4
         with:
           packages: 'platform-tools platforms;android-34 build-tools;34.0.0'
 
+      # Gradle 8.7, как GRADLE в build-apk.sh. Другая мажорная версия сломает обёртку.
       - uses: gradle/actions/setup-gradle@v4
         with:
           gradle-version: "8.7"
 
+      # Секрет keystore или запасной public/yurec_xuec.apk. Без обоих релиз не выпускаем.
       - name: Ключ подписи
         env:
           ANDROID_KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
@@ -68,6 +79,7 @@ jobs:
             exit 1
           fi
 
+      # Сборка только если ключ пришёл секретом. versionCode по-прежнему не пишем.
       - name: Собрать APK
         if: env.keystore_from == 'secret'
         env:
@@ -79,19 +91,23 @@ jobs:
           test -f android/app/build/outputs/apk/release/app-release.apk
           cp android/app/build/outputs/apk/release/app-release.apk yurec_xuec.apk
 
+      # Нет секрета — в релиз уходит уже лежащий APK, новая сборка не стартует.
       - name: APK из репозитория
         if: env.keystore_from == 'fallback'
         run: cp public/yurec_xuec.apk yurec_xuec.apk
 
+      # Артефакт на 30 дней. В GitHub Release файл всё равно кладётся отдельно.
       - uses: actions/upload-artifact@v4
         with:
           name: yurec_xuec-apk
           path: yurec_xuec.apk
           retention-days: 30
 
+      # Тело релиза: RELEASE.md плюс пункт changelog этой версии.
       - name: Текст релиза
         run: python3 scripts/release-body.py "${{ steps.ver.outputs.version }}" > release-body.md
 
+      # В релиз уходит только APK. IPA, EXE и DEB этим шагом не прикрепляются.
       - uses: softprops/action-gh-release@v2
         with:
           tag_name: ${{ steps.ver.outputs.tag }}

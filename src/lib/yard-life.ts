@@ -1,5 +1,16 @@
+/**
+ * Шапка. Живой двор: утро по календарю, крик при заходе и стена подъезда.
+ * Стена — «yurec-wall», массив {id, text, at}, не больше 40. Крик помнит последний id в «yurec-shout-last» и «уже показали в этой вкладке» в sessionStorage «yurec-shout-seen».
+ * isYardHoliday читает только дату: 1 января, 23 февраля и весь июль. Зашквар «sezon» зовёт именно её. Своего ключа у праздника нет — флаг сезона пишет уже use-achievements.
+ * takeShout молчит, пока тур «yurec-tour» не «1» и не «2», и молчит второй раз за вкладку. Тексты крика собираются из чужих ключей (полка, победы, концовки, лицензия, стена, «yurec-last», «yurec-svoya-plays»).
+ * Зовут главная (утро и открытка реэкспортом), shout, стена, карта (WALK). Перепутать «yurec-wall» с зашкварами — надписи подъезда станут медалями или сотрутся.
+ */
+
 import { stories, getCharacter } from "@/data/catalog";
 import { CROSSWORDS } from "@/data/crossword";
+/**
+ * Одна надпись: id (строка времени), text, at. Дольше 40 штук readWall молча режет. Чужой учёт с этим не смешивать.
+ */
 
 export type WallNote = { id: string; text: string; at: number };
 
@@ -31,6 +42,9 @@ const WEEK = [
   "Пятница. Киоск ставит кроссворд посвежее.",
   "Суббота. Помойка богаче, чем в будни.",
 ];
+/**
+ * true на 1 января, 23 февраля и любой день июля. Больше никуда в ключи не пишет. Путать с yardMorning нельзя: утро возвращает фразу и в обычный день. Чужой учёт с этим не смешивать.
+ */
 
 export function isYardHoliday(d = new Date()) {
   const m = d.getMonth();
@@ -40,6 +54,9 @@ export function isYardHoliday(d = new Date()) {
   if (m === 6) return true;
   return false;
 }
+/**
+ * Фраза шапки. Праздник — особая строка, иначе месяц из MONTHS и день недели из WEEK. Дату не сохраняет. Чужой учёт с этим не смешивать.
+ */
 
 export function yardMorning(d = new Date()) {
   const m = d.getMonth();
@@ -150,6 +167,9 @@ function shoutPool(): Shout[] {
   if (!out.length) out.push({ id: "ok", text: "Двор на месте. Ты тоже. Это уже прогресс." });
   return out;
 }
+/**
+ * Один крик за сессию. Без пройденного или отложенного тура («yurec-tour» 1 или 2) вернёт null. Пишет последний id и SHOUT_SEEN. Текст зависит от прогресса, но прогресс не меняет.
+ */
 
 export function takeShout(): string | null {
   try {
@@ -176,6 +196,9 @@ export function takeShout(): string | null {
   }
   return pick.text;
 }
+/**
+ * Читает «yurec-wall». Битый JSON — пустой массив. Чужая форма объекта отфильтровывается. Чужой учёт с этим не смешивать.
+ */
 
 export function readWall(): WallNote[] {
   try {
@@ -196,6 +219,9 @@ function writeWall(list: WallNote[]) {
     /* ignore */
   }
 }
+/**
+ * Текст схлопывается в одну строку, обрезка 120, пустое не пишется. Новая надпись сверху. Ключ тот же «yurec-wall». Чужой учёт с этим не смешивать.
+ */
 
 export function addWall(text: string) {
   const t = text.replace(/\s+/g, " ").trim().slice(0, 120);
@@ -204,12 +230,18 @@ export function addWall(text: string) {
   writeWall(next);
   return next;
 }
+/**
+ * Снимает надпись по id. Не трогает «yurec-shout-last», даже если крик говорил про стену. Чужой учёт с этим не смешивать.
+ */
 
 export function removeWall(id: string) {
   const next = readWall().filter((n) => n.id !== id);
   writeWall(next);
   return next;
 }
+/**
+ * Три остановки прогулки карты: ларёк, помойка, трёшка. Голос — mp3 из /quotes. Это не ключ и не стена. Перепутать pin — экскурсия откроет не тот слой.
+ */
 
 export const WALK = [
   {
@@ -234,5 +266,8 @@ export const WALK = [
     voice: "/quotes/yurec-dlya-svetki.mp3",
   },
 ] as const;
+/**
+ * Реэкспорт, чтобы главная брала открытку из двора. Логика и ключ «yurec-postcard» живут в postcard.ts. Дублировать сохранение здесь нельзя. Чужой учёт с этим не смешивать.
+ */
 
 export { sharePostcard } from "@/lib/postcard";

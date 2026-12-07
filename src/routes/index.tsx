@@ -1,3 +1,15 @@
+/*
+ * Роут / — главная лента рассказов «Жизнь Юрца».
+ * Откуда открывается: вкладка двора, это старт превью.
+ * Рассказы, баннеры и поиск берутся из каталога. Цитата дня — citatOfDay, утро двора — yardMorning.
+ * Фильтр вида (серии, песни, визиты, бонусы) помнит sessionStorage, чтобы возврат из рассказа не сбрасывал полку.
+ * Запрос поиска кладётся в yurec-find-q: читалка подхватит его и прыгнет по тексту, а не к «продолжить».
+ * Нельзя сломать: «Продолжить» читает useContinueStory. Случайный рассказ берёт весь каталог, не только отфильтрованный.
+ * Открытка собирается только если режим включён в настройках. Сначала объяснение, второй тап уже шарит файл.
+ * Сброс ленты слушает yurec-reset-home. html[data-wide] на узкой ленте не трогай — ширина ≥560 живёт в корне.
+ * Превью. Телефонный APK эту страницу сам не подхватит.
+ */
+
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { Search, Shuffle } from "lucide-react";
 import { useEffect, useMemo, useState } from "react";
@@ -25,6 +37,7 @@ import { postcardFolder, readPostcard } from "@/lib/postcard";
 
 export const Route = createFileRoute("/")({ component: Home });
 
+// Виды ленты. «Все» не сужает каталог. Смена вида ещё и чистит строку поиска — иначе фильтр и запрос спорят.
 const KINDS: { id: "all" | StoryKind; label: string }[] = [
   { id: "all", label: "Все" },
   { id: "episode", label: "Серии" },
@@ -33,6 +46,7 @@ const KINDS: { id: "all" | StoryKind; label: string }[] = [
   { id: "sms", label: "Бонусы" },
 ];
 
+// Какой вид был открыт в этой вкладке. Битое значение — снова «все», лента не должна падать.
 function readHomeKind(): "all" | StoryKind {
   try {
     const k = sessionStorage.getItem("yurec-home-kind");
@@ -43,6 +57,7 @@ function readHomeKind(): "all" | StoryKind {
   return "all";
 }
 
+// Лента. Сортировка общая с другими полками (useSortMode), фильтр вида — только у главной.
 function Home() {
   const [query, setQuery] = useState("");
   const [kind, setKind] = useState<"all" | StoryKind>("all");
@@ -52,10 +67,12 @@ function Home() {
   const contStory = cont ? getStory(cont.slug) : undefined;
 
   useEffect(() => {
+  // Вид читаем после монтирования: на сервере sessionStorage нет, гидрация не должна разойтись.
     setKind(readHomeKind());
   }, []);
 
   useEffect(() => {
+    // Оболочка просит чистую главную: чипы в ноль, вид «все», строка пустая.
     function onReset() {
       try {
         sessionStorage.setItem("yurec-chips-home", "0");
@@ -72,6 +89,7 @@ function Home() {
 
   useEffect(() => {
     try {
+      // Запрос для читалки. Пустая строка стирает ключ, иначе старый поиск откроется в новом рассказе.
       const q = query.trim();
       if (q) sessionStorage.setItem("yurec-find-q", q);
       else sessionStorage.removeItem("yurec-find-q");
@@ -81,10 +99,12 @@ function Home() {
   }, [query]);
 
   const list = useMemo(
+  // Сначала фильтр каталога, потом общий порядок сортировки. Не сортируй до поиска — счётчик полки соврёт.
     () => applyOrder(searchStories(query, kind), mode),
     [query, kind, mode],
   );
 
+  // Смена вида забывает запрос. Иначе «песни» плюс фамилия с серий дадут пустую тишину.
   function pickKind(next: "all" | StoryKind) {
     setKind(next);
     setQuery("");
@@ -95,6 +115,7 @@ function Home() {
     }
   }
 
+  // Случайный — из всего сборника, не из отфильтрованной полки. Так кнопка не застревает в одном виде.
   function randomStory() {
     const pick = stories[Math.floor(Math.random() * stories.length)];
     if (pick) void navigate({ to: "/story/$slug", params: { slug: pick.slug } });
@@ -109,6 +130,7 @@ function Home() {
   const postOn = readPostcard().on;
   const postFolder = postcardFolder();
 
+  // Первый тап объясняет, куда ляжет файл. Второй уже зовёт sharePostcard. Выключенный режим сюда не доходит.
   async function postcard() {
     if (!postOn) return;
     if (!cardAsk) {
@@ -189,6 +211,7 @@ function Home() {
         {cardNote ? <p className="post-note">{cardNote}</p> : null}
       </div>
 
+      {/* «Продолжить» только если есть незакрытый процент. 0 и 100 на главную не зовут. */}
       {contStory && (
         <Link
           to="/story/$slug"

@@ -1,3 +1,12 @@
+/*
+ * Роут /passport — «Паспорт двора», справка что уже зачтено.
+ * Откуда открывается: карточка на хабе игр и кнопка в настройках. Назад — history, иначе /game.
+ * Строки собирает collectPassport из src/lib/use-passport: чтение, Помойкобол (av), Алконоид (ark), «Юрца игра», квест.
+ * Экран слушает события прогресса и лицензии, чтобы цифры не устарели, пока вкладка открыта.
+ * Нельзя сломать: подписку на все yurec-* события. Иначе счёт паспорта врёт, пока не перезайдёшь.
+ * Обложка с ?v= из changelog — сброс кэша, номер руками не подставляй.
+ */
+
 import { createFileRoute } from "@tanstack/react-router";
 import { ArrowLeft } from "lucide-react";
 import { useSyncExternalStore } from "react";
@@ -8,11 +17,14 @@ import { cn } from "@/lib/utils";
 
 export const Route = createFileRoute("/passport")({ component: PassportPage });
 
+// Версия в адресе обложки берётся из changelog. Хардкод номера снова поймает старую картинку из кэша.
 const COVER = `/covers/passport.jpg?v=${changelogJson.version}`;
 
+// Паспорт не в React-стейте игр: его пересобирают, когда кто-то кинул событие прогресса.
 function usePassport() {
   const stamp = useSyncExternalStore(
     (fn) => {
+      // Чтение, победы av/ark, перья «своей игры», концовки квеста и смена лицензии — всё двигает строки паспорта.
       window.addEventListener("yurec-progress", fn);
       window.addEventListener("yurec-av-wins", fn);
       window.addEventListener("yurec-ark-wins", fn);
@@ -29,11 +41,13 @@ function usePassport() {
       };
     },
     () => JSON.stringify(collectPassport()),
+    // На сервере паспорта нет: пустая строка, чтобы гидрация не выдумала чужой счёт.
     () => "",
   );
   return stamp ? (JSON.parse(stamp) as ReturnType<typeof collectPassport>) : { rows: [], lines: [] };
 }
 
+// Витрина справки. Сами числа не считаются здесь — только раскладка того, что собрал collectPassport.
 function PassportPage() {
   const data = usePassport();
   return (
@@ -41,6 +55,7 @@ function PassportPage() {
       <button
         type="button"
         onClick={() => {
+          // Назад туда, откуда пришли (игры или настройки). Если истории нет — на хаб игр, не в пустоту.
           if (window.history.length > 1) window.history.back();
           else window.location.assign("/game");
         }}

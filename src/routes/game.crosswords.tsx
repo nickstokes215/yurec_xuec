@@ -1,3 +1,12 @@
+/*
+ * Роут /game/crosswords — хаб шотманских кроссвордов.
+ * Откуда открывается: карточка на хабе игр. Сетка конкретной сетки — уже /game/$id.
+ * Список CROSSWORDS и тексты берёт из src/data/crossword и pitch из game.ts.
+ * «Разгадан» — если у сетки есть хоть одна концовка в useAllEndings. Сама сетка рисуется CrosswordPage.
+ * Нельзя сломать: id сетки в ссылке /game/$id. Роут уровня сам отличает кроссворд от квеста.
+ * Превью. Прогресс сеток лежит на устройстве, не на сервере.
+ */
+
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { ArrowLeft } from "lucide-react";
 import { CROSSWORDS } from "@/data/crossword";
@@ -8,8 +17,10 @@ import { cn } from "@/lib/utils";
 
 export const Route = createFileRoute("/game/crosswords")({ component: CrosswordsHub });
 
+// Витрина сеток. Счёт «разгадано» — сколько сеток уже открывали, не сколько букв вписано.
 function CrosswordsHub() {
   const all = useAllEndings();
+  // У кроссворда концовка одна по смыслу: длина списка > 0 значит «уже разгадан».
   const open = CROSSWORDS.reduce((n, cw) => n + (all[cw.id]?.length ?? 0), 0);
 
   return (
@@ -38,6 +49,7 @@ function CrosswordsHub() {
   );
 }
 
+// Карточка одной сетки. Обложка зумится отдельно, вход в сетку — ссылкой, чтобы не спутать жест.
 function CrosswordCard({
   id,
   shortTitle,
@@ -50,6 +62,7 @@ function CrosswordCard({
   pitch: string;
 }) {
   const { endings } = useGameProgress(id);
+  // Пустой список концовок — ещё не разгадан. Частичный прогресс сетки здесь не показывается.
   const open = endings.length > 0;
   return (
     <li className="h-full">

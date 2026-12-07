@@ -1,5 +1,14 @@
+/**
+ * Шапка. Прослойка серверных функций: на клиенте подкладывает bearer превью, на сервере достаёт userId. В APK серверные функции не исполняются.
+ * Без неё закладки и прогресс в БД не узнают хозяина. При включённом входе гость получает отказ. При выключенном — dev-user, если нет боевой БД.
+ * Импорт *.server только из server-колбэка, иначе Vite утащит сервер в браузер.
+ */
+
 import { createMiddleware } from "@tanstack/react-start";
 
+/**
+ * Вешают на createServerFn. context.userId — единственный id, которому можно верить. Не брать id из аргумента клиента. Чужой учёт с этим не смешивать.
+ */
 /**
  * Auth middleware for server functions — the standard way to get the caller's
  * verified user id. When deployed the session cookie is same-origin and rides

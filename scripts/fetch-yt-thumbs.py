@@ -1,6 +1,10 @@
 #!/usr/bin/env python3
 # Скачивает обложки YouTube в public/thumbs/{код}.jpg
 # Имена берутся из videos.json → thumb (s01e00.jpg, song-nlo.jpg и т.д.).
+# Зачем: положить jpeg обложек рядом с роликами, чтобы двор не тянул их с ютуба.
+# Когда: вручную, если в videos.json появился ролик без файла в public/thumbs.
+# Нельзя сломать: уже лежащий jpeg крупнее 4000 байт не перекачивается.
+# Ещё нельзя писать не-jpeg: is_jpeg режет заглушки и HTML-страницы ошибок.
 from __future__ import annotations
 
 import json
@@ -18,10 +22,12 @@ UA = (
 QUALITIES = ("sddefault.jpg", "hqdefault.jpg", "mqdefault.jpg", "maxresdefault.jpg")
 
 
+# Настоящий кадр: сигнатура JPEG и размер больше заглушки YouTube.
 def is_jpeg(data: bytes) -> bool:
     return len(data) > 4000 and data[:2] == b"\xff\xd8"
 
 
+# Один URL. Промах печатается в stderr и не роняет весь прогон.
 def fetch(url: str) -> bytes | None:
     req = urllib.request.Request(
         url,
@@ -40,6 +46,7 @@ def fetch(url: str) -> bytes | None:
         return None
 
 
+# Перебирает качество и оба хоста картинок. Первая живая обложка побеждает.
 def grab(vid: str) -> bytes | None:
     for q in QUALITIES:
         for host in ("i.ytimg.com", "img.youtube.com"):
@@ -49,6 +56,7 @@ def grab(vid: str) -> bytes | None:
     return None
 
 
+# Куда класть файл: только thumb вида /thumbs/имя.jpg. Чужой путь отбрасывается.
 def dest_for(v: dict) -> Path | None:
     thumb = str(v.get("thumb") or "").split("?", 1)[0]
     if thumb.startswith("/thumbs/") and thumb.endswith(".jpg"):
@@ -56,6 +64,7 @@ def dest_for(v: dict) -> Path | None:
     return None
 
 
+# Качает недостающие обложки роликов. Картинки-посты и tg-id пропускает.
 def main() -> int:
     OUT.mkdir(parents=True, exist_ok=True)
     videos = json.loads(VIDEOS.read_text(encoding="utf-8"))

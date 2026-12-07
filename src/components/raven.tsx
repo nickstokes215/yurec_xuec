@@ -1,7 +1,10 @@
+// Шутка Гоши: чёрный кадр, «РЕВЭЛ» и карканье. Хост монтирует AppShell, старт — событие yurec-raven.
+// Нельзя сломать modal-lock и yurecBack: пять секунд экран занят, «назад» гасит шутку, а не уходит со страницы.
 import { useEffect, useState } from "react";
 
 const MS = 5000;
 
+// Звук можно выключить в настройках. Если абсолютный путь не взялся, пробуем ещё относительный.
 function playKar() {
   try {
     if (localStorage.getItem("yurec-sound") === "0") return null;
@@ -30,6 +33,7 @@ export function RavenHost() {
     return () => window.removeEventListener("yurec-raven", start);
   }, []);
 
+  // Пока шутка идёт, скролл заперт, «назад» её снимает, звук глушится в очистке.
   useEffect(() => {
     if (!on) return;
     const html = document.documentElement;

@@ -1,4 +1,10 @@
 /**
+ * Шапка. Серверный Better Auth только для превью и деплоя. В APK этот файл не исполняется: там нет Node, pg и PGLite-сессии.
+ * Сессия — своя, на /api/auth, брокер Grok лишь проводит Google и X. Имя куки SESSION_TOKEN_COOKIE трогать нельзя. Превью без инъекции берёт клиента из preview.ts.
+ * Не импортировать этот модуль из клиента. Схему провайдеров и флаг email/password (он живёт в email-password.ts) не перекраивать.
+ */
+
+/**
  * Self-hosted Better Auth for THIS app (server-only).
  *
  * Pre-wired for live preview + deploy — do not rewrite this file. To enable
@@ -79,6 +85,9 @@ const grokIssuer = env("GROK_AUTH_ISSUER") ?? GROK_ISSUER_DEFAULT;
 const grokClientId = env("GROK_AUTH_CLIENT_ID") ?? PREVIEW_CLIENT_ID;
 const grokClientSecret = env("GROK_AUTH_CLIENT_SECRET") ?? PREVIEW_CLIENT_SECRET;
 
+/**
+ * Есть ли чем входить: не выключен флаг и задан провайдер. Ложь при VITE_AUTH_ENABLED=false. Это не ключ localStorage. Чужой учёт с этим не смешивать.
+ */
 /** True when federated sign-in is active (real auth is enforced). */
 export const authConfigured =
   !authDisabled && Boolean(grokClientId && grokClientSecret);
@@ -142,6 +151,9 @@ const database = databaseUrl
   ? new Pool({ connectionString: databaseUrl })
   : { dialect: pgliteDialect(() => getPglite()), type: "postgres" as const };
 
+/**
+ * Имя куки сессии. Менять нельзя: браузер и сервер ищут одну и ту же строку. В APK её нет.
+ */
 /** Session token cookie name — also read by the live-preview popup completion page. */
 export const SESSION_TOKEN_COOKIE = "__Host-grok-auth.session_token";
 
@@ -168,6 +180,9 @@ const grokOAuthPlugin = authConfigured
       })),
     })
   : null;
+/**
+ * Собранный betterAuth. Серверные функции берут сессию через него. В APK объект не создаётся.
+ */
 
 export const auth = betterAuth({
   baseURL,
@@ -243,11 +258,17 @@ export const auth = betterAuth({
     tanstackStartCookies(),
   ],
 });
+/**
+ * Достаёт куку сессии из запроса. null, если куки нет. Bearer превью идёт другим путём, через verify.server.
+ */
 
 export function readSessionToken(): string | null {
   return getCookie(SESSION_TOKEN_COOKIE) ?? null;
 }
 
+/**
+ * Реэкспорт, чтобы сервер и клиент делили один список. Второй список сломает кнопки и callback. Чужой учёт с этим не смешивать.
+ */
 // Re-exported for convenience; the array lives in the dependency-free
 // `providers.ts` so the client can import it too.
 export { GROK_PROVIDERS } from "./providers";

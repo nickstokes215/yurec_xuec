@@ -1,6 +1,11 @@
 import UIKit
 import WebKit
 
+// Веб-оболочка IPA: локальный www, а если его нет — GitHub Pages.
+// Зачем: показать двор внутри WKWebView без своего UI, кроме алертов JS.
+// Когда: AppDelegate ставит этот контроллер корнем при старте.
+// Нельзя сломать: __SHELL_VER__ берётся из бандла, номер двора на экране живёт в www.
+// Ещё нельзя пускать http внутрь webview — внешние ссылки открывает система.
 final class WebViewController: UIViewController {
     private static let pagesURL = URL(string: "https://nickstokes215.github.io/yurec_xuec/")!
     private var webView: WKWebView!
@@ -8,6 +13,7 @@ final class WebViewController: UIViewController {
 
     override var preferredStatusBarStyle: UIStatusBarStyle { statusBarStyle }
 
+    // Конфиг webview: JS включён, версия оболочки вшивается до документа.
     override func loadView() {
         let config = WKWebViewConfiguration()
         config.websiteDataStore = .default()
@@ -18,6 +24,7 @@ final class WebViewController: UIViewController {
         }
 
         let ver = (Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String) ?? "?"
+        // Версия оболочки из MARKETING_VERSION. Номер двора на экране всё равно из www.
         let flag = WKUserScript(
             source: "window.__NATIVE_SHELL__='ios';window.__SHELL_VER__='\(ver)';",
             injectionTime: .atDocumentStart,
@@ -54,6 +61,7 @@ final class WebViewController: UIViewController {
 
     override func viewDidLoad() {
         super.viewDidLoad()
+        // Сначала локальный index.html из www. Pages — только запас, если файла нет.
         loadHome()
         NotificationCenter.default.addObserver(
             self,
@@ -63,6 +71,7 @@ final class WebViewController: UIViewController {
         )
     }
 
+    // Локальный www в бандле. Нет index.html — идём на GitHub Pages, не на пустой экран.
     private func loadHome() {
         if let url = Bundle.main.url(forResource: "index", withExtension: "html", subdirectory: "www") {
             webView.loadFileURL(url, allowingReadAccessTo: url.deletingLastPathComponent())
@@ -71,12 +80,14 @@ final class WebViewController: UIViewController {
         webView.load(URLRequest(url: Self.pagesURL))
     }
 
+    // После фона, если страница так и не открылась, грузим двор ещё раз.
     @objc private func appDidBecomeActive() {
         if webView.url == nil { loadHome() }
     }
 }
 
 extension WebViewController: WKNavigationDelegate {
+    // file/blob остаются в приложении. http, почта и звонок уходят в систему.
     func webView(
         _ webView: WKWebView,
         decidePolicyFor navigationAction: WKNavigationAction,
@@ -99,12 +110,14 @@ extension WebViewController: WKNavigationDelegate {
         decisionHandler(.allow)
     }
 
+    // Процесс webview умер — поднимаем двор заново, а не оставляем чёрный экран.
     func webViewWebContentProcessDidTerminate(_ webView: WKWebView) {
         loadHome()
     }
 }
 
 extension WebViewController: WKUIDelegate {
+    // target=_blank не открывает второе окно: ссылка уходит наружу.
     func webView(
         _ webView: WKWebView,
         createWebViewWith configuration: WKWebViewConfiguration,
@@ -117,6 +130,7 @@ extension WebViewController: WKUIDelegate {
         return nil
     }
 
+    // alert() со страницы двора. Без completionHandler JS зависнет.
     func webView(
         _ webView: WKWebView,
         runJavaScriptAlertPanelWithMessage message: String,
@@ -128,6 +142,7 @@ extension WebViewController: WKUIDelegate {
         present(ac, animated: true)
     }
 
+    // confirm() со страницы: «Отмена» даёт false, «OK» — true.
     func webView(
         _ webView: WKWebView,
         runJavaScriptConfirmPanelWithMessage message: String,
@@ -140,6 +155,7 @@ extension WebViewController: WKUIDelegate {
         present(ac, animated: true)
     }
 
+    // prompt(): отмена возвращает nil, иначе текст поля. Пустой ввод — не nil.
     func webView(
         _ webView: WKWebView,
         runJavaScriptTextInputPanelWithPrompt prompt: String,

@@ -1,3 +1,14 @@
+/**
+ * Шапка. Журнал стуков: ежедневный двор, обновление сборки, и для разработчика ещё Grok и Gemini.
+ * План каналов — localStorage «yurec-notes-plan» (JSON NotePlan: day, dev, gem, upd). Старый будильник дня ещё дублируется в «yurec-notes-clock» как ЧЧ:ММ.
+ * Мастер-выключатель — «yurec-notes-master», по умолчанию включён (не «0»). Проверка обновления на старте — «yurec-upd-boot», тоже по умолчанию включена.
+ * Когда последний раз стучали дню в режиме span — «yurec-notes-at». Что разрешение уже спрашивали — «yurec-notes-asked». Короткий повторный загляд обновления — «yurec-notes-peek».
+ * Какой тег релиза уже показали — «yurec-notes-told». Сравнение номеров делает cmpVer, не строка и не localeCompare.
+ * Если у моста есть notesPlan, веб-таймеры не ставятся: расписание держит Android. Иначе Notification и setTimeout.
+ * Каналы dev и gem молчат без isDeveloper(). Режим span у них насильно становится clock. У дня span — это «раз в сутки от прошлого стука», не будильник.
+ * Зовут app-shell (notesBoot) и экран настроек. Перепутать план с часами — будильник дня разъедется с каналом обновлений.
+ */
+
 import { APP_VERSION } from "@/data/catalog";
 import { devChatUrl, isDeveloper } from "@/lib/use-settings";
 
@@ -32,6 +43,9 @@ const LINES: Line[] = [
   { title: "Бонус", text: "Спецвыпуск лежит отдельно. Пять минут, и медаль ближе.", route: "/" },
   { title: "Партия", text: "Один розыгрыш в Помойкоболе. После гола можно закрыть.", route: "/game/av" },
 ];
+/**
+ * Куда тап канала Gemini открывает браузер или YurecNative.openGemini. Это не ключ плана. Чужой учёт с этим не смешивать.
+ */
 
 export const GEMINI_URL = "https://gemini.google.com";
 
@@ -46,10 +60,22 @@ const GEM_LINES: Line[] = [
   { title: "Разработка в Gemini", text: "Gemini свободен. Другой подход к делу, не тот же самый чат.", route: "/settings", url: GEMINI_URL },
   { title: "Разработка в Gemini", text: "День сброса Gemini. Новые идеи сами себя не придумают.", route: "/settings", url: GEMINI_URL },
 ];
+/**
+ * «span» — интервал суток, «clock» — минута от полуночи, «random» — новая минута после каждого стука. span для dev, gem и upd при чтении плана подменяется на clock. Чужой учёт с этим не смешивать.
+ */
 
 export type NoteMode = "span" | "clock" | "random";
+/**
+ * Какой канал проверить кнопкой: all, day, dev, gem, upd. all без лицензии разработчика уезжает в мост как public. Чужой учёт с этим не смешивать.
+ */
 export type NoteKind = "all" | "day" | "dev" | "gem" | "upd";
+/**
+ * Один канал плана: on, mode, min (минуты 0…1439 или −1 у span), необязательная date ГГГГ-ММ-ДД для разового стука dev/gem. Чужой учёт с этим не смешивать.
+ */
 export type NoteChan = { on: boolean; mode: NoteMode; min: number; date?: string };
+/**
+ * Четыре канала сразу. В «yurec-notes-plan» лежит целиком. Потеря поля upd или day ломает свой канал, чужие asChan подставит из blankPlan. Чужой учёт с этим не смешивать.
+ */
 export type NotePlan = { day: NoteChan; dev: NoteChan; gem: NoteChan; upd: NoteChan };
 type NoteId = "day" | "dev" | "gem" | "upd";
 
@@ -69,6 +95,9 @@ function bridge(): Native | null {
 }
 
 const timers: Record<NoteId, number> = { day: 0, dev: 0, gem: 0, upd: 0 };
+/**
+ * «ЧЧ:ММ» → минуты от полуночи, иначе −1. Час > 23 или минута > 59 тоже −1. Это разбор, не запись ключа. Чужой учёт с этим не смешивать.
+ */
 
 export function notesMinutes(hhmm: string): number {
   const m = /^(\d{2}):(\d{2})$/.exec(hhmm);
@@ -78,6 +107,9 @@ export function notesMinutes(hhmm: string): number {
   if (h > 23 || min > 59) return -1;
   return h * 60 + min;
 }
+/**
+ * Обратно в «ЧЧ:ММ». Вне 0…1439 отдаёт «08:00», чтобы битый будильник не стал 25:00.
+ */
 
 export function notesHHMM(min: number): string {
   if (min < 0 || min > 1439) return "08:00";
@@ -85,6 +117,9 @@ export function notesHHMM(min: number): string {
   const m = min % 60;
   return String(h).padStart(2, "0") + ":" + String(m).padStart(2, "0");
 }
+/**
+ * Случайная минута суток для режима random. Пишет её уже setNotesPlan через writePlan, сама в ключ не лезет.
+ */
 
 export function rollMinute(): number {
   return Math.floor(Math.random() * 1440);
@@ -120,6 +155,9 @@ function asChan(raw: unknown, fallback: NoteChan): NoteChan {
   if (date) next.date = date;
   return next;
 }
+/**
+ * «yurec-notes-master» !== «0». Выкл глушит все четыре канала и веб, и флаг моста. Чужой учёт с этим не смешивать.
+ */
 
 export function readNotesMaster() {
   try {
@@ -128,6 +166,9 @@ export function readNotesMaster() {
     return true;
   }
 }
+/**
+ * «yurec-upd-boot» !== «0». Это отдельный тумблер заглядывания обновления, не канал upd в плане. Оба должны быть включены, иначе peekUpdate молчит. Чужой учёт с этим не смешивать.
+ */
 
 export function readBootUpdate() {
   try {
@@ -150,6 +191,9 @@ function pushNativeFlags() {
     /* мост молчит */
   }
 }
+/**
+ * Пишет мастер и зовёт мост notesMaster / notesBootCheck. Выключение снимает четыре таймера и не вооружает их снова.
+ */
 
 export function setNotesMaster(on: boolean) {
   try {
@@ -167,6 +211,9 @@ export function setNotesMaster(on: boolean) {
   }
   armWeb(false);
 }
+/**
+ * Пишет «yurec-upd-boot» и снова пушит флаги моста. План каналов не трогает. Чужой учёт с этим не смешивать.
+ */
 
 export function setBootUpdate(on: boolean) {
   try {
@@ -176,6 +223,9 @@ export function setBootUpdate(on: boolean) {
   }
   pushNativeFlags();
 }
+/**
+ * Читает «yurec-notes-plan». Битый JSON — blankPlan: день либо со старых часов «yurec-notes-clock», либо span. Если date случайно лежит на upd, её переносят на dev и план переписывают.
+ */
 
 export function readNotesPlan(): NotePlan {
   const fb = blankPlan();
@@ -201,6 +251,9 @@ export function readNotesPlan(): NotePlan {
     return fb;
   }
 }
+/**
+ * Только день, и только если он не span и min >= 0. Иначе пустая строка. Это вид для старого поля, источник правды уже план. Чужой учёт с этим не смешивать.
+ */
 
 export function readNotesClock(): string {
   const day = readNotesPlan().day;
@@ -217,6 +270,9 @@ function writePlan(plan: NotePlan) {
     /* память закрыта */
   }
 }
+/**
+ * Кладёт ЧЧ:ММ в день как clock либо, если разбор дал −1, включает дню span. Остальные каналы не затирает.
+ */
 
 export function setNotesClock(hhmm: string) {
   const plan = readNotesPlan();
@@ -224,6 +280,9 @@ export function setNotesClock(hhmm: string) {
   plan.day = mins < 0 ? { on: true, mode: "span", min: -1 } : { on: true, mode: "clock", min: mins };
   setNotesPlan(plan);
 }
+/**
+ * Пишет план, синхронизирует notesDev и отдаёт JSON мосту notesPlan. Ответ моста, если в нём есть day, перечитывается и пишется обратно. Без моста вооружает веб-таймеры.
+ */
 
 export function setNotesPlan(next: NotePlan): NotePlan {
   syncNativeDev();
@@ -295,6 +354,9 @@ function show(line: Line, tag: string) {
 
 const PEEK_AT = "yurec-notes-peek";
 let peekWatch = false;
+/**
+ * Строка разрешения: мост notesPerm либо Notification.permission, либо «нет». В ключи не пишет. Чужой учёт с этим не смешивать.
+ */
 
 export function notesPermission(): string {
   const native = bridge() as (ReturnType<typeof bridge> & { notesPerm?: () => string }) | null;
@@ -308,10 +370,16 @@ export function notesPermission(): string {
   if (typeof Notification === "undefined") return "нет";
   return Notification.permission;
 }
+/**
+ * Короткая русская расшифровка granted и всего остального. Для подписи в настройках. Чужой учёт с этим не смешивать.
+ */
 
 export function notesPermText(how: string) {
   return how === "granted" ? "Сейчас разрешены. Система пускает." : "Сейчас нет. Система не пускает.";
 }
+/**
+ * Не чаще раза в десять минут («yurec-notes-peek») заглядывает, не вышла ли сборка. Молчит, если мастер выкл, boot выкл, есть нативный notesPlan, нет разрешения или канал upd выключен. Чужой учёт с этим не смешивать.
+ */
 
 export function peekUpdate() {
   if (!readNotesMaster() || !readBootUpdate()) return;
@@ -336,6 +404,14 @@ function watchPeek() {
     if (document.visibilityState === "visible") peekUpdate();
   });
 }
+/**
+ * cmpVer сравнивает номера сборок по точкам, как числа, не как строки.
+ * «1.10» новее «1.9», потому что сравниваются 10 и 9. Пустой кусок считается нулём, поэтому «1.2» и «1.2.0» равны.
+ * Возвращает разность кусков: отрицательное, когда номер a меньше номера b, ноль если равны, положительное когда a новее.
+ * checkUpdateWeb зовёт cmpVer(тег с GitHub без ведущей v, APP_VERSION из каталога) и стучит только когда результат больше нуля.
+ * Уже показанный тег лежит в «yurec-notes-told». Перепутать порядок аргументов — стук уйдёт на старую сборку или замолчит на новой.
+ * localeCompare здесь нельзя: «1.9» строкой окажется «новее» «1.10».
+ */
 
 function cmpVer(a: string, b: string) {
   const as = a.split(".");
@@ -461,6 +537,9 @@ function armChan(id: NoteId, chan: NoteChan, forceNextDay: boolean) {
     armChan(id, readNotesPlan()[id], true);
   }, waitMs(min, forceNextDay));
 }
+/**
+ * Старт из app-shell. Пушит флаги моста. Если мастер выкл — гасит таймеры. Если есть notesPlan, отдаёт план Android и веб не вооружает. Иначе один раз спрашивает Notification и пишет «yurec-notes-asked».
+ */
 
 export async function notesBoot() {
   pushNativeFlags();
@@ -520,6 +599,9 @@ export async function notesBoot() {
     /* браузер не дал */
   }
 }
+/**
+ * Ручная просьба разрешения. Нативный notesAsk, если мост есть, иначе Notification.requestPermission. Успех вооружает веб и peek. Возвраты: ok, denied, fail, «нет». Чужой учёт с этим не смешивать.
+ */
 
 export async function notesAsk(): Promise<string> {
   const native = bridge();
@@ -545,6 +627,9 @@ export async function notesAsk(): Promise<string> {
     return "fail";
   }
 }
+/**
+ * Диагностический стук, не настоящий релиз. dev и gem без isDeveloper возвращают locked. Мост notesTestKind получает public, если all попросили без лицензии разработчика. Образцы не пишут «yurec-notes-told». Чужой учёт с этим не смешивать.
+ */
 
 export async function notesTest(kind: NoteKind = "all"): Promise<string> {
   syncNativeDev();
@@ -607,6 +692,9 @@ export async function notesTest(kind: NoteKind = "all"): Promise<string> {
   });
   return "ok";
 }
+/**
+ * Текст под кнопкой проверки по коду возврата notesTest и notesAsk. Хранилище не трогает. locked напоминает, что каналы разработки закрыты без кода разработчика. Чужой учёт с этим не смешивать.
+ */
 
 export function notesHint(how: string) {
   if (how === "ok") return isDeveloper()

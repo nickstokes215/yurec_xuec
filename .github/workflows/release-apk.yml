@@ -1,5 +1,10 @@
 # Только кнопка. Тег теперь поднимает workflow «Релиз» (APK+IPA+EXE).
+# Уточнение поверх строки выше: по тегу «Релиз» кладётся только APK.
+# IPA, EXE и DEB этот тег не собирает — у них свои кнопки workflow_dispatch.
 # Этот файл — запасной: положить уже лежащий public/yurec_xuec.apk в Release.
+# Зачем: не пересобирать APK, если бинарник уже в репозитории.
+# Когда: только вручную. По тегу workflow не стартует.
+# Нельзя сломать: файл берётся из public/, versionCode и gradle здесь не трогаются.
 name: Релиз APK
 
 on:
@@ -9,9 +14,11 @@ permissions:
   contents: write
 
 jobs:
+  # Кладёт готовый APK в GitHub Release. Сборки android здесь нет.
   apk:
     runs-on: ubuntu-latest
     steps:
+      # Узкий checkout: APK, changelog и текст релиза. Исходники android не нужны.
       - uses: actions/checkout@v4
         with:
           sparse-checkout: |
@@ -21,6 +28,7 @@ jobs:
             scripts/release-body.py
           sparse-checkout-cone: false
 
+      # Бирка и имя релиза — version из changelog, не versionCode.
       - id: ver
         run: |
           python3 - <<'PY'
@@ -31,14 +39,17 @@ jobs:
               f.write(f"tag={ver}\n")
           PY
 
+      # Без файла в public/ релиз не выпускаем: собирать APK этот workflow не умеет.
       - name: Проверка APK
         run: |
           test -f public/yurec_xuec.apk
           ls -lh public/yurec_xuec.apk
 
+      # Тот же текст, что у канонического «Релиза»: RELEASE.md и пункт changelog.
       - name: Текст релиза
         run: python3 scripts/release-body.py "${{ steps.ver.outputs.version }}" > release-body.md
 
+      # В релиз уходит только уже лежащий APK. IPA, EXE и DEB сюда не кладутся.
       - uses: softprops/action-gh-release@v2
         with:
           tag_name: ${{ steps.ver.outputs.tag }}

@@ -1,4 +1,10 @@
 /**
+ * Шапка. Гостевая сторона postMessage между grok и песочницей превью. Канал «grok-preview-bridge», версия 1. В обычном браузере и в APK установка — пустышка, если родителя нет.
+ * Пути навигации проверяет isSafeBridgePath: только один ведущий слэш, без схемы и без обратного слэша. Иначе хост мог бы увести превью на чужой сайт.
+ * Ключей двора нет. Схему конверта (channel, version, type) не менять. Чужой учёт с этим не смешивать.
+ */
+
+/**
  * Guest side of the grok-web ↔ sandbox preview postMessage bridge.
  *
  * Activates only when this page is framed by an allowlisted Grok embedder.
@@ -7,14 +13,23 @@
 
 import { z } from "zod";
 import { resolveParentEmbedderOrigin } from "./preview-embedder-origin";
+/**
+ * Реэкспорт проверок origin, чтобы хост брал их из одного модуля с мостом. Чужой учёт с этим не смешивать.
+ */
 
 export {
   isGrokEmbedderOrigin,
   isSandboxPreviewGuestHost,
   resolveParentEmbedderOrigin,
 } from "./preview-embedder-origin";
+/**
+ * Имя канала сообщений. Чужое имя — конверты игнорируются. Чужой учёт с этим не смешивать.
+ */
 
 export const PREVIEW_BRIDGE_CHANNEL = "grok-preview-bridge" as const;
+/**
+ * Число 1. Более старый или чужой version конверт не примет. Чужой учёт с этим не смешивать.
+ */
 export const PREVIEW_BRIDGE_VERSION = 1 as const;
 
 const EnvelopeSchema = z.object({
@@ -36,6 +51,9 @@ const HistorySchema = EnvelopeSchema.extend({
   type: z.literal("history"),
   delta: z.union([z.literal(-1), z.literal(1)]),
 });
+/**
+ * Необязательные navigate и список путей для подсказок хоста. Нет navigate — fallback на history. Чужой учёт с этим не смешивать.
+ */
 
 export type PreviewHostBridgeOptions = {
   /** Prefer the app router when available; falls back to history.pushState. */
@@ -43,6 +61,9 @@ export type PreviewHostBridgeOptions = {
   /** Best-effort registered paths for host autosuggest (may be empty). */
   getRoutePaths?: () => string[];
 };
+/**
+ * Путь безопасен для push внутри превью. // и \ отвергаются. Это не путь localStorage. Чужой учёт с этим не смешивать.
+ */
 
 export function isSafeBridgePath(path: string): boolean {
   if (!path.startsWith("/") || path.startsWith("//") || path.includes("\\")) {
@@ -56,6 +77,9 @@ export function isSafeBridgePath(path: string): boolean {
   }
 }
 
+/**
+ * Вешает слушатель и отдаёт функцию снятия. Вне Grok-родителя сразу пустая отписка. Зовут корень превью.
+ */
 /**
  * Install host↔guest messaging. Returns a dispose function.
  * Noops (returns a no-op dispose) when not embedded under a Grok parent.
@@ -246,6 +270,9 @@ export function installPreviewHostBridge(
   };
 }
 
+/**
+ * Достаёт пути из дерева роутера для подсказки хоста. Битое дерево — пустой список, не бросает в чат.
+ */
 /** Collect static path patterns from a TanStack route tree (best-effort). */
 export function collectRoutePathsFromTree(routeTree: unknown): string[] {
   const paths = new Set<string>();

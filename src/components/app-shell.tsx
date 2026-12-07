@@ -1,3 +1,5 @@
+// Оболочка «Жизнь Юрца»: шапка, сцена, нижнее меню и оверлеи двора. Монтирует её __root.tsx вокруг всех страниц.
+// Нельзя сломать data-wide при ширине ≥560, av-nodock у игр и 3D, цепочку yurecBack и ход сцены: сдвиг предка морозит холст.
 import { Link, useNavigate, useRouterState } from "@tanstack/react-router";
 import {
   BookOpen,
@@ -39,6 +41,7 @@ import { useHideRub } from "@/lib/use-settings";
 import { noteVisit } from "@/lib/use-achievements";
 import { useBookmarksNav, useInfoNav, useZashNav, useAiNav, useAiTop, useCitatsNav, applyStoredIcon, useAppIcon, APP_ICONS, applyKeepAwake } from "@/lib/use-settings";
 
+// Лицензия берётся из localStorage. Её же смотрит шапка, чтобы спрятать «₽».
 function hasLicense() {
   try {
     return localStorage.getItem("yurec-license") === "1" || localStorage.getItem("yurec-dev") === "1";
@@ -47,6 +50,7 @@ function hasLicense() {
   }
 }
 
+// Живой флаг: обновляется по yurec-license-changed и storage, не только при заходе.
 function useLicensed() {
   const [on, setOn] = useState(hasLicense);
   useEffect(() => {
@@ -61,6 +65,8 @@ function useLicensed() {
   return on;
 }
 
+// Раз в неделю спрашивает, нравится ли сборник. Монтирует её сама оболочка, в конце дерева.
+// Если уже открыт тур или новость — вопрос не всплывает. Ответ ведёт на донат или в письмо о баге.
 function LikeHost() {
   const navigate = useNavigate();
   const [open, setOpen] = useState(false);
@@ -75,6 +81,7 @@ function LikeHost() {
       } catch {
         at = 0;
       }
+      // Первый заход только ставит метку. Пока неделя не прошла — молчим.
       if (!at) {
         try {
           localStorage.setItem(key, String(Date.now()));
@@ -132,6 +139,7 @@ function LikeHost() {
     </div>
   );
 }
+// Нижние вкладки. Какие из них видны, решают настройки: закладки, цитатник, AI, зашквары, инфо.
 const NAV = [
   { to: "/", label: "Сборник", icon: BookOpen },
   { to: "/citats", label: "Цитатник", icon: Quote },
@@ -144,6 +152,7 @@ const NAV = [
   { to: "/about", label: "Инфо", icon: Info },
 ] as const;
 
+// Второй ряд дока. Он живёт только внутри раздела медиа.
 const MEDIA_NAV = [
   { to: "/videos/video", label: "Видео", icon: Film },
   { to: "/videos/shorts", label: "Shorts", icon: RectangleVertical },
@@ -153,6 +162,7 @@ const MEDIA_NAV = [
   { to: "/videos/other", label: "Другое", icon: Images },
 ] as const;
 
+// Вкладки против «листов» поверх: настройки, донат, паспорт и прочий быт не считаются сменой таба.
 const YX_TABS = ["/", "/citats", "/videos", "/game", "/chat", "/characters", "/saved", "/zashkvary", "/about"];
 const YX_SHEETS = ["/settings", "/donate", "/passport", "/changelog", "/ideas", "/apk", "/channel", "/offline", "/wall"];
 
@@ -174,6 +184,7 @@ function yxGame(p: string) {
   return p === "/game" || p.startsWith("/game/");
 }
 
+// Вид хода сцены. Игры всегда none: сдвиг предка морозит холст WebView, это нельзя менять.
 function yxRouteKind(from: string, to: string) {
   const a = yxNorm(from);
   const b = yxNorm(to);
@@ -193,6 +204,7 @@ function yxRouteKind(from: string, to: string) {
   return "fade";
 }
 
+// Корень превью. Дети — страница маршрута. Вокруг неё шапка, док и все хосты двора.
 export function AppShell({ children }: { children: ReactNode }) {
   const pathname = useRouterState({ select: (s) => s.location.pathname });
   const navigate = useNavigate();
@@ -207,11 +219,13 @@ export function AppShell({ children }: { children: ReactNode }) {
   const hideRub = useHideRub();
   const icon = useAppIcon();
   const iconMeta = APP_ICONS.find((x) => x.id === icon.id) || APP_ICONS[0];
+  // Иконка, «не гасить экран» и заметки. Всё это берётся один раз при старте оболочки.
   useEffect(() => {
     applyStoredIcon();
     applyKeepAwake();
     void notesBoot();
   }, []);
+  // Выделение текста живёт только в читалке и полях. Везде ещё снимаем, чтобы не таскали интерфейс.
   useEffect(() => {
     function keepStoryOnly() {
       const sel = window.getSelection();
@@ -225,9 +239,11 @@ export function AppShell({ children }: { children: ReactNode }) {
     document.addEventListener("selectionchange", keepStoryOnly);
     return () => document.removeEventListener("selectionchange", keepStoryOnly);
   }, []);
+  // Визит в зашквары: путь берётся при каждой смене маршрута.
   useEffect(() => {
     noteVisit(pathname);
   }, [pathname]);
+  // Складной экран и планшет: data-wide=1, когда ширина ≥560. От атрибута пляшут сетки в styles.css.
   useEffect(() => {
     function syncWide() {
       const w = Math.max(
@@ -247,6 +263,7 @@ export function AppShell({ children }: { children: ReactNode }) {
       window.visualViewport?.removeEventListener("resize", syncWide);
     };
   }, []);
+  // Пункты дока после настроек. Спрятанный раздел сюда не попадает, даже если маршрут ещё открыт.
   const navItems = NAV.filter(
     (i) =>
       (i.to !== "/saved" || showBooks) &&
@@ -255,6 +272,7 @@ export function AppShell({ children }: { children: ReactNode }) {
       (i.to !== "/chat" || showAi) &&
       (i.to !== "/about" || showInfo),
   );
+  // Читалка прячет шапку и док. Помойкобол, Алконоид и «Своя» ещё вешают av-nodock — док уезжает совсем.
   const isReader = pathname.startsWith("/story/");
   const hideChrome = isReader;
   const hideDock = pathname === "/game/av" || pathname.startsWith("/game/av") || pathname === "/game/ark" || pathname.startsWith("/game/ark") || pathname === "/game/svoya" || pathname.startsWith("/game/svoya");
@@ -263,6 +281,7 @@ export function AppShell({ children }: { children: ReactNode }) {
   const showToTop = pathname === "/" || isMedia;
   const skipScrollSave = useRef(false);
 
+  // Класс на html и body: стили прячут [data-app-dock]. Снятие — обязательная очистка, иначе док пропадёт везде.
   useEffect(() => {
     document.documentElement.classList.toggle("av-nodock", hideDock);
     document.body.classList.toggle("av-nodock", hideDock);
@@ -272,6 +291,7 @@ export function AppShell({ children }: { children: ReactNode }) {
     };
   }, [hideDock]);
 
+  // Повторный тап по вкладке. Флаг не даёт эффекту скролла тут же записать старую позицию.
   function jumpTop(key: string) {
     skipScrollSave.current = true;
     try {
@@ -290,6 +310,7 @@ export function AppShell({ children }: { children: ReactNode }) {
     }, 400);
   }
 
+  // Последняя игра, чтобы тап «Игры» вёл обратно в неё, а не на витрину.
   useEffect(() => {
     if (!pathname.startsWith("/game")) return;
     let last = "/game";
@@ -308,6 +329,7 @@ export function AppShell({ children }: { children: ReactNode }) {
 
   const pathRef = useRef(pathname);
   pathRef.current = pathname;
+  // Аппаратная «назад»: сначала оффлайн-плеер, потом прежний хозяин, потом кроссворд к списку сеток.
   useEffect(() => {
     const w = window as Window & { yurecBack?: () => boolean };
     const prev = w.yurecBack;
@@ -328,6 +350,7 @@ export function AppShell({ children }: { children: ReactNode }) {
     };
   }, [navigate]);
 
+  // Скролл сборника и медиа пишется в sessionStorage. Читалка и остальные экраны сюда не входят.
   useEffect(() => {
     rememberReturn(pathname);
     if (pathname.startsWith("/story/")) return;
@@ -365,6 +388,7 @@ export function AppShell({ children }: { children: ReactNode }) {
     };
   }, [pathname]);
 
+  // Класс хода (push/pop/tab/fade) вешается на .yx-stage. При reduced-motion хода нет.
   const navFx = useRef({ path: pathname, motion: "none" });
   const stageRef = useRef<HTMLDivElement>(null);
   if (navFx.current.path !== pathname) {
@@ -372,6 +396,7 @@ export function AppShell({ children }: { children: ReactNode }) {
     const reduce = typeof window !== "undefined" && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
     navFx.current = { path: pathname, motion: reduce ? "none" : yxRouteKind(from, pathname) };
   }
+  // Анимация один раз на путь. Снятие класса после animationend, запасной таймер — если событие не пришло.
   useLayoutEffect(() => {
     const el = stageRef.current;
     if (!el) return;
@@ -411,6 +436,7 @@ export function AppShell({ children }: { children: ReactNode }) {
       >
         {!hideChrome && (
           <header className="sticky top-0 z-20 flex h-14 items-center gap-3 border-b border-border bg-bg/92 px-4 backdrop-blur-sm">
+            {/* Шапка жива вне читалки. Баннер открывает зум, справа — лицензия, тема и настройки. */}
             <div className="flex min-w-0 items-center gap-2.5" data-tour="brand">
               <button
                 type="button"
@@ -487,6 +513,7 @@ export function AppShell({ children }: { children: ReactNode }) {
               !hideChrome && !hideDock && (isMedia ? "pb-[8.5rem]" : isChat ? "pb-0" : "pb-20"),
             )}
           >
+            {/* Сцена страницы. На неё вешается ход. Играм ход не дают — см. yxRouteKind. */}
             {children}
           </div>
         </div>
@@ -496,6 +523,7 @@ export function AppShell({ children }: { children: ReactNode }) {
             data-app-dock="1"
             className="fixed inset-x-0 bottom-0 z-20 mx-auto w-full max-w-[var(--app-max)] border-t border-border bg-bg/95 pb-[env(safe-area-inset-bottom)] backdrop-blur-sm"
           >
+            {/* Нижний док. В медиа сверху ещё ряд разделов. Повторный тап по активной вкладке крутит наверх. */}
             {isMedia ? (
               <ul className="dock-inner grid h-[3.6rem] grid-cols-6 border-b border-border px-0.5" aria-label="Разделы медиа">
                 {MEDIA_NAV.map((item) => {
@@ -534,6 +562,7 @@ export function AppShell({ children }: { children: ReactNode }) {
               navItems.length >= 7 ? "" : navItems.length >= 6 ? "grid-cols-6" : navItems.length === 5 ? "grid-cols-5" : "grid-cols-4",
             )}>
               {navItems.map((item) => {
+                // Подсветка не всегда «путь начинается с». Медиа включает газету, «Инфо» забирает быт и спрятанные зашквары.
                 const active =
                   item.to === "/"
                     ? pathname === "/"
@@ -550,6 +579,7 @@ export function AppShell({ children }: { children: ReactNode }) {
                       aria-label={item.label}
                       data-tour={`nav:${item.to}`}
                       onClick={(e) => {
+                        // Повторный тап не уходит со страницы: скролл вверх или сброс фильтра. «Игры» ещё помнят последнюю.
                         if (item.to === "/") {
                           if (pathname !== "/") return;
                           e.preventDefault();
@@ -663,6 +693,7 @@ export function AppShell({ children }: { children: ReactNode }) {
           </nav>
         )}
       </div>
+      {/* Оверлеи двора: зум, оффлайн-плеер, «наверх», салют, дождь, матрица, звёзды, тур, новость, крик и Гоша. */}
       <ZoomLayer />
       <OfflinePlayer />
       {showToTop ? <ScrollTop media={isMedia} /> : null}

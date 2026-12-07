@@ -1,3 +1,5 @@
+// Окно «Что нового» на текущую версию. Хост монтирует AppShell.
+// Нельзя сломать ключ yurec-news и приоритет тура: если экскурсия ещё сама вылезет, новость молчит и помечает версию прочитанной.
 import { useEffect, useState } from "react";
 import { useNavigate } from "@tanstack/react-router";
 import { APP_VERSION, CHANGELOG } from "@/data/catalog";
@@ -10,6 +12,7 @@ export function NewsHost() {
   const navigate = useNavigate();
   const row = CHANGELOG.find((item) => item.version === APP_VERSION) || CHANGELOG[0];
 
+  // Сверка версии. Текст берётся из каталога, отметка «уже видел» — из localStorage.
   useEffect(() => {
     if (shouldAutoTour()) {
       try {
@@ -28,6 +31,7 @@ export function NewsHost() {
     if (seen !== APP_VERSION) setOpen(true);
   }, []);
 
+  // Пока окно открыто, фон не скроллится: modal-lock и перехват touch/wheel вне карточки.
   useEffect(() => {
     if (!open) return;
     const html = document.documentElement;
@@ -54,6 +58,7 @@ export function NewsHost() {
     };
   }, [open]);
 
+  // «Понятно» только закрывает. «Вся история» ещё ведёт в журнал версий.
   function close(goHistory: boolean) {
     try {
       localStorage.setItem(NEWS_KEY, APP_VERSION);

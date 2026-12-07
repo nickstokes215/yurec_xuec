@@ -1,5 +1,10 @@
 const { contextBridge } = require("electron");
 
+// Мост в страницу: имя оболочки и версия из аргументов main.js.
+// Зачем: renderer без Node всё равно видит __YUREC_SHELL__.
+// Когда: Electron грузит preload до index.html.
+// Нельзя сломать: version — это app.getVersion(), не номер двора из www.
+// Ещё нельзя отдавать в страницу весь process: только эти два поля.
 let ver = "";
 let shell = process.platform === "win32" ? "win" : "linux";
 for (let i = 0; i < process.argv.length; i++) {

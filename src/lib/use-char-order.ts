@@ -1,3 +1,9 @@
+/**
+ * Шапка. Свой порядок героев по группам. Один ключ «yurec-char-order»: объект group → массив id.
+ * mergeCharOrder не теряет новых героев из кода и выкидывает id, которых больше нет. Пустой объект ключ удаляет.
+ * Зовут списки персонажей. Перепутать с «yurec-game-order» — герои встанут в порядке игр. Чужой учёт с этим не смешивать.
+ */
+
 import { useCallback, useSyncExternalStore } from "react";
 import { charactersForGroup, type Character } from "@/data/catalog";
 
@@ -45,6 +51,9 @@ function writeAll(map: Record<string, string[]>) {
   }
   emit();
 }
+/**
+ * Склейка сохранённого порядка и заводского. Сначала живые сохранённые, потом новенькие, которых в сейве не было. Чужой id из сейва отбрасывается.
+ */
 
 export function mergeCharOrder(saved: string[] | undefined, factory: string[]): string[] {
   const factorySet = new Set(factory);
@@ -75,6 +84,9 @@ export function mergeCharOrder(saved: string[] | undefined, factory: string[]): 
   }
   return result;
 }
+/**
+ * Герои группы уже в порядке пользователя. Группа обязана совпасть с charactersForGroup. Чужой учёт с этим не смешивать.
+ */
 
 export function orderedCharacters(group: string): Character[] {
   const factory = charactersForGroup(group);
@@ -85,12 +97,18 @@ export function orderedCharacters(group: string): Character[] {
     .map((id) => map.get(id))
     .filter((c): c is Character => Boolean(c));
 }
+/**
+ * Пишет порядок одной группы, остальные не затирает. Потом событие «yurec-char-order». Чужой учёт с этим не смешивать.
+ */
 
 export function setGroupOrder(group: string, ids: string[]) {
   const all = { ...readAll() };
   all[group] = ids.slice();
   writeAll(all);
 }
+/**
+ * Снимает весь ключ. Все группы снова заводские. Чужой учёт с этим не смешивать.
+ */
 
 export function resetCharOrder() {
   cache = {};
@@ -101,6 +119,9 @@ export function resetCharOrder() {
   }
   emit();
 }
+/**
+ * Хук чтения и записи. Серверный снимок — заводской порядок, без ключа. Чужой учёт с этим не смешивать.
+ */
 
 export function useCharOrder() {
   const stamp = useSyncExternalStore(

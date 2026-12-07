@@ -1,11 +1,42 @@
+/**
+ * Шапка. Открытка дня: холст 1080×1440, настройки в localStorage «yurec-postcard» (JSON PostcardPrefs).
+ * Пути лица и фона кодом собираются, файлы в public/postcards не «мёртвые»: их не импортируют, но loadImg тянет их по URL в рантайме.
+ * yurecFaceSrc: n = |roll| % 7. Ноль — фото героя yurec из каталога. Иначе «/postcards/face-N.jpg», N от 1 до 6. Файлы face-1.jpg … face-6.jpg должны лежать по этому пути.
+ * postcardSceneSrc: «/postcards/scene-K.jpg», K = (|seed| % 4) + 1, то есть scene-1.jpg … scene-4.jpg. drawPostcardPreview и sharePostcard оба грузят этот кадр и отдают его в paintPostcard как подложку.
+ * Если jpg не открылся, loadImg резолвит null и открытка всё равно рисуется, но путь всё равно живой — 404 не значит, что ссылка забыта.
+ * Папка сохранения — Pictures/ плюс path из настроек (по умолчанию Yurec_Xuec), в галерею через YurecNative.savePostcard. Зовут настройки и главная (через re-export yard-life).
+ * Перепутать face-N со scene-N — на открытке окажется портрет вместо двора или наоборот. Ключ «yurec-postcard» не путать с папкой path внутри JSON.
+ */
+
 import { getCharacter } from "@/data/catalog";
+/**
+ * Шрифт цитаты на холсте. «random» выбирается заново от seed. В ключ пишется id, не css-строка. Чужой учёт с этим не смешивать.
+ */
 
 export type PostFont = "random" | "serif" | "mono" | "script" | "sans" | "book";
+/**
+ * «day» — цитата дня, «custom» — свой текст не длиннее 280. Пустой custom всё равно падает обратно на day в postcardBody.
+ */
 export type PostText = "day" | "custom";
+/**
+ * Чьё лицо: speaker (герой цитаты), yurec (лица face-N), custom (data:image), none. custom без data:image при записи стирается.
+ */
 export type PostImage = "speaker" | "yurec" | "custom" | "none";
+/**
+ * jpg или png. Влияет на mime и расширение файла shotman-otkrytka, не на путь face/scene. Чужой учёт с этим не смешивать.
+ */
 export type PostFormat = "jpg" | "png";
+/**
+ * Бумага. «random» берёт любую из PAPERS от seed. id должен быть из POST_PAPERS, иначе readPostcard оставит умолчание.
+ */
 export type PostPaperId = "random" | "night" | "chalk" | "news" | "rain" | "rust" | "fridge" | "soviet" | "lino";
+/**
+ * Узор поверх бумаги. «random» — один из PATTERNS. quiet почти ничего не рисует, это тоже живой режим. Чужой учёт с этим не смешивать.
+ */
 export type PostPattern = "random" | "stars" | "dust" | "lines" | "rain" | "blots" | "bars" | "sun" | "grid" | "quiet";
+/**
+ * Весь JSON ключа «yurec-postcard»: включена ли открытка, шрифт, текст, лицо, формат, папка, бумага, узор, roll и проценты масштаба. Чужое поле при чтении игнорируется. Чужой учёт с этим не смешивать.
+ */
 
 export type PostcardPrefs = {
   on: boolean;
@@ -29,6 +60,9 @@ export type PostcardPrefs = {
 };
 
 const KEY = "yurec-postcard";
+/**
+ * Подписи шрифтов для настроек. id обязан совпасть с PostFont, иначе выбор не сохранится. Чужой учёт с этим не смешивать.
+ */
 
 export const POST_FONTS: { id: PostFont; label: string }[] = [
   { id: "random", label: "Случайный" },
@@ -38,6 +72,9 @@ export const POST_FONTS: { id: PostFont; label: string }[] = [
   { id: "mono", label: "Машинопись" },
   { id: "sans", label: "Гротеск" },
 ];
+/**
+ * Подписи бумаг. Случайный — отдельный id, не отсутствие ключа. Чужой учёт с этим не смешивать.
+ */
 
 export const POST_PAPERS: { id: PostPaperId; label: string }[] = [
   { id: "random", label: "Случайный" },
@@ -50,6 +87,9 @@ export const POST_PAPERS: { id: PostPaperId; label: string }[] = [
   { id: "soviet", label: "Советский" },
   { id: "lino", label: "Линолеум" },
 ];
+/**
+ * Подписи узоров, включая «Тихо». Чужой учёт с этим не смешивать.
+ */
 
 export const POST_PATTERNS: { id: PostPattern; label: string }[] = [
   { id: "random", label: "Случайный" },
@@ -88,6 +128,9 @@ const FONT_TPL: Record<Exclude<PostFont, "random">, string> = {
 };
 
 const PATTERNS: Exclude<PostPattern, "random">[] = ["stars", "dust", "lines", "rain", "blots", "bars", "sun", "grid", "quiet"];
+/**
+ * Заводские prefs: открытка включена, случайные шрифт, бумага и узор, лицо говорящего, jpg, папка Yurec_Xuec, roll 1, масштабы 100. Это не чтение ключа. Чужой учёт с этим не смешивать.
+ */
 
 export function defaultPostcard(): PostcardPrefs {
   return {
@@ -111,6 +154,9 @@ export function defaultPostcard(): PostcardPrefs {
     frame: 100,
   };
 }
+/**
+ * Режет путь папки: без .., без ведущих слэшей, без чужих символов, не длиннее 80. Пустое становится Yurec_Xuec. Букву ё в имени папки оставляет.
+ */
 
 export function cleanPostPath(raw: string) {
   let s = String(raw || "").replace(/\\/g, "/").trim().replace(/^\/+/, "").replace(/\.\./g, "");
@@ -118,6 +164,9 @@ export function cleanPostPath(raw: string) {
   s = s.slice(0, 80).trim();
   return s || "Yurec_Xuec";
 }
+/**
+ * Читает «yurec-postcard». Битый JSON — defaultPostcard. Проценты зажимает в свои рамки. Не путать с записью: эта функция ключ не меняет. Чужой учёт с этим не смешивать.
+ */
 
 export function readPostcard(): PostcardPrefs {
   const d = defaultPostcard();
@@ -147,6 +196,9 @@ export function readPostcard(): PostcardPrefs {
   }
   return d;
 }
+/**
+ * Сливает patch с прочитанным и пишет ключ. Если data-url лица не влез, второй раз пишет уже без него. Возвращает то, что попыталась сохранить. Чужой учёт с этим не смешивать.
+ */
 
 export function writePostcard(patch: Partial<PostcardPrefs>) {
   const next = { ...readPostcard(), ...patch };
@@ -165,6 +217,9 @@ export function writePostcard(patch: Partial<PostcardPrefs>) {
   }
   return next;
 }
+/**
+ * Строка «Pictures/» + чистый path. Её показывает UI и возвращает sharePostcard. Это не сам ключ.
+ */
 
 export function postcardFolder(prefs = readPostcard()) {
   return "Pictures/" + cleanPostPath(prefs.path);
@@ -368,6 +423,9 @@ function stampSpot(
   }
   return [Math.max(r + 16, inset + 24), Math.max(r + 16, inset + 24)];
 }
+/**
+ * Рисует холст. scene, если картинка пришла, кладётся подложкой с прозрачностью, потом бумага поверх. img — лицо. seed задаёт бумагу, узор и штамп. Размер холста должен быть уже 1080×1440.
+ */
 
 export function paintPostcard(
   ctx: CanvasRenderingContext2D,
@@ -537,16 +595,25 @@ function loadImg(src: string | null) {
     el.src = src;
   });
 }
+/**
+ * Собирает URL лица Юрца. |roll| % 7: 0 — фото из каталога, 1…6 — /postcards/face-N.jpg. Файлы не импортируются, путь живой. Чужой roll не выйдет за шесть лиц. Чужой учёт с этим не смешивать.
+ */
 
 export function yurecFaceSrc(roll: number) {
   const n = Math.abs(Number(roll) || 1) % 7;
   if (n === 0) return getCharacter("yurec")?.photo || "/characters/yurec.jpg";
   return `/postcards/face-${n}.jpg`;
 }
+/**
+ * Собирает URL двора: /postcards/scene-1.jpg … scene-4.jpg от |seed| % 4. Эти jpg не мёртвый хлам: preview и share оба делают loadImg по этой строке.
+ */
 
 export function postcardSceneSrc(seed: number) {
   return `/postcards/scene-${(Math.abs(seed) % 4) + 1}.jpg`;
 }
+/**
+ * Какое лицо грузить. none → null. custom → data-url. yurec или говорящий yurec → yurecFaceSrc(roll). Иначе фото героя из каталога, а если его нет — опять лицо Юрца. Чужой учёт с этим не смешивать.
+ */
 
 export function postcardImageSrc(prefs: PostcardPrefs, speakerId: string) {
   if (prefs.image === "none") return null;
@@ -554,11 +621,17 @@ export function postcardImageSrc(prefs: PostcardPrefs, speakerId: string) {
   if (prefs.image === "yurec" || speakerId === "yurec") return yurecFaceSrc(prefs.roll);
   return getCharacter(speakerId)?.photo || yurecFaceSrc(prefs.roll);
 }
+/**
+ * Текст на картоне. Свой непустой текст, только если textMode custom. Иначе цитата дня, которую передали снаружи. Чужой учёт с этим не смешивать.
+ */
 
 export function postcardBody(prefs: PostcardPrefs, dayText: string) {
   if (prefs.textMode === "custom" && prefs.customText.trim()) return prefs.customText.trim();
   return dayText;
 }
+/**
+ * Сжимает файл пользователя в jpeg data-url не шире 720 по длинной стороне. Это заготовка custom-лица, не сама открытка. В ключ само не пишет. Чужой учёт с этим не смешивать.
+ */
 
 export async function shrinkPostcardFile(file: File) {
   const data = await file.arrayBuffer();
@@ -580,6 +653,9 @@ export async function shrinkPostcardFile(file: File) {
     URL.revokeObjectURL(url);
   }
 }
+/**
+ * Превью в настройках. Холст 1080×1440, seed от roll, грузит и лицо, и scene-N.jpg. Если сцена не открылась, paint идёт без неё.
+ */
 
 export async function drawPostcardPreview(canvas: HTMLCanvasElement, prefs: PostcardPrefs, sample: { text: string; speaker: string; speakerId: string }) {
   canvas.width = 1080;
@@ -591,6 +667,9 @@ export async function drawPostcardPreview(canvas: HTMLCanvasElement, prefs: Post
   const scene = await loadImg(postcardSceneSrc(seed));
   paintPostcard(ctx, img, postcardBody(prefs, sample.text), sample.speaker, prefs, seed, scene);
 }
+/**
+ * Боевая открытка. Если prefs.on выкл — сразу how:off и папку, файл не рисует. Иначе холст, blob, savePostcard моста, иначе share с файлом, иначе скачивание shotman-otkrytka. Сцену берёт postcardSceneSrc от seed времени и roll.
+ */
 
 export async function sharePostcard(opts: { text: string; speaker: string; speakerId: string }) {
   const prefs = readPostcard();

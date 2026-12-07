@@ -1,3 +1,10 @@
+/**
+ * Шапка. Закладки и «где остановился» на клиенте. Закладки — «yurec-bookmarks» (массив slug). Последнее место — «yurec-last» {slug, percent}.
+ * Если в превью есть пользователь, список ещё зеркалится в серверные функции library.ts. Ошибка сети оставляет локальную копию. В APK сервер не исполняется, живёт только localStorage.
+ * persistProgress пишет «yurec-last» не чаще, чем имеет смысл, и с 90% зовёт markStoryRead, если можно. На сервер шлёт реже.
+ * Перепутать закладку и полку прочитанного — сердечко начнёт ставить зашквар «прочитано» или наоборот.
+ */
+
 import { useCallback, useEffect, useState, useSyncExternalStore } from "react";
 import { useCurrentUserState } from "@/lib/auth/use-current-user";
 import { listBookmarks, listProgress, saveProgress, toggleBookmark } from "@/lib/library";
@@ -25,6 +32,9 @@ function readList(key: string): string[] {
     return [];
   }
 }
+/**
+ * Пара slug и percent. Её ждут «продолжить» и крик двора. Процент числом, не строкой.
+ */
 
 export type LastRead = { slug: string; percent: number };
 
@@ -40,6 +50,9 @@ function parseLast(raw: string | null): LastRead | null {
   }
   return null;
 }
+/**
+ * Читает «yurec-last» с кэшем сырой строки. Битый JSON — null. На сервере null. Чужой учёт с этим не смешивать.
+ */
 
 export function readLast(): LastRead | null {
   if (typeof window === "undefined") return null;
@@ -55,6 +68,9 @@ export function readLast(): LastRead | null {
     return null;
   }
 }
+/**
+ * Пишет «yurec-last» и будит подписчиков. Процент не зажимает — это делает вызывающий. Чужой учёт с этим не смешивать.
+ */
 
 export function writeLast(slug: string, percent: number) {
   try {
@@ -73,10 +89,16 @@ function subscribeLast(cb: () => void) {
     if (typeof window !== "undefined") window.removeEventListener("storage", cb);
   };
 }
+/**
+ * Хук последнего места. Слушает и storage, чтобы другая вкладка тоже увидела. Чужой учёт с этим не смешивать.
+ */
 
 export function useLastRead() {
   return useSyncExternalStore(subscribeLast, readLast, () => null);
 }
+/**
+ * Локальный список сразу, серверный — когда пользователь превью догрузился. toggle пишет ключ и evaluateAchievements (медаль закладки). Серверная ошибка локальное не откатывает. Чужой учёт с этим не смешивать.
+ */
 
 export function useBookmarks() {
   const { user, isPending } = useCurrentUserState();
@@ -134,6 +156,9 @@ export function useBookmarks() {
 
   return { slugs, has, toggle, ready };
 }
+/**
+ * Ниже 3% не пишет. С 90% и без skip помечает рассказ прочитанным. Локально — если скачок, другой slug или прошло 400 мс. На сервер — если вошли и не спамили чаще 2,5 с. Чужой учёт с этим не смешивать.
+ */
 
 export function persistProgress(slug: string, percent: number, signedIn: boolean) {
   if (percent < 3) return;
@@ -161,6 +186,9 @@ export function persistProgress(slug: string, percent: number, signedIn: boolean
   lastSent = { slug, at: now, percent };
   void saveProgress({ data: { slug, percent } }).catch(() => undefined);
 }
+/**
+ * Что показать кнопке «продолжить»: серверная свежая запись превью, иначе локальная. Совсем малый или почти полный процент отсекает usableLast. Чужой учёт с этим не смешивать.
+ */
 
 export function useContinueStory() {
   const { user, isPending } = useCurrentUserState();

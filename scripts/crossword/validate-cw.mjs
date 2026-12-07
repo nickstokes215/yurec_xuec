@@ -1,6 +1,11 @@
+// Проверка сеток в src/data/crossword.json перед тем, как их увидит двор.
+// Зачем: поймать вылет за край, конфликт букв, дырявый ключ и слово без соседа.
+// Когда: вручную после правки кроссворда. Сам pack-www этот файл не запускает.
+// Нельзя сломать: ключ по буквам обязан совпасть с секретом, иначе process.exit(1).
 import { readFileSync } from "node:fs";
 const data = JSON.parse(readFileSync("src/data/crossword.json", "utf8"));
 
+// Собирает сетку из слов и сверяет ключ с секретом.
 function validate(p) {
   const g = Array.from({ length: p.rows }, () => Array(p.cols).fill(null));
   const err = [];
@@ -31,6 +36,7 @@ function validate(p) {
   if (isolated.length) err.push("isolated " + isolated.map((w) => w.answer).join(","));
   return { err, g };
 }
+// Есть ли у двух слов общая клетка. Остров без пересечения — ошибка.
 function shares(a, b) {
   const cells = (w) => {
     const s = new Set();
@@ -46,6 +52,7 @@ function shares(a, b) {
   return false;
 }
 
+// Печатает OK/FAIL. Новые сетки crossword-11 и дальше ещё и рисует.
 let fails = 0;
 for (const p of data) {
   const { err, g } = validate(p);

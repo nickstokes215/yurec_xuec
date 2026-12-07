@@ -1,3 +1,5 @@
+// Заглушка платного куска. Её ставит страница рассказа: без лицензии вместо детей рисуется кнопка с label.
+// Нельзя сломать applyLicenseKey. Оплаченный узел отдаёт children как есть, своё окно ключа больше не нужно.
 import { useState, type ReactNode } from "react";
 import { useNavigate } from "@tanstack/react-router";
 import { usePaid } from "@/lib/use-paid";
@@ -21,6 +23,7 @@ export function PaidGate({
 
   if (paid) return <>{children}</>;
 
+  // Успешный ключ сам снимет гейт через usePaid. Окно не закрываем руками — его больше нет.
   function submit() {
     if (!applyLicenseKey(value)) {
       setErr(true);

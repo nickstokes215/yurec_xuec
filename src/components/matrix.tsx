@@ -1,3 +1,5 @@
+// Зелёный «дождь» из символов. Хост монтирует AppShell, вспышку зовут playMatrix() из игр и кроссворда.
+// Нельзя сломать имя события yurec-matrix и срок в три секунды: слой не ловит нажатия и не должен застревать.
 import { useEffect, useState } from "react";
 
 type Col = { id: number; left: number; delay: number; dur: number; text: string };
@@ -21,6 +23,7 @@ function build(): Col[] {
   }));
 }
 
+// Событие, а не прямой вызов: салют и матрица живут в оболочке, игры их только будят.
 export function playMatrix() {
   window.dispatchEvent(new Event("yurec-matrix"));
 }

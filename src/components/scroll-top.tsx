@@ -1,3 +1,5 @@
+// Кнопка «Наверх» над доком. Её монтирует AppShell на сборнике и в медиа. media=true поднимает её над вторым рядом.
+// Нельзя сломать запись yurec-scroll: иначе эффект оболочки тут же вернёт старую позицию.
 import { ArrowUp } from "lucide-react";
 import { useEffect, useState } from "react";
 import { useRouterState } from "@tanstack/react-router";
@@ -7,6 +9,7 @@ export function ScrollTop({ media }: { media?: boolean }) {
   const pathname = useRouterState({ select: (s) => s.location.pathname });
   const [show, setShow] = useState(false);
 
+  // Кнопка жива, только если страница длинная и читатель уже ушёл вниз.
   useEffect(() => {
     const check = () => {
       const y = window.scrollY;

@@ -1,5 +1,9 @@
 # Собирает .deb (Ubuntu/Debian x64). Тот же www, что APK/IPA/EXE.
 # Только вручную: Actions → «Сборка DEB» → Run workflow. По тегу не стартует.
+# Зачем: сам пакет .deb. Локальный build-deb.sh только готовит www и версию.
+# Когда: исключительно workflow_dispatch. Тег «Релиз» кладёт только APK.
+# Нельзя сломать: Electron не ест 2.00 (ведущий ноль). В метаданные пишется 2.0.0,
+# бирка релиза остаётся из changelog. Версия окна потом берётся из app.getVersion().
 name: Сборка DEB
 
 on:
@@ -9,10 +13,12 @@ permissions:
   contents: write
 
 jobs:
+  # Пакет .deb. Номер двора на экране живёт внутри www, не в версии Electron.
   deb:
     runs-on: ubuntu-latest
     timeout-minutes: 40
     steps:
+      # Узкий checkout: общая с EXE оболочка windows/, готовый www и текст релиза.
       - uses: actions/checkout@v4
         with:
           sparse-checkout: |
@@ -23,6 +29,7 @@ jobs:
             scripts/release-body.py
           sparse-checkout-cone-mode: false
 
+      # В package.json уходит semver без ведущего нуля. Бирка релиза — сырая version.
       - name: Версия
         id: ver
         run: |
@@ -41,38 +48,46 @@ jobs:
               f.write(f"sem={sem}\n")
           PY
 
+      # Готовый www в оболочку. pack-www здесь не зовётся: стили и app.js уже в www.
       - name: www в оболочку
         run: |
           rm -rf windows/www
           cp -a android/app/src/main/assets/www windows/www
           test -f windows/www/index.html
 
+      # Node 22 для electron-builder. Версию Node не путать с версией двора.
       - uses: actions/setup-node@v4
         with:
           node-version: "22"
 
+      # Зависимости оболочки. Сам двор в node_modules не собирается.
       - name: Electron
         working-directory: windows
         run: npm install --no-fund --no-audit
 
+      # deb x64, не AppImage и не rpm. Имя файла задаёт windows/package.json.
       - name: Сборка deb
         working-directory: windows
         run: npx electron-builder --linux deb --x64
 
+      # Каноническое имя. Другой пакет в dist в релиз не кладём.
       - name: Файл
         run: |
           ls -lh windows/dist
           test -f windows/dist/yurec_xuec.deb
 
+      # Артефакт на 30 дней. В GitHub Release файл уходит следующим шагом.
       - uses: actions/upload-artifact@v4
         with:
           name: yurec_xuec-deb
           path: windows/dist/yurec_xuec.deb
           retention-days: 30
 
+      # Текст релиза по бирке changelog, не по semver 2.0.0 из package.json.
       - name: Текст релиза
         run: python3 scripts/release-body.py "${{ steps.ver.outputs.version }}" > release-body.md
 
+      # Кладёт DEB в релиз с биркой changelog. По тегу этот workflow сам не стартует.
       - uses: softprops/action-gh-release@v2
         with:
           tag_name: ${{ steps.ver.outputs.version }}

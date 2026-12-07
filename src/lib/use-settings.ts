@@ -1,3 +1,16 @@
+/**
+ * Шапка. Настройки двора: что лежит в localStorage и что уезжает в ярлык Android через YurecNative.
+ * Иконка — «yurec-app-icon»: «horror» либо всё остальное как «comedy». Имя ярлыка — «yurec-app-name»: «saga», «arthouse» или иначе «short». Оба вместе уходят в setLauncher(icon, name). Перепутать id иконки с id имени — на ярлыке будет чужая подпись или чужая картинка.
+ * Вибрация — «yurec-vibrate». Включена, пока значение не «0» (пустой ключ тоже включено). Зашквар «vibr» встаёт только на явное «0».
+ * Не гасить экран — «yurec-keep-awake», та же полярность: не «0» значит держать. applyKeepAwake зовёт YurecNative.setKeepScreenOn и navigator.wakeLock. Зашквар «negasni» — это как раз «0».
+ * Звук — «yurec-sound», тоже «выкл» только при «0». Выключение зовёт noteRedo('requiet').
+ * Навигация полок: закладки «yurec-bookmarks-nav» и цитаты «yurec-citats-nav» по умолчанию спрятаны (нужна «1»). Инфо, зашквары, ИИ и «ИИ сверху» по умолчанию видны (прячутся только «0»). Память чата «yurec-ai-keep» по умолчанию выкл.
+ * Виджет: интервал «yurec-widget-interval» (1, 6, 12 или 24, иначе 24) и карточка «yurec-widget-card».
+ * Ползунок читалки «yurec-reader-scrub». Разработчик «yurec-dev». Админка «yurec-admin-show» после семи тычков. Прятать рубли «yurec-hide-rub» имеет смысл только вместе с «yurec-dev».
+ * Ссылки автора в открытом тексте не лежат: gateUrl XOR-распаковывает PACK солью GATE_SALT. Это не проверка кода из secret-gate, хотя соль та же константа. Ход обратный.
+ * Зовут экран настроек, шапка, чат, заметки (isDeveloper, devChatUrl), unlockDeveloper из читов и лицензии.
+ */
+
 import { useCallback, useSyncExternalStore } from "react";
 import { grantPaidSilent } from "@/lib/use-paid";
 import { matchDev } from "@/lib/secret-gate";
@@ -27,6 +40,9 @@ const PACK = {
   script: "GxwbBB5bQQEDBAAZAFFfXx4AAA4GCE4MaTIYNiVgB3xlfwULJx8yAlxNBUMORRcfBAMIRkVbFVlRQ0xQFwpfHFdUBQISCQtCDABY",
 };
 
+/**
+ * Распаковка ссылки: atob и XOR с GATE_SALT. Пустая строка, если base64 битый. Не путать с digest в secret-gate: здесь нет хеша и нет сверки кода. Чужой учёт с этим не смешивать.
+ */
 /** Ссылки автора не лежат открытым текстом. Соль та же, что у кодов, только ход обратный. */
 export function gateUrl(packed: string): string {
   try {
@@ -40,16 +56,28 @@ export function gateUrl(packed: string): string {
     return "";
   }
 }
+/**
+ * Ссылка студии из PACK.studio. Зовут настройки разработчика. Слот desk/script/dev — другие адреса, перепутать константу значит открыть не тот чат. Чужой учёт с этим не смешивать.
+ */
 
 export function studioUrl() {
   return gateUrl(PACK.studio);
 }
+/**
+ * Чат разработки в Grok из PACK.dev. Его же notes.ts кладёт в стук канала dev и отдаёт в YurecNative.notesDev. Пустая распаковка — стук откроет пустой url.
+ */
 export function devChatUrl() {
   return gateUrl(PACK.dev);
 }
+/**
+ * Ссылка стола из PACK.desk. Не путать с devChatUrl. Чужой учёт с этим не смешивать.
+ */
 export function deskUrl() {
   return gateUrl(PACK.desk);
 }
+/**
+ * Ссылка сценария из PACK.script. Не путать со studioUrl. Чужой учёт с этим не смешивать.
+ */
 export function scriptUrl() {
   return gateUrl(PACK.script);
 }
@@ -58,6 +86,9 @@ const ADMIN_SHOW_KEY = "yurec-admin-show";
 const adminShowListeners = new Set<() => void>();
 let adminTapN = 0;
 let adminTapAt = 0;
+/**
+ * «yurec-admin-show» === «1». Семь тычков уже потрачены. Не путать с «yurec-dev»: админка и лицензия разработчика — разные ключи. Чужой учёт с этим не смешивать.
+ */
 
 export function readAdminShown() {
   try {
@@ -67,6 +98,9 @@ export function readAdminShown() {
   }
 }
 
+/**
+ * Счётчик тычков по строке версии живёт в памяти модуля (сброс, если пауза больше двух секунд). На седьмом пишет «yurec-admin-show» и шлёт «yurec-matrix». Это не localStorage-счётчик, перезагрузка обнуляет недожатую серию.
+ */
 /** Семь тычков подряд по строке версии, как в системных настройках Android. */
 export function bumpAdminTap(): string {
   if (readAdminShown()) return "Не нужно. Админка уже открыта.";
@@ -93,6 +127,9 @@ export function bumpAdminTap(): string {
   if (left < 5) return left === 1 ? "Ещё один шаг до админки." : "Ещё " + left + " шага до админки.";
   return "";
 }
+/**
+ * Снимает «yurec-admin-show» и шлёт «yurec-rain». Лицензию «yurec-dev» не трогает.
+ */
 
 export function hideAdmin() {
   try {
@@ -109,6 +146,9 @@ export function hideAdmin() {
     /* нет окна */
   }
 }
+/**
+ * Хук видимости админки. Слушает только свой набор, не «yurec-dev-changed». Чужой учёт с этим не смешивать.
+ */
 
 export function useAdminShown() {
   return useSyncExternalStore(
@@ -120,9 +160,21 @@ export function useAdminShown() {
     () => false,
   );
 }
+/**
+ * Страница релизов GitHub. Это не ключ хранилища. Журнал обновлений в notes.ts ходит в API, а эта константа — куда ведёт кнопка.
+ */
 export const UPDATE_URL = "https://github.com/nickstokes215/yurec_xuec/releases";
+/**
+ * Пост Telegram про обновление. Не путать с SUPPORT_TG. Чужой учёт с этим не смешивать.
+ */
 export const TG_UPDATE_URL = "https://t.me/yurec_xuec/479";
+/**
+ * Личка поддержки. openSupportMail сюда не пишет — почта отдельно, SUPPORT_MAIL. Чужой учёт с этим не смешивать.
+ */
 export const SUPPORT_TG = "https://t.me/nick_stokes";
+/**
+ * Адрес письма об ошибке. openSupportMail отдаёт его в YurecNative.openMail.
+ */
 export const SUPPORT_MAIL = "nickstokes215@gmail.com";
 
 const bookListeners = new Set<() => void>();
@@ -155,20 +207,38 @@ let awakeCache: boolean | undefined;
 let devCache: boolean | undefined;
 let iconCache: AppIconId | undefined;
 let nameCache: AppNameId | undefined;
+/**
+ * Только «comedy» и «horror». В «yurec-app-icon» пишется эта строка. Имя ярлыка сюда класть нельзя. Чужой учёт с этим не смешивать.
+ */
 
 export type AppIconId = "comedy" | "horror";
+/**
+ * «short», «saga» или «arthouse». Ключ «yurec-app-name». Не путать с подписью иконки в APP_ICONS. Чужой учёт с этим не смешивать.
+ */
 export type AppNameId = "short" | "saga" | "arthouse";
+/**
+ * Часы виджета: 1, 6, 12 или 24. Ключ «yurec-widget-interval» хранит число строкой. Чужой учёт с этим не смешивать.
+ */
 export type WidgetHours = 1 | 6 | 12 | 24;
+/**
+ * Подписи для экрана настроек. id должен совпасть с тем, что принимает setWidgetHours, иначе мост получит чужой интервал. Чужой учёт с этим не смешивать.
+ */
 export const WIDGET_HOURS: { id: WidgetHours; label: string }[] = [
   { id: 1, label: "1 ч" },
   { id: 6, label: "6 ч" },
   { id: 12, label: "12 ч" },
   { id: 24, label: "24 ч" },
 ];
+/**
+ * Две картинки ярлыка. src с версией из changelog, чтобы кэш не держал старый jpg. id уходит в setAppIcon. Чужой учёт с этим не смешивать.
+ */
 export const APP_ICONS: { id: AppIconId; label: string; src: string }[] = [
   { id: "comedy", label: "Комедийная сага", src: `/icons/comedy.jpg?v=${changelogJson.version}` },
   { id: "horror", label: "Артхаусный хоррор", src: `/icons/horror.jpg?v=${changelogJson.version}` },
 ];
+/**
+ * Три подписи ярлыка и document.title. id уходит в setAppName. Длинная подпись — это label, в хранилище лежит короткий id. Чужой учёт с этим не смешивать.
+ */
 export const APP_NAMES: { id: AppNameId; label: string }[] = [
   { id: "short", label: "Жизнь Юрца" },
   { id: "saga", label: "Жизнь Юрца: Комедийная сага" },
@@ -198,6 +268,9 @@ function readBookmarksNav(): boolean {
   }
   return bookCache;
 }
+/**
+ * «yurec-bookmarks-nav»: «1» показать, «0» спрятать. По умолчанию спрятано, потому что чтение ждёт именно «1». Перепутать полярность с инфо-меню — полка закладок оживёт у всех.
+ */
 
 export function setBookmarksNav(on: boolean) {
   bookCache = on;
@@ -218,6 +291,9 @@ function readCitatsNav(): boolean {
   }
   return citatsCache;
 }
+/**
+ * «yurec-citats-nav», та же полярность, что у закладок: по умолчанию выкл. Чужой учёт с этим не смешивать.
+ */
 
 export function setCitatsNav(on: boolean) {
   citatsCache = on;
@@ -238,6 +314,9 @@ function readInfoNav(): boolean {
   }
   return infoCache;
 }
+/**
+ * «yurec-info-nav». По умолчанию включено: всё, кроме «0». Это обратная полярность относительно закладок.
+ */
 
 export function setInfoNav(on: boolean) {
   infoCache = on;
@@ -258,6 +337,9 @@ function readZashNav(): boolean {
   }
   return zashCache;
 }
+/**
+ * «yurec-zash-nav». Пункт зашкваров, по умолчанию виден (не «0»). Не путать с самим списком медалей «yurec-achievements». Чужой учёт с этим не смешивать.
+ */
 
 export function setZashNav(on: boolean) {
   zashCache = on;
@@ -278,6 +360,9 @@ function readAiNav(): boolean {
   }
   return aiCache;
 }
+/**
+ * «yurec-ai-nav». Пункт чата в меню, по умолчанию виден. Это не журнал «yurec-ai-log» и не «yurec-ai-keep». Чужой учёт с этим не смешивать.
+ */
 
 export function setAiNav(on: boolean) {
   aiCache = on;
@@ -298,6 +383,9 @@ function readAiTop(): boolean {
   }
   return aiTopCache;
 }
+/**
+ * «yurec-ai-top». Блок ИИ сверху, по умолчанию виден. Отдельный ключ от «yurec-ai-nav». Чужой учёт с этим не смешивать.
+ */
 
 export function setAiTop(on: boolean) {
   aiTopCache = on;
@@ -318,6 +406,9 @@ function readAiKeep(): boolean {
   }
   return aiKeepCache;
 }
+/**
+ * «yurec-ai-keep» === «1» значит помнить переписку в localStorage. Иначе yurec-chat-store берёт sessionStorage. Выкл по умолчанию. Перепутать с «yurec-ai-nav» — скроется пункт меню, а журнал останется.
+ */
 
 export function setAiKeep(on: boolean) {
   aiKeepCache = on;
@@ -339,6 +430,9 @@ function readWidgetHours(): WidgetHours {
   }
   return widgetCache;
 }
+/**
+ * Пишет «yurec-widget-interval» и, если мост умеет, YurecNative.setWidgetInterval. Чужое число readWidgetHours превратит в 24. Чужой учёт с этим не смешивать.
+ */
 
 export function setWidgetHours(h: WidgetHours) {
   widgetCache = h;
@@ -357,6 +451,9 @@ export function setWidgetHours(h: WidgetHours) {
 }
 
 const WIDGET_CARD_KEY = "yurec-widget-card";
+/**
+ * «yurec-widget-card» === «1». Карточка виджета, не интервал. Зашквар «vidzhet» смотрит этот ключ или непустой интервал. Чужой учёт с этим не смешивать.
+ */
 
 export function readWidgetCard() {
   try {
@@ -365,6 +462,9 @@ export function readWidgetCard() {
     return false;
   }
 }
+/**
+ * Пишет карточку и зовёт YurecNative.setWidgetCard. Своего emit нет — хук на это не подписан, экран читает функцию напрямую.
+ */
 
 export function setWidgetCard(on: boolean) {
   try {
@@ -379,6 +479,9 @@ export function setWidgetCard(on: boolean) {
     /* ignore */
   }
 }
+/**
+ * Просит систему закрепить виджет цитаты. «web» — моста нет, «need» и «old» приходят от Android. В localStorage само не пишет. Чужой учёт с этим не смешивать.
+ */
 
 export function pinQuoteWidget(): "ok" | "need" | "old" | "web" {
   const native = (window as Window & { YurecNative?: { pinQuoteWidget?: () => string | void } }).YurecNative;
@@ -389,6 +492,9 @@ export function pinQuoteWidget(): "ok" | "need" | "old" | "web" {
   }
   return "web";
 }
+/**
+ * То же для голосового виджета. Не путать с pinQuoteWidget: у моста разные методы. Чужой учёт с этим не смешивать.
+ */
 
 export function pinVoiceWidget(): "ok" | "need" | "old" | "web" {
   const native = (window as Window & { YurecNative?: { pinVoiceWidget?: () => string | void } }).YurecNative;
@@ -409,6 +515,9 @@ function readScrub(): boolean {
   }
   return scrubCache;
 }
+/**
+ * «yurec-reader-scrub» === «1» показывает полосу перемотки. По умолчанию выкл. Это не размер шрифта «yurec-font». Чужой учёт с этим не смешивать.
+ */
 
 export function setReaderScrub(on: boolean) {
   scrubCache = on;
@@ -429,10 +538,16 @@ function readVibrate(): boolean {
   }
   return vibeCache;
 }
+/**
+ * Чтение вибрации. Истина, пока «yurec-vibrate» не равен «0». Пусто — вибрация ещё включена.
+ */
 
 export function isVibrateOn() {
   return readVibrate();
 }
+/**
+ * Пишет «1» или «0» в «yurec-vibrate». Зашквар «vibr» ждёт именно «0». Строка «false» вибрацию не выключит и медаль не даст.
+ */
 
 export function setVibrateOn(on: boolean) {
   vibeCache = on;
@@ -453,10 +568,16 @@ function readSound(): boolean {
   }
   return soundCache;
 }
+/**
+ * Звук включён, пока «yurec-sound» не «0». Тот же приём, что у вибрации и «не гасить».
+ */
 
 export function isSoundOn() {
   return readSound();
 }
+/**
+ * Пишет звук, потом evaluateAchievements. Выключение ещё зовёт noteRedo('requiet') — повтор жеста после продажи медалей.
+ */
 
 export function setSoundOn(on: boolean) {
   soundCache = on;
@@ -487,6 +608,9 @@ function readKeepAwake(): boolean {
 type NativeBridge = { setKeepScreenOn?: (on: boolean) => void };
 let wakeSentinel: WakeLockSentinel | null = null;
 let wakeBound = false;
+/**
+ * Берёт «yurec-keep-awake» и отдаёт его мосту setKeepScreenOn плюс wakeLock «screen». Выкл отпускает sentinel. Повторный заход на видимую вкладку нужен, потому что замок слетает в фоне. Не пишет ключ сам.
+ */
 
 export function applyKeepAwake() {
   const on = readKeepAwake();
@@ -532,6 +656,9 @@ export function applyKeepAwake() {
     /* ignore */
   }
 }
+/**
+ * Пишет «1» или «0» и сразу applyKeepAwake. Зашквар «negasni» — это выключение, значение «0». Не путать с «yurec-sound». Чужой учёт с этим не смешивать.
+ */
 
 export function setKeepAwakeOn(on: boolean) {
   awakeCache = on;
@@ -569,6 +696,9 @@ function onDevChanged() {
 if (typeof window !== "undefined") {
   window.addEventListener("yurec-dev-changed", onDevChanged);
 }
+/**
+ * Сверяет ввод через matchDev (секрет в этом файле не лежит). Успех пишет «yurec-dev»=«1», тихо включает лицензию grantPaidSilent и зовёт notesDev(true, devChatUrl()). Потом «yurec-license-changed», салют и «yurec-matrix». Чужой код возвращает false и ключ не трогает.
+ */
 
 export function unlockDeveloper(input: string): boolean {
   const ok = matchDev(input);
@@ -658,6 +788,9 @@ function pushLauncher(icon: AppIconId, name: AppNameId) {
     /* ignore */
   }
 }
+/**
+ * Пишет «yurec-app-icon» и pushLauncher вместе с текущим именем. horror дополнительно noteRedo('rehorror') и пересчёт медалей. id имени сюда класть нельзя.
+ */
 
 export function setAppIcon(id: AppIconId) {
   iconCache = id === "horror" ? "horror" : "comedy";
@@ -675,6 +808,9 @@ export function setAppIcon(id: AppIconId) {
     /* ignore */
   }
 }
+/**
+ * Пишет «yurec-app-name» (только saga, arthouse или short) и обновляет ярлык с текущей иконкой. Длинную русскую подпись в ключ не кладёт — её берёт APP_NAMES.
+ */
 
 export function setAppName(id: AppNameId) {
   nameCache = parseName(id);
@@ -686,6 +822,9 @@ export function setAppName(id: AppNameId) {
   pushLauncher(readIcon(), nameCache);
   emit(nameListeners);
 }
+/**
+ * На старте снова пушит сохранённые иконку и имя, плюс интервал и карточку виджета. Зовут при запуске оболочки. Если вызвать до чтения ключей, уедут значения по умолчанию.
+ */
 
 export function applyStoredIcon() {
   pushLauncher(readIcon(), readName());
@@ -698,6 +837,9 @@ export function applyStoredIcon() {
     /* ignore */
   }
 }
+/**
+ * Хук id иконки и setter. Серверный снимок — comedy. Чужой учёт с этим не смешивать.
+ */
 
 export function useAppIcon() {
   const id = useSyncExternalStore(
@@ -711,6 +853,9 @@ export function useAppIcon() {
   const set = useCallback((v: AppIconId) => setAppIcon(v), []);
   return { id, set };
 }
+/**
+ * Хук id имени ярлыка. Серверный снимок — short. Не путать с useAppIcon. Чужой учёт с этим не смешивать.
+ */
 
 export function useAppName() {
   const id = useSyncExternalStore(
@@ -724,6 +869,9 @@ export function useAppName() {
   const set = useCallback((v: AppNameId) => setAppName(v), []);
   return { id, set };
 }
+/**
+ * «yurec-dev» === «1». Читают заметки, чтобы молчать каналам Grok и Gemini. Лицензия «yurec-license» сама по себе разработчика не включает. Чужой учёт с этим не смешивать.
+ */
 
 export function isDeveloper() {
   return readDev();
@@ -731,6 +879,9 @@ export function isDeveloper() {
 
 const HIDE_RUB_KEY = "yurec-hide-rub";
 const hideRubListeners = new Set<() => void>();
+/**
+ * Прятать цены можно только разработчику: оба ключа «yurec-dev» и «yurec-hide-rub» равны «1». Один hide без dev ничего не прячет. Чужой учёт с этим не смешивать.
+ */
 
 export function readHideRub() {
   try {
@@ -739,6 +890,9 @@ export function readHideRub() {
     return false;
   }
 }
+/**
+ * Пишет «yurec-hide-rub». Проверку dev не делает — её делает чтение.
+ */
 
 export function setHideRub(on: boolean) {
   try {
@@ -748,6 +902,9 @@ export function setHideRub(on: boolean) {
   }
   for (const fn of hideRubListeners) fn();
 }
+/**
+ * Хук прятанья рублей. Слушает ещё «yurec-license-changed», потому что dev мог сняться вместе с лицензией.
+ */
 
 export function useHideRub() {
   return useSyncExternalStore(
@@ -764,6 +921,9 @@ export function useHideRub() {
     () => false,
   );
 }
+/**
+ * Хук полки закладок в меню. show читает «yurec-bookmarks-nav». Чужой учёт с этим не смешивать.
+ */
 
 export function useBookmarksNav() {
   const show = useSyncExternalStore(
@@ -777,6 +937,9 @@ export function useBookmarksNav() {
   const set = useCallback((v: boolean) => setBookmarksNav(v), []);
   return { show, set };
 }
+/**
+ * Хук пункта цитат. Ключ «yurec-citats-nav». Чужой учёт с этим не смешивать.
+ */
 
 export function useCitatsNav() {
   const show = useSyncExternalStore(
@@ -790,6 +953,9 @@ export function useCitatsNav() {
   const set = useCallback((v: boolean) => setCitatsNav(v), []);
   return { show, set };
 }
+/**
+ * Хук инфо-меню. Ключ «yurec-info-nav», по умолчанию true. Чужой учёт с этим не смешивать.
+ */
 
 export function useInfoNav() {
   const show = useSyncExternalStore(
@@ -803,6 +969,9 @@ export function useInfoNav() {
   const set = useCallback((v: boolean) => setInfoNav(v), []);
   return { show, set };
 }
+/**
+ * Хук пункта зашкваров в меню. Это видимость пункта, не список медалей. Чужой учёт с этим не смешивать.
+ */
 
 export function useZashNav() {
   const show = useSyncExternalStore(
@@ -816,6 +985,9 @@ export function useZashNav() {
   const set = useCallback((v: boolean) => setZashNav(v), []);
   return { show, set };
 }
+/**
+ * Хук пункта ИИ. Ключ «yurec-ai-nav». Чужой учёт с этим не смешивать.
+ */
 
 export function useAiNav() {
   const show = useSyncExternalStore(
@@ -829,6 +1001,9 @@ export function useAiNav() {
   const set = useCallback((v: boolean) => setAiNav(v), []);
   return { show, set };
 }
+/**
+ * Хук верхнего блока ИИ. Ключ «yurec-ai-top». Чужой учёт с этим не смешивать.
+ */
 
 export function useAiTop() {
   const show = useSyncExternalStore(
@@ -842,6 +1017,9 @@ export function useAiTop() {
   const set = useCallback((v: boolean) => setAiTop(v), []);
   return { show, set };
 }
+/**
+ * Хук «помнить чат». Ключ «yurec-ai-keep». От него же зависит, localStorage или sessionStorage возьмёт журнал.
+ */
 
 export function useAiKeep() {
   const on = useSyncExternalStore(
@@ -855,6 +1033,9 @@ export function useAiKeep() {
   const set = useCallback((v: boolean) => setAiKeep(v), []);
   return { on, set };
 }
+/**
+ * Хук интервала виджета. Серверный снимок 24. Чужой учёт с этим не смешивать.
+ */
 
 export function useWidgetHours() {
   const hours = useSyncExternalStore(
@@ -868,6 +1049,9 @@ export function useWidgetHours() {
   const set = useCallback((v: WidgetHours) => setWidgetHours(v), []);
   return { hours, set };
 }
+/**
+ * Хук полосы читалки. Ключ «yurec-reader-scrub». Чужой учёт с этим не смешивать.
+ */
 
 export function useReaderScrub() {
   const show = useSyncExternalStore(
@@ -881,6 +1065,9 @@ export function useReaderScrub() {
   const set = useCallback((v: boolean) => setReaderScrub(v), []);
   return { show, set };
 }
+/**
+ * Хук вибрации. По умолчанию включена. Чужой учёт с этим не смешивать.
+ */
 
 export function useVibrate() {
   const on = useSyncExternalStore(
@@ -894,6 +1081,9 @@ export function useVibrate() {
   const set = useCallback((v: boolean) => setVibrateOn(v), []);
   return { on, set };
 }
+/**
+ * Хук звука. По умолчанию включён. Выключение связано с зашкваром тишины.
+ */
 
 export function useSound() {
   const on = useSyncExternalStore(
@@ -907,6 +1097,9 @@ export function useSound() {
   const set = useCallback((v: boolean) => setSoundOn(v), []);
   return { on, set };
 }
+/**
+ * Хук «не гасить экран». Setter пишет ключ и берёт wake lock. По умолчанию экран держат.
+ */
 
 export function useKeepAwake() {
   const on = useSyncExternalStore(
@@ -920,6 +1113,9 @@ export function useKeepAwake() {
   const set = useCallback((v: boolean) => setKeepAwakeOn(v), []);
   return { on, set };
 }
+/**
+ * Хук режима разработчика: on и unlock(строка). unlock зовёт unlockDeveloper, сам хеш не считает.
+ */
 
 export function useDeveloper() {
   const on = useSyncExternalStore(
@@ -933,8 +1129,14 @@ export function useDeveloper() {
   const unlock = useCallback((v: string) => unlockDeveloper(v), []);
   return { on, unlock };
 }
+/**
+ * Номер дозвона королю двора, строка «962». openKingDial отдаёт её мосту или в tel:. Это не ключ хранилища.
+ */
 
 export const KING_TEL = "962";
+/**
+ * Сначала YurecNative.openDial(KING_TEL), иначе location tel:. false только если оба пути бросили. Номер не меняет. Чужой учёт с этим не смешивать.
+ */
 
 export function openKingDial(): boolean {
   try {
@@ -957,6 +1159,9 @@ export function openKingDial(): boolean {
     return false;
   }
 }
+/**
+ * YurecNative.openMail на SUPPORT_MAIL. false, если моста нет — веб-почту сама не открывает, это делает вызывающий. Чужой учёт с этим не смешивать.
+ */
 
 export function openSupportMail(subject: string, body: string): boolean {
   try {
@@ -974,6 +1179,9 @@ export function openSupportMail(subject: string, body: string): boolean {
   }
   return false;
 }
+/**
+ * Текст для бага: мост deviceInfo плюс UA, память, сеть, экран, тема, лицензия. Лицензию читает из «yurec-license» и «yurec-dev», но не пишет. Пустой сбор — строка «браузер». Чужой учёт с этим не смешивать.
+ */
 
 export function deviceInfoBlock() {
   const lines: string[] = [];
@@ -1045,6 +1253,9 @@ export function deviceInfoBlock() {
     return true;
   }).join("\n");
 }
+/**
+ * Склеивает текст бага, версию из meta yurec-version и deviceInfoBlock. В хранилище не пишет. Зовут форму ошибки. Чужой учёт с этим не смешивать.
+ */
 
 export function buildBugBody(text: string) {
   const device = deviceInfoBlock();

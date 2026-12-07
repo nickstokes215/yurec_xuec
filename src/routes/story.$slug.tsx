@@ -1,3 +1,14 @@
+/*
+ * Роут /story/$slug — читалка одного рассказа.
+ * Откуда открывается: карточка на главной, закладки, медиа, цитатник, финал квеста.
+ * Текст, код и соседи берутся из каталога. Прогресс и закладка — use-library, на устройстве.
+ * Поиск по тексту подсвечивает совпадения и умеет прыгать к следующему. Запрос с главной лежит в yurec-find-q.
+ * Нельзя сломать: возврат назад по getReturnPath. Иначе «назад» всегда кинет на главную, даже из медиа.
+ * Размер и гарнитура — общие с настройками. Кнопка A± возвращает размер по умолчанию, не тему.
+ * Полоса прокрутки (ReaderScrub) включается настройкой. Если её нет — обычный скролл, прогресс всё равно пишется.
+ * Платный ролик прячется в PaidGate. Сам текст рассказа от ключа здесь не закрывается.
+ */
+
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { ArrowLeft, ArrowUp, Bookmark, BookmarkCheck, ChevronLeft, ChevronRight, Moon, Search, Sun } from "lucide-react";
 import { Fragment, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
@@ -32,6 +43,7 @@ export const Route = createFileRoute("/story/$slug")({
   component: StoryPage,
 });
 
+// Кусок абзаца: жирный, курсив и подсветка поиска. Счётчик from/current общий на весь текст, не на абзац.
 function HighlightText({
   text,
   query,
@@ -48,6 +60,7 @@ function HighlightText({
   const nodes: ReactNode[] = [];
   parts.forEach((p, i) => {
     let node: ReactNode = p.text;
+    // data-find — номер вхождения во всём рассказе. По нему читалка прыгает к текущему совпадению.
     if (p.hit) {
       node = (
         <mark key={`m${i}`} data-find={p.find} className={p.current ? "find-cur" : "find-hit"}>
@@ -63,6 +76,7 @@ function HighlightText({
   return <>{nodes}</>;
 }
 
+// Своя полоса справа. Нужна, когда системный скролл наезжает на край. Выключается в настройках.
 function ReaderScrub({
   scroller,
   deps,
@@ -89,6 +103,7 @@ function ReaderScrub({
       const b = barRef.current;
       if (!node || !th || !tr || !b) return;
       const max = node.scrollHeight - node.clientHeight;
+      // Короткий текст не нуждается в бегунке. Прячем полосу, а не рисуем её на всю высоту.
       if (max <= 48) {
         b.style.display = "none";
         return;
@@ -100,6 +115,7 @@ function ReaderScrub({
       th.style.transform = `translateY(${Math.max(0, Math.min(trackH - thumbH, y))}px)`;
     }
 
+    // Палец задаёт долю высоты, не «страницу». Текст прыгает сразу, без инерции.
     function fromY(clientY: number) {
       const node = scroller.current;
       const th = thumbRef.current;
@@ -113,7 +129,9 @@ function ReaderScrub({
       th.style.transform = `translateY(${y}px)`;
     }
 
+  // Процент пишется на каждый скролл. Это и полоска сверху, и «продолжить» на главной.
     function onScroll() {
+      // Пока тянут бегунок, scroll сам не пересчитывает его — иначе бегунок дергается против пальца.
       if (!dragging.current) layout();
     }
 
@@ -161,6 +179,7 @@ function ReaderScrub({
   );
 }
 
+// Читалка. Прогресс в процентах, не в пикселях: шрифт и ширина меняются, место в тексте должно остаться.
 function StoryPage() {
   const { slug } = Route.useParams();
   const story = getStory(slug);
@@ -180,11 +199,13 @@ function StoryPage() {
 
   useEffect(() => {
     setFindQ("");
+    // Новый запрос начинает с первого совпадения. Старый индекс на новом слове укажет мимо.
     setFindI(0);
     const el = scroller.current;
     const last = readLast();
     const pending = (() => {
       try {
+        // Главная положила запрос. Тогда не восстанавливаем прокрутку: человек пришёл искать, а не «продолжить».
         return (sessionStorage.getItem("yurec-find-q") || "").trim();
       } catch {
         return "";
@@ -196,6 +217,7 @@ function StoryPage() {
       setProgress(0);
       return;
     }
+    // Крайние проценты не восстанавливаем: самое начало и уже дочитанное открываются сверху.
     const restore = Boolean(last && last.slug === slug && last.percent > 3 && last.percent < 99);
     if (!restore || !el || !last) {
       setProgress(0);
@@ -211,6 +233,7 @@ function StoryPage() {
       if (max > 0) el.scrollTo({ top: Math.round((last.percent / 100) * max) });
     };
     raf1 = window.requestAnimationFrame(() => {
+      // Два кадра и запасной таймер: высота текста ещё может доехать после шрифтов.
       raf2 = window.requestAnimationFrame(jump);
     });
     timer = window.setTimeout(jump, 80);
@@ -226,6 +249,7 @@ function StoryPage() {
     if (!el || !story) return;
     const t = window.setTimeout(() => {
       const max = el.scrollHeight - el.clientHeight;
+      // Текст короче экрана — он уже прочитан. Иначе «продолжить» будет вечно звать к началу.
       if (max <= 0) persistProgress(story.slug, 100, Boolean(user));
     }, 120);
     return () => window.clearTimeout(t);
@@ -237,11 +261,13 @@ function StoryPage() {
       .split(/\n{2,}/)
       .map((p) => p.trim())
       .filter(Boolean)
+      // Хвост «слушать на YouTube» в тексте не нужен: кнопка над рассказом уже ведёт туда.
       .filter((p) => !/^\s*слушать на (youtube|ютуб)\b/i.test(p));
   }, [story]);
 
   const sms = useMemo(() => {
     if (!story || story.kind !== "sms") return null;
+    // Бонус-SMS — не проза абзацами, а лента сообщений. Остальные виды идут обычным текстом.
     return parseSmsThread(story.body);
   }, [story]);
 
@@ -259,6 +285,7 @@ function StoryPage() {
   const findTotal = useMemo(() => {
     const q = findQ.trim();
     if (!q) return 0;
+    // Общий счёт вхождений. «3 / 12» на панели берётся отсюда, не из числа абзацев.
     return findChunks.reduce((n, t) => n + findSpans(t, q).length, 0);
   }, [findChunks, findQ]);
 
@@ -273,6 +300,7 @@ function StoryPage() {
     if (!(el instanceof HTMLElement) || !box) return;
     const jump = () => {
       const top = el.getBoundingClientRect().top - box.getBoundingClientRect().top + box.scrollTop;
+      // Совпадение ставим к середине окна, не под липкую шапку.
       let next = top - box.clientHeight / 2 + el.offsetHeight / 2;
       if (next < 0) next = 0;
       const max = box.scrollHeight - box.clientHeight;
@@ -303,6 +331,7 @@ function StoryPage() {
     persistProgress(story.slug, pct, Boolean(user));
   }
 
+  // A± возвращает размер по умолчанию. Гарнитуру и тему не трогает — у них свои кнопки.
   function resetFont() {
     setReaderFont(FONT_DEFAULT, "reset");
   }
@@ -342,7 +371,9 @@ function StoryPage() {
         <button
           type="button"
           onClick={() => {
+            // Назад туда, откуда открыли: медиа, закладки, герои, квест, кроссворд. Иначе главная.
             const ret = getReturnPath();
+            // Полка категории важнее общего хаба медиа. Иначе человек потеряет, где был ролик.
             if (ret.startsWith("/videos/")) {
               const cat = ret.split("/")[2];
               if (cat) {
@@ -426,6 +457,7 @@ function StoryPage() {
         </p>
 
         <div className="mt-4 flex flex-nowrap items-stretch gap-1.5">
+          {/* Пост и ролик рядом. Оффлайн-кнопка — только если у рассказа есть файл в индексе. */}
           <TelegramLink story={story} />
           <YoutubeLink story={story} />
           {off ? <OfflineBtn item={off} className="flex-1 px-2" /> : null}
@@ -443,6 +475,7 @@ function StoryPage() {
               className="aspect-video w-full object-cover"
               onError={(e) => {
                 e.currentTarget.onerror = null;
+                // Нет кадра SMS — запасной баннер вида. onerror снимаем, чтобы не зациклить.
                 e.currentTarget.src = KIND_BANNERS.sms;
               }}
             />
@@ -467,6 +500,7 @@ function StoryPage() {
               value={findQ}
               onChange={(e) => setFindQ(e.target.value)}
               onKeyDown={(e) => {
+                // Enter в поиске — следующее совпадение, не перезагрузка и не уход со страницы.
                 if (e.key === "Enter") {
                   e.preventDefault();
                   nextFind();
@@ -517,6 +551,7 @@ function StoryPage() {
             style={{ fontSize: font, fontFamily: faceCss }}
           >
             {(() => {
+              // Сквозной номер вхождения. Каждый абзац получает свой from, чтобы подсветка не сбилась.
               let off = 0;
               return paragraphs.map((p, i) => {
                 const from = off;
@@ -582,11 +617,13 @@ function StoryPage() {
           </button>
         </div>
       ) : null}
+      {/* Полоса завязана на высоту. deps заставляет пересчитать её, когда сменился текст или размер. */}
       {scrub.show ? <ReaderScrub scroller={scroller} deps={slug + ":" + font + ":" + paragraphs.length} /> : null}
     </main>
   );
 }
 
+// Подпись кнопки ролика одна на все виды. Аргумент оставлен, чтобы не плодить разные кнопки в вёрстке.
 function ytLabel(_story: Story) {
   return "YouTube";
 }
@@ -595,6 +632,7 @@ function tgLabel(_story: Story) {
   return "Telegram";
 }
 
+// Нет youtubeId — кнопки нет, кроме платного: там замок даже без ролика, чтобы не проговориться бесплатным.
 function YoutubeLink({ story }: { story: Story }) {
   const label = ytLabel(story);
   const href = story.youtubeId ? youtubeWatchUrl(story.youtubeId) : YOUTUBE_CHANNEL;
@@ -608,11 +646,13 @@ function YoutubeLink({ story }: { story: Story }) {
       {label}
     </a>
   );
+  // Платный ролик закрыт ключом. Текст рассказа выше этой кнопки всё равно читается.
   if (story.paid) return <PaidGate label={label}>{link}</PaidGate>;
   if (!story.youtubeId) return null;
   return link;
 }
 
+// Нет ссылки на пост — глухая плашка, не дырка в ряду кнопок.
 function TelegramLink({ story }: { story: Story }) {
   const href = storyTelegramHref(story);
   if (!href) {
@@ -634,6 +674,7 @@ function TelegramLink({ story }: { story: Story }) {
   );
 }
 
+// Лента SMS: вступление прозой, дальше пузыри Fly. Поиск идёт сквозь оба куска одним счётчиком.
 function SmsThread({
   intro,
   messages,

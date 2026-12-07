@@ -1,4 +1,9 @@
 #!/usr/bin/env node
+// Смоук страницы в Chromium: десктоп и мобильный кадр плюс JSON-вердикт.
+// Зачем: поймать пустую страницу, ошибки консоли и дыру в бренд-карточке.
+// Когда: вручную против локального dev-сервера, не в сборке APK.
+// Нельзя сломать: URL и пути идут через browser-guard. Код выхода ставится
+// через process.exitCode, чтобы finally закрыл браузер. Ещё нельзя ждать networkidle.
 import { mkdirSync, readFileSync, realpathSync, statSync, writeFileSync } from "node:fs";
 import { dirname } from "node:path";
 import { chromium } from "playwright";
@@ -15,6 +20,7 @@ import {
 } from "./browser-smoke-verdict.mjs";
 
 const args = parseSmokeArgs(process.argv.slice(2), process.env);
+// Битый argv — сразу выход. Дальше URL уже не разбираем.
 if (args.error) {
   console.error(JSON.stringify({ ok: false, error: args.error }, null, 2));
   process.exit(1);
@@ -30,6 +36,7 @@ const MAX_BASELINE_BYTES = 1024 * 1024;
 const baselineRequested = Boolean(args.baseline);
 let baselinePath = null;
 let baselineResolveError = null;
+// База должна лежать в /workspace и не совпадать с JSON этого прогона.
 if (baselineRequested) {
   try {
     baselinePath = checkedOutputPath(realpathSync(args.baseline), ["/workspace"], "baseline");
@@ -55,6 +62,7 @@ if (baselineRequested) {
 
 const timeoutMs = Number(process.env.BROWSER_SMOKE_TIMEOUT_MS || 45000);
 
+// Два кадра: широкий стол и телефон. Имена вьюпортов вердикт не переименовывает.
 const VIEWPORTS = [
   { name: "desktop", width: 1280, height: 800, screenshot: outPng },
   { name: "mobile", width: 390, height: 844, screenshot: mobilePng },
@@ -62,6 +70,7 @@ const VIEWPORTS = [
 
 mkdirSync(dirname(outPng), { recursive: true });
 
+// Сверка с прошлой базой. Нет файла или он огромный — это расхождение, не краш.
 function compareAgainstBaseline(verdict) {
   if (!baselinePath) {
     return {
@@ -84,6 +93,7 @@ function compareAgainstBaseline(verdict) {
 
 let browser = null;
 try {
+  // Песочница снята: смоук часто идёт от root. Память /dev/shm не используем.
   browser = await chromium.launch({
     headless: true,
     args: ["--no-sandbox", "--disable-dev-shm-usage"],
@@ -99,6 +109,7 @@ try {
       if (msg.type() === "error") errors.consoleErrors.push(msg.text());
     });
     page.on("pageerror", (err) => errors.pageErrors.push(String(err?.message || err)));
+    // domcontentloaded, не networkidle: сокет HMR Vite иначе съест весь таймаут.
     // `domcontentloaded`, not `networkidle`: Vite keeps an HMR websocket open, so
     // networkidle never settles and would burn the whole timeout.
     const resp = await page.goto(url, { waitUntil: "domcontentloaded", timeout: timeoutMs });
@@ -134,6 +145,7 @@ try {
     };
   }
 
+  // Карточка бренда смотрит на канвас десктопа, не на мобильный кадр.
   const brandWarnings = computeBrandWarnings({ hasCanvas: viewports.desktop.hasCanvas });
   const verdict = { url, viewports, brandWarnings, verdictFile: outJson };
   if (baselineRequested) {
@@ -145,6 +157,7 @@ try {
   writeFileSync(outJson, JSON.stringify(verdict, null, 2));
   console.log(JSON.stringify(verdict, null, 2));
   for (const w of brandWarnings) console.error(w);
+  // Код выхода, не process.exit: finally обязан закрыть Chromium.
   // Set the code rather than aborting the process so the `finally` browser
   // teardown always runs (agents typically smoke twice per turn; leaking
   // Chromium accumulates across retries).

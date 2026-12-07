@@ -1,7 +1,10 @@
+// Липкая полоса сортировки и ссылки на канал. Её монтируют сборник и раздел медиа.
+// Нельзя сломать подписи SortMode и sticky top-14: полоса садится под шапку, счётчик слева, кнопки справа.
 import type { ReactNode } from "react";
 import { type SortMode } from "@/data/catalog";
 import { cn } from "@/lib/utils";
 
+// Короткая подпись на кнопке. Озвучка для скринридера — отдельно, в ARIA.
 const LABEL: Record<SortMode, string> = {
   old: "↓ Старые",
   new: "↑ Новые",
@@ -19,6 +22,7 @@ const ARIA: Record<SortMode, string> = {
 const PILL =
   "relative inline-flex h-10 w-[11ch] shrink-0 items-center justify-center rounded-full px-2 text-[11px] font-medium";
 
+// Крутит режим по кругу. Ширина в ch держит подписи одной ширины, чтобы ряд не прыгал.
 export function SortButton({ mode, onCycle }: { mode: SortMode; onCycle: () => void }) {
   return (
     <button
@@ -32,6 +36,7 @@ export function SortButton({ mode, onCycle }: { mode: SortMode; onCycle: () => v
   );
 }
 
+// Внешняя ссылка на YouTube или Telegram. Цвет берётся от kind, текст кнопки общий.
 export function ChannelLink({ href, kind }: { href: string; kind: "yt" | "tg" }) {
   return (
     <a
@@ -45,6 +50,7 @@ export function ChannelLink({ href, kind }: { href: string; kind: "yt" | "tg" })
   );
 }
 
+// leading — поиск или заголовок над полосой, filters — чипы. count — живой счётчик слева.
 export function SortSticky({
   count,
   mode,

@@ -1,3 +1,16 @@
+/**
+ * Шапка. Зашквары: какие медали уже открыты и с какого пересчёта они считаются.
+ * Список медалей — localStorage «yurec-achievements»: id → метка времени. Это не мета и не снимок продажи.
+ * Мета визитов — «yurec-ach-meta»: f (флаги страниц), quotes (сколько раз крутили цитату), chars (открытые герои), seen (рассказы, зачтённые заново), replay (повтор уже известной концовки).
+ * Снимок на момент продажи — «yurec-ach-base», объект AchBase с полем v:1. Пока он есть, старая полка, старые победы и старое яйцо в зачёт не идут.
+ * Яйцо — «yurec-egg» = «1». Подглядывание всех медалей до перезахода — sessionStorage «yurec-ach-peek».
+ * После продажи текущий путь держат в sessionStorage «yurec-ach-hold», чтобы noteVisit не засчитал ту же страницу сразу.
+ * Событие победы: evaluateAchievements дописывает время и шлёт window CustomEvent «yurec-ach-unlock» со свежими Achievement. pingProgress ещё шлёт «yurec-progress».
+ * На window вешается yurecPingAch — его дёргают экраны, которым неудобно звать evaluateAchievements напрямую.
+ * extraAch закрывает отдельные пороги и возвращает null, если id надо отдать в qualified. Перепутать ключи базы и списка — медали воскреснут после продажи или сотрутся живые даты.
+ * Зовут app-shell (noteVisit по pathname), маршрут zashkvary, quote-player, yard-map, starfall, paradnaya, настройки, оплата, перья «Юрца игры».
+ */
+
 import { useCallback, useSyncExternalStore } from "react";
 import { ACHIEVEMENTS, type Achievement } from "@/data/achievements";
 import { stories } from "@/data/catalog";
@@ -5,10 +18,22 @@ import { CROSSWORDS } from "@/data/crossword";
 import { AV_CHAIN, ARK_CHAIN } from "@/data/game";
 import { bestScore, playsCount, readFeathers } from "@/lib/svoya-stats";
 import { isYardHoliday } from "@/lib/yard-life";
+/**
+ * Список открытых зашкваров: id медали → unix-время. Не путать с «yurec-ach-meta» и «yurec-ach-base». Сюда пишет только writeStore из evaluateAchievements и wipe (пустой объект). Чужой учёт с этим не смешивать.
+ */
 
 const KEY = "yurec-achievements";
+/**
+ * Яйцо «грозы». Строка «1». markEgg ставит её, qualified для «groza» читает, пока нет базы. После продажи зачёт идёт через флаг меты reegg, а не через этот ключ.
+ */
 const EGG_KEY = "yurec-egg";
+/**
+ * Мета, не медали: флаги f, счётчик цитат, герои, seen, replay. wipe обнуляет её вместе со списком. Если записать сюда даты медалей, экран зашкваров их не покажет.
+ */
 const META_KEY = "yurec-ach-meta";
+/**
+ * Только sessionStorage. «1» — режим ворона: isAchieved и achievedCount врут «всё открыто», в «yurec-achievements» ничего не пишут. Закрытие вкладки снимает подгляд.
+ */
 const PEEK_KEY = "yurec-ach-peek";
 const QUEST_IDS = ["day", "olimpik", "tsar", "mirage", "dinner"] as const;
 
@@ -40,8 +65,14 @@ type AchBase = {
   sound: string;
   chat: boolean;
 };
+/**
+ * Снимок AchBase v:1 на продаже медалей. readBase отбрасывает всё, где v не 1. Без этого снимка qualified считает всю историю, с ним — только прирост.
+ */
 
 const BASE_KEY = "yurec-ach-base";
+/**
+ * sessionStorage. Путь, на котором сидели в момент wipe. noteVisit игнорирует его один раз, потом снимает. Это не localStorage и не переживает закрытие вкладки. Чужой учёт с этим не смешивать.
+ */
 const HOLD_KEY = "yurec-ach-hold";
 
 function emit() {
@@ -106,6 +137,9 @@ function writeMeta(next: AchMeta) {
     /* ignore */
   }
 }
+/**
+ * Ставит в мету f[id] текущее время, если флага ещё не было, и сразу зовёт evaluateAchievements. Повторный вызов только пересчитывает. Чужой id просто ляжет в f и ничего не откроет, пока qualified его не знает.
+ */
 
 export function noteFlag(id: string) {
   const m = readMeta();
@@ -117,6 +151,9 @@ export function noteFlag(id: string) {
   writeMeta(m);
   evaluateAchievements();
 }
+/**
+ * Плюс один к meta.quotes. Медали «golos» и «hor» смотрят этот счётчик, не длину плейлиста. Зовут quote-player. Перепутать с noteFlag('citats') — визит в раздел и прослушка станут одним жестом.
+ */
 
 export function noteQuotePlay() {
   const m = readMeta();
@@ -124,6 +161,9 @@ export function noteQuotePlay() {
   writeMeta(m);
   evaluateAchievements();
 }
+/**
+ * Первый заход на героя пишет meta.chars[id]. Повтор не двигает время. Пустой id выходит сразу. От этого зависят «geroi», «sosed» и именные медали в extraAch. Чужой учёт с этим не смешивать.
+ */
 
 export function noteCharOpen(id: string) {
   if (!id) return;
@@ -138,6 +178,9 @@ function normPath(path: string) {
   if (p.length > 1 && p.endsWith("/")) return p.slice(0, -1);
   return p;
 }
+/**
+ * Зовёт app-shell на каждый pathname. Срезает query и хвостовой слэш, уважает HOLD_KEY. Сам медаль не пишет: ставит флаги (map, citats, settings, zash, wall…) или noteCharOpen. Чужой префикс пути — флаг не встанет, зашквар молчит.
+ */
 
 export function noteVisit(path: string) {
   const p = normPath(path);
@@ -238,6 +281,9 @@ function lossCount(): number {
   return n;
 }
 
+/**
+ * Уже известная концовка после продажи. Плюс один в meta.replay[bucket], только если база есть. endingsOf добавляет фиктивные «~i», чтобы квест снова шёл в зачёт. Без базы функция молчит — старые концовки и так видны.
+ */
 /** Повтор уже известной концовки после продажи медалей. */
 export function noteReplay(bucket: string) {
   if (!bucket || !readBase()) return;
@@ -247,6 +293,9 @@ export function noteReplay(bucket: string) {
   evaluateAchievements();
 }
 
+/**
+ * Рассказ открыт заново. Slug копится в meta.seen, старая полка «yurec-read» в зачёт не идёт, пока есть база. Без базы функция ничего не пишет. Двойной slug не дублируется.
+ */
 /** Рассказ открыт заново. Старая полка в зачёт не идёт. */
 export function noteSeen(slug: string) {
   if (!slug || !readBase()) return;
@@ -257,6 +306,9 @@ export function noteSeen(slug: string) {
   evaluateAchievements();
 }
 
+/**
+ * Жест, который уже был до продажи: тема, яйцо, ключ, ужас, тишина, чат. Просто noteFlag(id). Без базы выходит. id должен совпасть с тем, что ждёт qualified (reegg, relic, reblack…), иначе медаль не узнает повтор.
+ */
 /** Жест, который уже был до продажи: тема, яйцо, ключ. */
 export function noteRedo(id: string) {
   if (!id || !readBase()) return;
@@ -382,6 +434,19 @@ function ytCleared10(): boolean {
     return false;
   }
 }
+/**
+ * extraAch — отдельные пороги зашкваров. true/false, если id из этого switch, и null, если id надо отдать в qualified.
+ * Своего ключа нет: берёт чужие. Перья и счёт «Юрца игры» — через readFeathers, bestScore, playsCount.
+ * Юртрис: «yurec-yt-seen-tut», призы «yurec-yt-prizes», рекорды «yurec-yt-scores», зачёт уровня «yurec-yt-clears».
+ * Сто к одному: «yurec_100to1_records_v6», бар «yurec_100to1_bar_v6», урок «yurec-sto-lesson», флаг визита sto.
+ * Поражения — поле l в «yurec-av-stats» и «yurec-ark-stats». Кроссворды и три финала — endingsOf, уже с базой и replay.
+ * Визиты стены, идей, канала, шортов, звонка — флаги меты. Виджет: «yurec-widget-card» или непустой «yurec-widget-interval».
+ * Вибрация «yurec-vibrate» === «0» (выключили). Не гасить экран — «yurec-keep-awake» === «0». Шрифт «yurec-font» не пустой и не «19».
+ * Открытка — непустой «yurec-postcard». Офлайн — хотя бы один id в «yurec-offline-ids». Полтинник и сотня — размер полки readSize.
+ * Герои — meta.chars (людмила, дробовик, сяоми…). Мир: «yurec-world-yard/flat/best/gosha-best/vodka-best/kosmos» и пины «yurec-world-visited».
+ * Парадная: «yurec-para-in/lift/chalk/rag/chute/yard» и мел «yurec_paradnaya_final_chalk_v1». Зал Помойкобола — «yurec-av-hall».
+ * Зовёт только qualified. Неизвестный id возвращает null — это не провал, а «смотри общий switch». Перепутать ключ — медаль либо никогда не встанет, либо зачтётся чужой игре.
+ */
 
 function extraAch(id: string, readSize: number, chars: Record<string, number>): boolean | null {
   const featherN = readFeathers().length;
@@ -509,6 +574,9 @@ function extraAch(id: string, readSize: number, chars: Record<string, number>): 
       return null;
   }
 }
+/**
+ * Сводит медаль: сначала extraAch, и только если тот вернул null — свой switch. При базе полка берётся из meta.seen, победы — как прирост к снимку (liveWins), концовки — через endingsOf. Без базы читает «yurec-read», сырые «yurec-av-wins» / «yurec-ark-wins» и старые жесты (лицензия, яйцо, тема black, иконка horror, звук «0»).
+ */
 
 function qualified(id: string): boolean {
   const base = readBase();
@@ -713,6 +781,9 @@ function qualified(id: string): boolean {
       return false;
   }
 }
+/**
+ * sessionStorage «yurec-ach-peek» === «1». Это подгляд ворона, не запись медали. Читают isAchieved, achievedCount и хук. Чужой учёт с этим не смешивать.
+ */
 
 export function isAchPeek(): boolean {
   try {
@@ -721,6 +792,9 @@ export function isAchPeek(): boolean {
     return false;
   }
 }
+/**
+ * Включает или снимает подгляд. Снимает ключ целиком, не пишет «0». Потом emit и «yurec-progress». Чит «ворон» включает, wipe выключает. Чужой учёт с этим не смешивать.
+ */
 
 export function setAchPeek(on: boolean) {
   try {
@@ -732,23 +806,35 @@ export function setAchPeek(on: boolean) {
   emit();
   pingProgress();
 }
+/**
+ * Открыта ли медаль. В подгляде всегда true, иначе смотрит «yurec-achievements»[id]. Не путать с qualified: здесь только уже записанный факт. Чужой учёт с этим не смешивать.
+ */
 
 export function isAchieved(id: string) {
   if (isAchPeek()) return true;
   return Boolean(readStore()[id]);
 }
+/**
+ * Сколько id из ACHIEVEMENTS лежат в списке. В подгляде возвращает длину всего каталога, не число ключей в localStorage. Лишний ключ не из каталога в счёт не идёт.
+ */
 
 export function achievedCount() {
   if (isAchPeek()) return ACHIEVEMENTS.length;
   const store = readStore();
   return ACHIEVEMENTS.reduce((n, a) => n + (store[a.id] ? 1 : 0), 0);
 }
+/**
+ * Время открытия из списка, либо 0. Подгляд время не подделывает — дата берётся только из хранилища.
+ */
 
 export function achievedAt(id: string) {
   const t = readStore()[id];
   if (typeof t === "number" && t > 0) return t;
   return 0;
 }
+/**
+ * Пишет «yurec-egg»=«1». Если база уже есть — noteRedo('reegg'), иначе ping и evaluate. Зовут из about. Не путать с флагом меты: до продажи источник правды — этот ключ. Чужой учёт с этим не смешивать.
+ */
 
 export function markEgg() {
   try {
@@ -770,6 +856,9 @@ function numMap(key: string): Record<string, number> {
   return out;
 }
 
+/**
+ * Продажа всего списка. Снимок базы запоминает полку, закладки, победы, концовки, число партий и поражений, яйцо, лицензию, тему, иконку, звук и чат. Список и мета становятся пустыми. Старые дела остаются в своих ключах, но медали за них не возвращаются, пока не будет нового жеста. HOLD_KEY держит текущий путь, peek снимается. Чужой учёт с этим не смешивать.
+ */
 /** Продажа всего списка. Старые дела остаются, медали за них не возвращаются. */
 export function wipeAchievements() {
   const ends: Record<string, string[]> = {};
@@ -821,6 +910,9 @@ export function wipeAchievements() {
   emit();
   pingProgress();
 }
+/**
+ * Проход по ACHIEVEMENTS. Уже лежащие id не трогает. Кто прошёл qualified — получает Date.now() и попадает в свежий массив. Пишет список и шлёт «yurec-ach-unlock». Пустой проход ничего не пишет. Это и есть событие победы, отдельного журнала побед нет.
+ */
 
 export function evaluateAchievements(): Achievement[] {
   const store = { ...readStore() };
@@ -846,6 +938,9 @@ if (typeof window !== "undefined") {
     evaluateAchievements();
   };
 }
+/**
+ * Хук экрана зашкваров. Подписка на emit. opened/when/count смотрят список и подгляд. stamp — строка для перерисовки, её нельзя класть в localStorage. Серверный снимок пустой.
+ */
 
 export function useAchievements() {
   const stamp = useSyncExternalStore(

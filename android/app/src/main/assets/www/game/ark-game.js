@@ -1,4 +1,10 @@
-/* Дворовый арканоид «Алконоид» — квартира, Олимпик, Максидом, двор, бабка-ящер */
+/* Дворовый арканоид «Алконоид» — квартира, Олимпик, Максидом, двор, бабка-ящер.
+   Вход: YurecArk.mount(host, opts). Хост получает класс av-shell.
+   Телефон (data-wide=0): поле тянется на сцену, логика всё ещё 360×640.
+   Складной (data-wide=1): холст вписывается в 9:16, по бокам рейки оболочки.
+   Своя таблица рекордов, ключ yurec-ark-hall. Помойкобол туда не пишет.
+   Фазы: menu, serve, play, потом boom, dissolve, finale или salute, и over.
+   Пять тычков по слову «Алконоид» дают щит водки. У Кости кнопки капсул справа сверху. */
 (function (root) {
   "use strict";
   var W = 360;
@@ -9,6 +15,7 @@
   var BH = 22;
   var OX = 16;
   var OY = 78;
+  // Подгоняет ширину кирпича под 11 колонок поля. Зовётся один раз на старте модуля.
   function fitGrid() {
     var pad = 16;
     BW = Math.max(20, Math.floor((W - pad * 2 - GAP * (COLS - 1)) / COLS));
@@ -16,6 +23,7 @@
     OX = Math.floor((W - used) / 2);
   }
   fitGrid();
+  // Порядок десяти дворов. Дверь открывается только после победы над предыдущим. Зовётся отсюда.
   var CHAIN = ["flat", "olimp", "maxi", "yard", "boss", "tolik", "pharm", "fsb", "batya", "kostya"];
   var NEXT_NAME = { flat: "Олимпик", olimp: "Максидом", maxi: "Двор", yard: "Бабка-ящер", boss: "Толик", tolik: "Аптека", pharm: "Тюрьма", fsb: "Батя", batya: "Костя" };
   var QUOTES = {
@@ -120,6 +128,7 @@
       "Glenfiddich 18 — тебе. Разум — себе."
     ]
   };
+  // Капсулы: имя, цвет и сколько секунд живут. Ноль в dur — эффект сразу, без таймера. Зовётся отсюда.
   var CAP_META = {
     glue: { name: "КЛЕЙ", fill: "#7ec8e3", dur: 60 },
     fast: { name: "ГАЗ", fill: "#ff6b4a", dur: 0 },
@@ -140,6 +149,7 @@
   var CAP_GOOD = ["slow", "grow", "life", "laser", "through", "vodka", "foil"];
   var CAP_BAD = ["fast", "shrink", "glue", "split"];
   var CAP_KEYS = Object.keys(CAP_META);
+  // Десять уровней: скорость, жизни, сетка кирпичей, кто летает сверху. Цифры сетки — прочность. Зовётся отсюда.
   var LEVELS = {
     flat: {
       id: "flat",
@@ -351,9 +361,11 @@
     }
   };
 
+  // Строка капсулы в методичке. Собирается в HTML, в кадр не входит. Зовётся отсюда.
   function pillRow(col, name, text) {
     return '<div class="av-man-pill"><i style="background:' + col + '"></i><div><b>' + name + "</b><span>" + text + "</span></div></div>";
   }
+  // Строка уровня в методичке. Один раз при сборке текста. Зовётся отсюда.
   function lvlRow(n, name, text) {
     return '<div class="av-man-lvl"><b>' + n + ". " + name + "</b><span>" + text + "</span></div>";
   }
@@ -406,10 +418,15 @@
     lvlRow("10", "Костя", "Финал, кирпичей вдвое больше. Юрец кидает бутылки раз в 6–8 секунд. В Костю — только здесь. Урок читается до старта.") +
     '<p class="av-man-foot">Методичка врёт меньше, чем Юрец. Дальше — сам.</p>';
 
+  // Зажимает число в отрезок. Короткая, её зовут из физики шара.
   function clamp(n, a, b) { return n < a ? a : n > b ? b : n; }
+  // Доля пути от a к b. Зовётся, когда ракетка и боссы пружинят обратно.
   function lerp(a, b, t) { return a + (b - a) * t; }
+  // Случайный элемент. Зовётся для реплик и капсул.
   function pick(arr) { return arr[Math.floor(Math.random() * arr.length)]; }
+  // Целое от a до b включительно. Зовётся для залпов и пауз босса.
   function randInt(a, b) { return a + Math.floor(Math.random() * (b - a + 1)); }
+  // Реплика этого двора. Зовётся на ударе и в финале.
   function pickQuote(id) {
     var list = QUOTES[id] || QUOTES.flat;
     return pick(list);
@@ -436,6 +453,7 @@
     "Ещё чуть — и Максидом мой!",
     "Шарик звереет. Я тоже!"
   ];
+  // Подпись срока капсулы в методичке: секунды, заряд или «сейчас». Зовётся отсюда.
   function capDurLabel(kind) {
     var m = CAP_META[kind];
     if (!m) return "сейчас";
@@ -449,6 +467,7 @@
     return "сейчас";
   }
 
+  // Грузит морду и не роняет уровень, если файла нет. Зовётся при монтировании.
   function loadImg(src) {
     return new Promise(function (res) {
       if (!src) return res(null);
@@ -460,8 +479,10 @@
     });
   }
 
+  // Собирает меню, холст и цикл внутри host. Наружу отдаёт destroy.
   function mount(host, opts) {
     opts = opts || {};
+    // Путь к морде рядом с уже известным портретом. Зовётся, когда opts не дал свой файл.
     function beside(sample, file) {
       var src = sample || opts.yurec || "characters/yurec.jpg";
       var cut = src.lastIndexOf("/");
@@ -525,6 +546,7 @@
     shotBtn.hidden = true;
     shotBtn.textContent = "ЛАЗЕР";
 
+    // Кнопки капсул Кости. В бою рейка справа сверху, на складном — правая колонка. Зовётся отсюда.
     var kitEl = document.createElement("div");
     kitEl.className = "av-gods ark-kit";
     kitEl.hidden = true;
@@ -627,16 +649,21 @@
     var infoBtn = menu.querySelector(".av-info:not(.av-learn-open)");
     var learnBtn = menu.querySelector(".av-learn-open");
 
+    // Победы по уровням. Берётся, когда решается, открыта ли следующая дверь.
     function winsMap() {
       try { return JSON.parse(localStorage.getItem("yurec-ark-wins") || "{}"); } catch (e) { return {}; }
     }
+    // Сводка по уровням: победы, сливы, рекорд очков и время. Зовётся отсюда.
     function statsMap() {
       try { return JSON.parse(localStorage.getItem("yurec-ark-stats") || "{}"); } catch (e) { return {}; }
     }
+    // Чит «все уровни». Если флаг стоит, цепочка двери не держит. Зовётся отсюда.
     function allOn() {
       try { return localStorage.getItem("yurec-ark-all") === "1"; } catch (e) { return false; }
     }
+    // Пустая строка статистики уровня. Зовётся отсюда.
     function emptyRow() { return { w: 0, l: 0, best: null }; }
+    // Миллисекунды в «м:сс». Зовётся в строке рекорда.
     function fmtTime(ms) {
       if (ms == null) return "";
       var s = Math.round(ms / 1000);
@@ -644,6 +671,7 @@
       s = s % 60;
       return m + ":" + (s < 10 ? "0" : "") + s;
     }
+    // Открыт ли уровень: первый всегда, дальше — только после предыдущей победы. Зовётся отсюда.
     function isOpen(id) {
       if (allOn()) return true;
       var idx = CHAIN.indexOf(id);
@@ -651,9 +679,11 @@
       var w = winsMap();
       return (w[CHAIN[idx - 1]] || 0) > 0;
     }
+    // Чит на всю цепочку. Зовётся из верного слова ворот.
     function unlockAll() {
       try { localStorage.setItem("yurec-ark-all", "1"); } catch (e) {}
     }
+    // Плашка меню: сколько дворов разбито и чей рекорд выше. Своя таблица, не чужая. Зовётся отсюда.
     function paintSheet() {
       var w = winsMap();
       var stats = statsMap();
@@ -666,9 +696,11 @@
       if (hall.length) top = hall[0].score || 0;
       sheetEl.innerHTML = "<b>разбито " + n + " / " + CHAIN.length + "</b><span>рекорд: " + Math.max(hi, top) + "</span>";
     }
+    // Экранирует имя, чтобы оно не стало вёрсткой. Зовётся перед строкой таблицы.
     function hallEsc(s) {
       return String(s == null ? "" : s).replace(/&/g, "\u0026amp;").replace(/</g, "\u0026lt;").replace(/"/g, "\u0026quot;");
     }
+    // Десятка Алконоида из yurec-ark-hall. Помойкобол сюда не входит. Зовётся отсюда.
     function hallRead() {
       try {
         var list = JSON.parse(localStorage.getItem("yurec-ark-hall") || "[]");
@@ -677,14 +709,17 @@
         return list.slice(0, 10);
       } catch (e) { return []; }
     }
+    // Последнее имя для подписи. Общий черновик имени, таблица всё равно своя.
     function hallNick() {
       try { return localStorage.getItem("yurec-hall-name") || "Юрец"; } catch (e) { return "Юрец"; }
     }
+    // Влезает ли счёт в десятку. Зовётся, прежде чем предлагать имя.
     function hallFits(points) {
       var list = hallRead();
       if (list.length < 10) return true;
       return points > (list[list.length - 1].score || 0);
     }
+    // Кладёт имя и очки в свою таблицу и обрезает её до десяти.
     function hallPush(name, points, line) {
       var nick = String(name || "Юрец").replace(/^\s+|\s+$/g, "").slice(0, 16) || "Юрец";
       try { localStorage.setItem("yurec-hall-name", nick); } catch (e) {}
@@ -693,6 +728,7 @@
       list.sort(function (a, b) { return (b.score - a.score) || ((a.at || 0) - (b.at || 0)); });
       try { localStorage.setItem("yurec-ark-hall", JSON.stringify(list.slice(0, 10))); } catch (e2) {}
     }
+    // Показывает таблицу поверх меню или финала. Зовётся отсюда.
     function openHall() {
       var list = hallRead();
       var html = '<p class="av-dos">C:\\SHOTMAN> hall</p><h3>Таблица</h3>';
@@ -716,6 +752,7 @@
         else if (phase === "over") end.hidden = false;
       };
     }
+    // Десять кнопок уровней: открыт, закрыт, лица, счёт побед.
     function paintDiffs() {
       diffsEl.innerHTML = "";
       var stats = statsMap();
@@ -753,6 +790,7 @@
     }
     paintDiffs();
 
+    // Пять тычков по заголовку — щит водки на 15 с. В бою сразу, в меню до входа. Заход становится грязным. Зовётся отсюда.
     function tapAlkonoid() {
       var now = Date.now();
       if (now - titleTapAt > 4000) titleTaps = 0;
@@ -781,26 +819,32 @@
       manual.hidden = false;
       try { manual.scrollTop = 0; } catch (e) {}
     });
+    // Урок уже проходили. Берётся, чтобы не открывать его на каждом уровне.
     function arkLearnDone() {
       try {
         if (localStorage.getItem("yurec-learn-done-ark") === "1") return true;
         return localStorage.getItem("yurec-ark-lesson") === "1";
       } catch (e) { return false; }
     }
+    // Игрок сам выключил повтор урока. Зовётся отсюда.
     function arkLearnOff() {
       if (!arkLearnDone()) return false;
       try { return localStorage.getItem("yurec-learn-off-ark") === "1"; } catch (e) { return false; }
     }
+    // Помечает урок пройденным. Зовётся отсюда.
     function arkLearnMark() {
       try { localStorage.setItem("yurec-learn-done-ark", "1"); } catch (e) {}
     }
+    // Включает или выключает повтор урока. Пока урок не пройден — не трогает флаг. Зовётся отсюда.
     function arkLearnSet(off) {
       if (!arkLearnDone()) return;
       try { localStorage.setItem("yurec-learn-off-ark", off ? "1" : "0"); } catch (e) {}
     }
+    // Текст экрана «обучение заново». Зовётся отсюда.
     function paintArkLearn() {
       if (infoBtn) infoBtn.hidden = !!arkLearnOff();
     }
+    // Открывает экран обучения поверх меню. Зовётся отсюда.
     function openArkLearn() {
       var done = arkLearnDone();
       var off = arkLearnOff();
@@ -901,6 +945,7 @@
     });
 
     var dpr = 1, lastCssW = 0, lastCssH = 0, lastDpr = 0, lastWide = -1;
+    // Живое состояние уровня. phase: menu, serve, play, boom, dissolve, finale, salute, over. Зовётся отсюда.
     var raf = 0, running = true, paused = false, phase = "menu";
     var levelId = "flat", cfg = LEVELS.flat;
     var last = 0, acc = 0;
@@ -958,6 +1003,8 @@
     var reduced = false;
     try { reduced = !!(window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches); } catch (e) {}
 
+    // Подгоняет холст. Её зовут при входе и когда меняется ширина.
+    // data-wide=0 — поле тянется. data-wide=1 — вписывает 9:16 и оставляет бокам рейки. Зовётся отсюда.
     function layout() {
       var rect = wrap.getBoundingClientRect();
       var cssW = Math.max(1, rect.width);
@@ -990,6 +1037,7 @@
       fitGrid();
     }
 
+    // Квадратный писк, если звук включён и контекст уже разбужен.
     function beep(freq, dur, gain) {
       try {
         if (!soundOn()) return;
@@ -1007,8 +1055,11 @@
       } catch (err) {}
     }
     var lastBuzz = 0;
+    // Вибрация не выключена в общих настройках. Зовётся отсюда.
     function vibeOn() { try { return localStorage.getItem("yurec-vibrate") !== "0"; } catch (e) { return true; } }
+    // Звук не выключен. Ключ общий с остальными играми. Зовётся отсюда.
     function soundOn() { try { return localStorage.getItem("yurec-sound") !== "0"; } catch (e) { return true; } }
+    // Вибрация удара и потери жизни. Дублируется в нативный мост, если он есть. Зовётся отсюда.
     function buzz(pat, force) {
       if (!vibeOn()) return;
       var now = Date.now();
@@ -1019,11 +1070,14 @@
       try { var native = window.YurecNative; if (native && typeof native.buzz === "function") native.buzz(spec); } catch (e) {}
       try { if (navigator.vibrate) navigator.vibrate(pat); } catch (e) {}
     }
+    // Создаёт AudioContext по первому жесту. Пока его нет, beep молчит.
     function unlockAudio() {
       if (audioCtx) return;
       try { audioCtx = new (window.AudioContext || window.webkitAudioContext)(); } catch (e) {}
     }
+    // Реплика на поле и сколько секунд её держать.
     function say(text, hold) { banner = text; bannerT = hold == null ? 2.4 : hold; }
+    // Жизни, очки и имя уровня. Зовётся после удара и капсулы.
     function paintHud() {
       var lvlN = CHAIN.indexOf(levelId) + 1;
       if (lvlN < 1) lvlN = 1;
@@ -1038,6 +1092,7 @@
       hud.querySelector(".av-score-y").textContent = String(score);
       shotBtn.hidden = true;
     }
+    // Осколки кирпича в точке удара. Зовётся отсюда.
     function shatter(x, y) {
       addPart(x, y, "#c8ecff", 16, 1.05);
       addPart(x, y, "#ffffff", 8, 0.65);
@@ -1056,6 +1111,7 @@
         });
       }
     }
+    // Пачка искр. Зовётся из удара, салюта и взрыва.
     function addPart(x, y, col, n, life) {
       var i;
       for (i = 0; i < (n || 6); i++) {
@@ -1067,9 +1123,11 @@
         });
       }
     }
+    // Новый шар. На подаче он ещё приклеен к ракетке.
     function makeBall(x, y, vx, vy) {
       return { x: x, y: y, vx: vx, vy: vy, r: 11, stuck: false, trail: [], sincePad: 0 };
     }
+    // Собирает сетку уровня из строк LEVELS. Точка — пусто, цифра — прочность, G — золото. Зовётся отсюда.
     function buildBricks(rows) {
       bricks = [];
       var r, c, ch, hp, gold, ufo;
@@ -1095,17 +1153,20 @@
         }
       }
     }
+    // Сколько обычных кирпичей ещё живы. Золото само уровень не закрывает.
     function breakableLeft() {
       var n = 0, i;
       for (i = 0; i < bricks.length; i++) if (bricks[i].alive && !bricks[i].gold) n += 1;
       return n;
     }
+    // Куда полетит шар с ракетки: слева влево-вверх, справа вправо. Без случайного угла. Зовётся отсюда.
     function serveDir() {
       var dx = clamp((paddle.x - W / 2) / (W * 0.38), -1, 1);
       var maxAng = Math.PI * 0.32;
       var ang = dx * maxAng;
       return { vx: Math.sin(ang), vy: -Math.cos(ang), ang: ang };
     }
+    // Шар снова липнет к ракетке, фаза serve. Зовётся после потери жизни.
     function resetServe() {
       serveStuck = true;
       balls = [makeBall(paddle.x, paddle.y - 16, 0, 0)];
@@ -1113,6 +1174,7 @@
       phase = "serve";
       paintHud();
     }
+    // Срывает шар с ракетки и ставит фазу play. Зовётся тычком по корту.
     function launch() {
       if (phase !== "serve" && !balls.some(function (b) { return b.stuck; })) return;
       var i, b, d = serveDir();
@@ -1131,6 +1193,7 @@
     }
 
     var SNAP = "yurec-ark-live";
+    // Недоигранный уровень из памяти. Чужой id отбрасывается. Зовётся отсюда.
     function readSnap() {
       try {
         var s = JSON.parse(localStorage.getItem(SNAP) || "null");
@@ -1138,7 +1201,9 @@
         return s;
       } catch (e) { return null; }
     }
+    // Стирает снимок. Зовётся в финале уровня.
     function clearSnap() { try { localStorage.removeItem(SNAP); } catch (e) {} }
+    // Пишет живой уровень: кирпичи, шар, боссов. Меню не пишет. Зовётся отсюда.
     function saveSnap() {
       if (phase !== "play" && phase !== "serve") return;
       var s = {
@@ -1157,6 +1222,7 @@
       };
       try { localStorage.setItem(SNAP, JSON.stringify(s)); } catch (e) {}
     }
+    // Сводит паузу, погружение и кнопку «Пауза/Играть» с фазой serve или play. Зовётся отсюда.
     function syncPause() {
       var live = phase === "play" || phase === "serve";
       try {
@@ -1185,6 +1251,7 @@
         pauseBtn.classList.remove("is-on");
       }
     }
+    // Ставит или снимает паузу. Меню и финал не ставятся на паузу. Зовётся отсюда.
     function setPause(on) {
       paused = !!on && phase !== "menu" && phase !== "over";
       if (!paused) { last = 0; acc = 0; }
@@ -1217,6 +1284,7 @@
       ]
     };
     var FLO_NAME = { lysy: "Лысый", sveta: "Светлана", tolik: "Толик", lyudmila: "Людмила", leva: "Лёва", nitka: "Нитка", bamsi: "Бамси" };
+    // Летающий босс: лысый, Светка, тарелка, Толик и остальные. Параметры из уровня. Зовётся отсюда.
     function makeFloater(kind, opt) {
       opt = opt || {};
       var hp = opt.hp || 10;
@@ -1226,6 +1294,7 @@
         must: !!opt.must, sacred: !!opt.sacred, gift: opt.gift || "", bottle: !!opt.bottle, quoteI: 0
       };
     }
+    // Выпускает летающих этого уровня. Зовётся из startLevel.
     function spawnFloaters(id) {
       floaters = [];
       if (id === "olimp") floaters.push(makeFloater("lysy", { hp: 8, must: true, spit: 0, vx: 140, r: 28 }));
@@ -1238,21 +1307,25 @@
         floaters.push(makeFloater("bamsi", { hp: 8, bottle: true, spit: 5, x: 290, vx: 80, t: 3.3, r: 30 }));
       }
     }
+    // Сколько летающих ещё живы. Пока обязательный жив, уровень не закрыт.
     function floatersLeft() {
       var n = 0, i;
       for (i = 0; i < floaters.length; i++) if (floaters[i].hp > 0) n += 1;
       return n;
     }
+    // Жив ли тот, кого нельзя оставить: лысый, Светка, тарелка. Зовётся отсюда.
     function mustLeft() {
       var i;
       for (i = 0; i < floaters.length; i++) if (floaters[i].must && floaters[i].hp > 0) return true;
       return false;
     }
+    // Чистая серия сорвана потерей жизни. Зовётся отсюда.
     function noteDeath() {
       try {
         if (localStorage.getItem("yurec-ark-clean") === "run") localStorage.setItem("yurec-ark-clean", "dead");
       } catch (e) {}
     }
+    // Старт чистой серии с квартиры. Прыжок «следующий уровень» серию не рвёт.
     function cleanBegin(id) {
       if (chainHop) { chainHop = false; return; }
       try {
@@ -1260,6 +1333,7 @@
         else localStorage.setItem("yurec-ark-clean", "");
       } catch (e) {}
     }
+    // Вся цепочка без потери жизни. Пишет флаг и пингует ачивки. Зовётся отсюда.
     function cleanChampion() {
       try {
         if (localStorage.getItem("yurec-ark-clean") === "run") {
@@ -1268,6 +1342,7 @@
         }
       } catch (e) {}
     }
+    // Текст урока этого уровня. Зовётся перед стартом, если урок ещё не закрыт.
     function coachHtml(id) {
       var d = LEVELS[id] || LEVELS.flat;
       var spec = {
@@ -1296,6 +1371,7 @@
         '<p class="av-man-foot">Сначала «Этот двор», потом общие правила. Кнопка ниже: уровень не идёт, пока её не нажмёшь.</p>' +
         '<button type="button" class="av-coach-go">Понял, подавай</button>';
     }
+    // Показывает урок поверх поля и не даёт шару лететь, пока игрок не нажмёт «понял».
     function openCoach(id) {
       coachOn = true;
       coachEl.innerHTML = coachHtml(id);
@@ -1326,6 +1402,7 @@
       "Не бей богиню! Юрцу это отольётся!",
       "Я богиня, а ты шарик. Юрец ответит!"
     ];
+    // Роняет капсулы «жизнь» из босса. Зовётся, когда его сбили и так задумано уровнем.
     function dropLifeCaps(f, n) {
       var k;
       for (k = 0; k < n; k++) {
@@ -1337,6 +1414,7 @@
         });
       }
     }
+    // Вспышка и осколки на всё поле. Зовётся в начале взрыва Максидома.
     function boomField(x, y) {
       boomX = x;
       boomY = y;
@@ -1344,6 +1422,7 @@
       addPart(x, y, "#ff2a6a", 24, 1.6);
       addPart(x, y, "#ff9a3a", 16, 1.4);
     }
+    // Класс has-side, если на рейке виден лазер или набор Кости. Зовётся отсюда.
     function syncSide() {
       var live = phase === "play" || phase === "serve";
       var show = false;
@@ -1359,11 +1438,13 @@
         requestAnimationFrame(function () { try { layout(); } catch (eSz) {} });
       }
     }
+    // Показывает кнопки капсул только у Кости в serve или play и не во время урока. Зовётся отсюда.
     function syncKit() {
       var live = levelId === "kostya" && !coachOn && (phase === "play" || phase === "serve");
       kitEl.hidden = !live;
       syncSide();
     }
+    // Запускает гибель поля: boom, потом dissolve и finale. Повторно не вооружается. Зовётся отсюда.
     function armOutro(x, y, cause, line) {
       if (phase === "boom" || phase === "dissolve" || phase === "finale" || phase === "salute" || phase === "over") return;
       if (cause) loseCause = cause;
@@ -1385,9 +1466,11 @@
       paused = false;
       last = 0;
     }
+    // Светка мертва — поле взрывается, уровень проигран. Это не обычная победа. Зовётся отсюда.
     function armSvetaBoom(x, y) {
       armOutro(x, y, "sveta", "Светлана мертва. Поле взрывается.");
     }
+    // Босс добит. С тарелки падает водка, Светка взрывает поле, остальные зовут armWin. Зовётся отсюда.
     function onBossDead() {
       if (!boss || boss._dead) return;
       boss._dead = true;
@@ -1404,6 +1487,7 @@
       }
       armWin();
     }
+    // Салют победы на несколько секунд, затем finish. Шар уже снят. Зовётся отсюда.
     function armWin() {
       if (phase === "boom" || phase === "dissolve" || phase === "finale" || phase === "salute" || phase === "over") return;
       phase = "salute";
@@ -1422,6 +1506,7 @@
         addPart(36 + Math.random() * (W - 72), 28 + Math.random() * 200, col, 16, 1.5);
       }
     }
+    // Урон летающему. Святая Светка под водкой не берётся. Ноль жизней — смерть или взрыв.
     function hurtFloater(f, dmg) {
       if (!f || f.hp <= 0) return;
       if (f.sacred && (vodkaEver || vodkaT > 0)) {
@@ -1470,6 +1555,7 @@
       say(nm + ": ещё " + f.hp + ".", 2);
       beep(140, 0.06, 0.04);
     }
+    // Двигает летающих, их плевки и регенерацию панциря. Зовётся из step.
     function stepFloaters(dt) {
       var i, f, lines;
       for (i = 0; i < floaters.length; i++) {
@@ -1502,6 +1588,7 @@
       }
     }
 
+    // Новый заход в уровень. keep не стирает снимок и не рвёт чистую серию — так прыгают дальше.
     function startLevel(id, keep) {
       if (!keep) {
         clearSnap();
@@ -1606,6 +1693,7 @@
       syncKit();
       if (!raf) loop(0);
     }
+    // Поднимает недоигранный уровень. Меню само не открывает. Зовётся отсюда.
     function resumeSnap(s) {
       if (!s) return;
       startLevel(s.id, true);
@@ -1643,6 +1731,7 @@
       saveSnap();
     }
 
+    // Плюс победа в цепочке. Грязный щит сюда не попадает — это решает finish. Зовётся отсюда.
     function saveWin() {
       try {
         var raw = JSON.parse(localStorage.getItem("yurec-ark-wins") || "{}");
@@ -1661,6 +1750,7 @@
         window.dispatchEvent(new Event("yurec-ark-wins"));
       } catch (e) {}
     }
+    // Плюс слив в статистике уровня. Зовётся отсюда.
     function saveLose() {
       try {
         var st = JSON.parse(localStorage.getItem("yurec-ark-stats") || "{}");
@@ -1675,6 +1765,7 @@
       } catch (e) {}
     }
 
+    // Салют в момент победы. Зовётся из finish.
     function burstWin() {
       try {
         var old = document.getElementById("fw-dom");
@@ -1708,6 +1799,7 @@
       } catch (e) {}
     }
 
+    // Гасит уровень и снова показывает список дворов. Зовётся отсюда.
     function goMenu() {
       phase = "menu";
       menu.hidden = false;
@@ -1719,6 +1811,8 @@
       paintDiffs();
     }
 
+    // Фаза over. Своя таблица: победа или достойный счёт предлагают имя.
+    // Финал без следующего уровня спрашивает «как тебя записать». Имя идёт в свою десятку.
     function finish(won) {
       if (phase === "over" || phase === "menu") return;
       phase = "over";
@@ -1801,6 +1895,7 @@
       }
     }
 
+    // Тратит заряд лазера и бьёт вверх по кирпичу или боссу.
     function fireLaser() {
       if (laserShots <= 0) return;
       if (phase !== "play" && phase !== "serve") return;
@@ -1810,24 +1905,29 @@
       buzz(20);
       paintHud();
     }
+    // Прямоугольник кнопки «лазер» над ракеткой. Зовётся отсюда.
     function laserBtnRect() {
       var bw = 136, bh = 44;
       var y = paddle.y - paddle.h - 86;
       y = clamp(y, 92, H - 170);
       return { x: clamp(paddle.x - bw / 2, 6, W - bw - 6), y: y, w: bw, h: bh };
     }
+    // Есть ли заряд и идёт ли ещё serve или play.
     function laserArmed() {
       return laserShots > 0 && (phase === "play" || phase === "serve");
     }
+    // Попал ли тычок в кнопку лазера. Зовётся из onDown раньше движения ракетки.
     function hitLaserBtn(x, y) {
       if (!laserArmed()) return false;
       var r = laserBtnRect();
       return x >= r.x && x <= r.x + r.w && y >= r.y && y <= r.y + r.h;
     }
+    // Игрек у ракетки: это водить её, а не отдавать подачу.
     function inPaddleZone(y) {
       return y >= paddle.y - 14;
     }
 
+    // Ракетка взяла капсулу. Эффект сразу: клей, газ, жизнь, водка, лазер и остальные. Зовётся отсюда.
     function catchCap(kind) {
       var meta = CAP_META[kind] || {};
       var dur = meta.dur || 0;
@@ -1883,6 +1983,7 @@
       buzz(18);
     }
 
+    // Подарок с неба, когда кирпичей осталось мало или долго нет попадания в обычный. Зовётся отсюда.
     function dropSkyAid() {
       if (skyAidN >= 2 || phase !== "play") return;
       skyAidN += 1;
@@ -1893,6 +1994,7 @@
       giftT = 4.8;
       say(giftLine, 4.8);
     }
+    // Удар по кирпичу. Золото голыми руками не берётся, лазер и огонь — да.
     function hitBrick(br, force) {
       if (!br.alive) return;
       if (br.gold && !force) {
@@ -1956,6 +2058,7 @@
       } else beep(300, 0.05, 0.04);
     }
 
+    // Отскок от ракетки. Кромка уводит шар вбок, центр бьёт ровнее. Клей снова липит.
     function bouncePaddle(b) {
       b.sincePad = 0;
       var dx = (b.x - paddle.x) / (paddle.w * 0.5);
@@ -1977,6 +2080,7 @@
       buzz(8);
     }
 
+    // Кадр физики: шар, кирпичи, боссы, капсулы, взрыв и салют. Паузу не крутит. Зовётся отсюда.
     function step(dt) {
       if (phase === "over" || phase === "menu") return;
       if (phase === "boom") {
@@ -2544,6 +2648,7 @@
     }
 
     var CANDY = ["#ff4d6d", "#ff9f1c", "#ffe14a", "#2ec4b6", "#4d7cff", "#b388ff", "#ff7ab0", "#7cff6b"];
+    // Цвет кирпича по прочности и золоту. Зовётся из отрисовки.
     function brickColor(br) {
       if (br.gold) return "#ffd24a";
       if (br.life) return "#7cff6b";
@@ -2561,6 +2666,7 @@
       if (skin === "kostya") return CANDY[(br.r + br.c + 3) % CANDY.length];
       return br.max >= 2 ? "#6a9a52" : "#b8f06a";
     }
+    // Скруглённый прямоугольник на холсте. Зовётся для кирпичей и кнопки.
     function rr(x, y, w, h, r) {
       r = Math.min(r, w / 2, h / 2);
       ctx.beginPath();
@@ -2574,6 +2680,7 @@
         ctx.closePath();
       }
     }
+    // Кусок морды в прямоугольник кирпича или босса. Зовётся отсюда.
     function drawFaceClip(img, cx, cy, rw, rh, sx, sy, sw, sh) {
       if (!img) return;
       ctx.save();
@@ -2585,11 +2692,13 @@
       ctx.drawImage(img, iw * sx, ih * sy, iw * sw, ih * sh, cx - rw, cy - rh, rw * 2, rh * 2);
       ctx.restore();
     }
+    // Круглая морда. Зовётся для ракетки и летающих.
     function drawAvatar(img, cx, cy, r, crop) {
       var c = crop || [0.12, 0.04, 0.76, 0.62];
       drawFaceClip(img, cx, cy, r, r * 1.05, c[0], c[1], c[2], c[3]);
     }
 
+    // Фон двора: градиент уровня и лёгкий шум. В кадр шара не лезет.
     function drawScene() {
       var g = ctx.createLinearGradient(0, 0, 0, H);
       g.addColorStop(0, "#4a1020");
@@ -2633,6 +2742,7 @@
       ctx.strokeRect(10, 10, W - 20, H - 20);
     }
 
+    // Кирпич: морда, золото, палочки оставшихся ударов. Зовётся отсюда.
     function drawBrickFace(br) {
       var col = brickColor(br);
       ctx.save();
@@ -2709,6 +2819,7 @@
       }
     }
 
+    // Пунктир подачи. Только в фазе serve. Зовётся отсюда.
     function drawAim() {
       var d = serveDir();
       var x = paddle.x;
@@ -2747,6 +2858,7 @@
       ctx.restore();
     }
 
+    // Ракетка с мордой. В полёте «торпеды» её ещё и поднимает.
     function drawPaddle() {
       var x = paddle.x - paddle.w / 2, y = paddle.y, w = paddle.w, h = paddle.h;
       var cx = paddle.x, cy = y + h * 0.48;
@@ -2800,6 +2912,7 @@
       }
     }
 
+    // Кнопка лазера и прицел, если заряд ещё есть.
     function drawLaserHud() {
       if (!laserArmed()) return;
       ctx.save();
@@ -2840,6 +2953,7 @@
       ctx.restore();
     }
 
+    // Кадр целиком. Логику не двигает: её уже сделал step.
     function draw() {
       drawScene();
 
@@ -3216,9 +3330,11 @@
       }
     }
 
+    // Режет реплику по ширине поля, чтобы она не уезжала за край. Зовётся отсюда.
     function bannerLines(text, maxW) {
       var words = String(text || "").trim().split(/\s+/);
       var size = 15;
+      // Ширина строки этим шрифтом. Внутренняя проверка bannerLines. Зовётся отсюда.
       function widthOf(sz, t) {
         ctx.font = "800 " + sz + "px Manrope, sans-serif";
         return ctx.measureText(t).width;
@@ -3243,6 +3359,7 @@
       return { size: 12, lines: [words.slice(0, mid).join(" "), words.slice(mid).join(" ")].filter(Boolean) };
     }
 
+    // Кадр анимации. Копит время в фиксированный шаг. На паузе только рисует. Зовётся отсюда.
     function loop(ts) {
       if (!running) return;
       raf = requestAnimationFrame(loop);
@@ -3261,14 +3378,17 @@
       draw();
     }
 
+    // Икс пальца в логике поля 360. Зовётся отсюда.
     function eventX(e) {
       var rect = canvas.getBoundingClientRect();
       return clamp((e.clientX - rect.left) * (W / rect.width), 0, W);
     }
+    // Игрек пальца в логике поля 640. Зовётся отсюда.
     function eventY(e) {
       var rect = canvas.getBoundingClientRect();
       return clamp((e.clientY - rect.top) * (H / rect.height), 0, H);
     }
+    // Касание: лазер, подача или захват ракетки. Первое касание будит звук. Зовётся отсюда.
     function onDown(e) {
       if (paused) return;
       unlockAudio();
@@ -3281,6 +3401,7 @@
       }
       if (phase === "serve" && !inPaddleZone(pointerY)) launch();
     }
+    // Ведёт ракетку за пальцем, пока жест не отпущен.
     function onMove(e) {
       if (e.cancelable) e.preventDefault();
       pointerX = eventX(e);
@@ -3308,6 +3429,7 @@
       unlockAudio();
       fireLaser();
     });
+    // Стрелки и пробел. Пробел на подаче пускает шар. Зовётся отсюда.
     function onKey(e, down) {
       if (e.code === "ArrowLeft" || e.code === "KeyA") keys.l = down;
       if (e.code === "ArrowRight" || e.code === "KeyD") keys.r = down;
@@ -3318,7 +3440,9 @@
         else if (laserShots > 0) { e.preventDefault(); fireLaser(); }
       }
     }
+    // keydown в onKey. Вешается на окно на время уровня. Зовётся отсюда.
     function kd(e) { onKey(e, true); }
+    // keyup в onKey. Снимается в destroy. Зовётся отсюда.
     function ku(e) { onKey(e, false); }
     window.addEventListener("keydown", kd);
     window.addEventListener("keyup", ku);
@@ -3334,6 +3458,7 @@
     }
     raf = requestAnimationFrame(loop);
 
+    // «Назад» оболочки. Сначала пауза, второй раз меню. true — событие съедено. Зовётся отсюда.
     function gameBack() {
       if (cheatModal && !cheatModal.hidden) { cheatModal.hidden = true; return true; }
       if (hallEl && !hallEl.hidden) { hallEl.hidden = true; return true; }
@@ -3355,6 +3480,7 @@
     if (bootSnap) resumeSnap(bootSnap);
     else syncPause();
 
+    // Снимает цикл, снимок и классы оболочки. Зовётся, когда экран закрывают снаружи.
     function destroy() {
       running = false;
       try {

@@ -1,3 +1,13 @@
+/*
+ * Роут /chat — локальный «Юрец AI». Сеть для ответа не нужна.
+ * Откуда открывается: кнопка ИИ в шапке или внизу, если её не спрятали в настройках.
+ * Ответ собирает localYurecReply из yurec-brain. Лог пишет yurec-chat-store на устройстве.
+ * Два режима: разговор и SMS-ки. Режим помнит localStorage, лог общий, приветствие зависит от режима.
+ * Нельзя сломать: срез лога до 80 реплик и двойное подтверждение стирания. Иначе чат раздуется или сгорит с одного тапа.
+ * Шаринг умеет буфер и файл в Backup. Выбор отдельных сообщений включает оболочка флагами sessionStorage.
+ * Настроение (пьяный / псих / спокойный) считается по логу и на ответ влияет только в режиме разговора.
+ */
+
 import { createFileRoute } from "@tanstack/react-router";
 import { Eraser, Send, Share2, Sparkles } from "lucide-react";
 import { useEffect, useMemo, useRef, useState } from "react";
@@ -20,10 +30,12 @@ import { cn } from "@/lib/utils";
 
 export const Route = createFileRoute("/chat")({ component: ChatPage });
 
+// Ключ режима. Лог лежит отдельно: смена «разговор / SMS» не стирает переписку.
 const MODE_KEY = "yurec-ai-mode";
 const PHOTO = `/characters/yurec.jpg?v=${APP_VERSION}`;
 const COVER = `/covers/chat.jpg?v=${APP_VERSION}`;
 
+// Битый или пустой ключ — разговор. SMS включается только явным выбором.
 function readMode(): ChatMode {
   try {
     return localStorage.getItem(MODE_KEY) === "sms" ? "sms" : "yurec";
@@ -40,12 +52,14 @@ function writeMode(mode: ChatMode) {
   }
 }
 
+// Подпись под заголовком. В SMS-режиме её нет: там тон другой и настроение не показываем.
 function moodLabel(mood: ReturnType<typeof detectMood>) {
   if (mood === "drunk") return "пьяный";
   if (mood === "psycho") return "псих";
   return "спокойный";
 }
 
+// Весь экран чата. Модель на сервер не ходит — ответ считается на устройстве через паузу.
 function ChatPage() {
   const [mode, setMode] = useState<ChatMode>("yurec");
   const [log, setLog] = useState<ChatMsg[]>([]);
@@ -66,9 +80,11 @@ function ChatPage() {
     const m = readMode();
     const saved = readChatLog();
     setMode(m);
+    // Пустой лог получает приветствие выбранного режима. Не оставляй ленту совсем пустой.
     setLog(saved.length ? saved : [{ role: "yurec", text: welcomeLine(m) }]);
     setReady(true);
     try {
+      // Оболочка просит сразу режим выбора реплик. Флаг одноразовый, иначе каждый заход откроет выбор.
       if (sessionStorage.getItem(AI_PICK_KEY) === "1") {
         sessionStorage.removeItem(AI_PICK_KEY);
         setPick(true);
@@ -85,15 +101,18 @@ function ChatPage() {
 
   useEffect(() => {
     if (!ready) return;
+    // Пишем лог после готовности. До неё приветствие ещё не собрано и затрёт сохранённое.
     writeChatLog(log);
   }, [log, ready]);
 
   useEffect(() => {
     const el = scroller.current;
     if (!el) return;
+    // Новая реплика должна быть видна. Не smooth: на длинном логе это опоздает к ответу.
     el.scrollTop = el.scrollHeight;
   }, [log, busy]);
 
+  // Режим меняет тон следующих ответов. Старые пузыри остаются как были сказаны.
   function changeMode(next: ChatMode) {
     if (next === mode) return;
     setMode(next);
@@ -112,6 +131,7 @@ function ChatPage() {
     setWipeAsk(false);
   }
 
+  // Два нажатия за 4 секунды. Одно только предупреждает, иначе стереть чат слишком легко.
   function requestWipe() {
     if (!wipeAsk) {
       setWipeAsk(true);
@@ -139,6 +159,7 @@ function ChatPage() {
     cancelWipeAsk();
     setNote((n) => (n === "Ещё раз — и переписка сгорит." ? "" : n));
     const user: ChatMsg = { role: "user", text: text.slice(0, 500) };
+    // Потолок лога. Старые реплики отваливаются с головы, чтобы хранилище не пухло.
     const next = [...log, user].slice(-80);
     setLog(next);
     setDraft("");
@@ -155,6 +176,7 @@ function ChatPage() {
     window.setTimeout(() => {
       let reply = "";
       try {
+        // Ответ локальный. Ошибка мозга не роняет экран: подставляем короткую фразу и снимаем «печатает».
         reply = localYurecReply(mode, user.text, next);
       } catch (err) {
         console.error(err);
@@ -171,6 +193,7 @@ function ChatPage() {
   }
 
   async function doShare(dest: "copy" | "file", indexes?: number[]) {
+    // В шаринг идёт уже собранный текст. indexes — выбранные реплики, без них уходит весь лог.
     const text = formatChat(log, mode, indexes);
     if (dest === "copy") {
       const how = await copyChatText(text);

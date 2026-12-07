@@ -1,5 +1,13 @@
+/**
+ * Шапка. Запасной экран, если роут упал. Ключей нет, прогресс не трогает. Показывает message ошибки.
+ * Зовут роутер как errorComponent. Прятать текст нельзя: иначе двор молча белый. Чужой учёт с этим не смешивать.
+ */
+
 import type { ErrorComponentProps } from "@tanstack/react-router";
 import { TriangleAlert } from "lucide-react";
+/**
+ * Верстка «Что-то сломалось» и message. Не пишет localStorage и не делает reload сам. Чужой учёт с этим не смешивать.
+ */
 
 export function AppErrorComponent({ error }: ErrorComponentProps) {
   return (

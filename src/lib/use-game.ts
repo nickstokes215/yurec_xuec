@@ -1,3 +1,10 @@
+/**
+ * Шапка. Сейвы квестов и сеток. На каждый id свой ключ: «yurec-game-save:id» и «yurec-game-endings:id».
+ * Старые «yurec-game-save» и «yurec-game-endings» без суффикса один раз переезжают в day. Их нельзя читать как общий сейв всех квестов.
+ * recordEnding на повтор уже известной концовки зовёт noteReplay, новую — дописывает в массив. Сброс чистит сейв, концовки, таймеры game-stats и клетки кроссворда «yurec-cw…».
+ * Зовут экраны квеста и сеток, чит unlockAllEndings. Перепутать id day и crossword — концовка киоска попадёт в день Юрца.
+ */
+
 import { CROSSWORDS } from "@/data/crossword";
 import { type GameSave } from "@/data/game";
 import { noteReplay } from "@/lib/use-achievements";
@@ -86,6 +93,9 @@ function subscribe(fn: () => void) {
     listeners.delete(fn);
   };
 }
+/**
+ * Пишет или снимает сейв узла: node, stats, steps. Кэш в памяти и «yurec-endings»/«yurec-progress» через emit. null удаляет ключ. Чужой учёт с этим не смешивать.
+ */
 
 export function writeGameSave(id: string, save: GameSave | null) {
   saveCache[id] = save;
@@ -97,6 +107,9 @@ export function writeGameSave(id: string, save: GameSave | null) {
   }
   emit();
 }
+/**
+ * Новая концовка дописывается. Повтор не дублирует id, но зовёт noteReplay — это нужно зачёту после продажи медалей. Ключ «yurec-game-endings:id».
+ */
 
 export function recordEnding(id: string, endId: string) {
   const cur = readEndings(id);
@@ -112,6 +125,9 @@ export function recordEnding(id: string, endId: string) {
   }
   emit();
 }
+/**
+ * Подменяет список концовок целиком на переданный. Чит. noteReplay не зовёт, потому что это не честный повтор.
+ */
 
 export function unlockAllEndings(id: string, ids: string[]) {
   endingsCache[id] = Array.from(new Set(ids));
@@ -122,6 +138,9 @@ export function unlockAllEndings(id: string, ids: string[]) {
   }
   emit();
 }
+/**
+ * Один id или все квесты и все сетки. Снимает сейв, концовки, оба таймера и ключи заполнения сетки, включая наследие crossword без суффикса. Медали не продаёт.
+ */
 
 export function resetGameProgress(id?: string) {
   const ids = id ? [id] : [...GAME_IDS];
@@ -153,6 +172,9 @@ export function resetGameProgress(id?: string) {
   }
   emit();
 }
+/**
+ * Хук сейва и списка концовок одного уровня. clear — только сейв узла, reset — ещё и концовки. Серверные снимки пустые.
+ */
 
 export function useGameProgress(levelId: string) {
   const save = useSyncExternalStore(
@@ -177,6 +199,9 @@ function readAllEndingsStamp() {
   endingsStamp = next;
   return endingsStamp;
 }
+/**
+ * Карта id → концовки для витрины. Перерисовывается от штампа. Не писать её обратно одним ключом.
+ */
 
 export function useAllEndings(): Record<string, string[]> {
   const stamp = useSyncExternalStore(subscribe, readAllEndingsStamp, () => "");

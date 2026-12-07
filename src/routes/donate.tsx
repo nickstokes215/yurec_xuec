@@ -1,3 +1,13 @@
+/*
+ * Роут /donate — лицензия и добровольная поддержка.
+ * Откуда открывается: настройки, рубль в шапке и редирект с /offline, если ключа нет.
+ * Реквизиты DONATION_* берутся из каталога. Приём ключа — applyLicenseKey, флаг — usePaid.
+ * Уже оплачено — экран благодарности, не форма. «Ещё раз» снова показывает реквизиты, но поле ключа прячет.
+ * Нельзя сломать: автоприём ключа прямо в onChange. Человек вставляет ключ, и лицензия открывается без лишней кнопки.
+ * Снятие лицензии зовёт lock() и дождь. Не стирай прогресс чтения вместе с ключом.
+ * Счёт оффлайна (сколько уже скачано) берётся из src/lib/offline, не считай файлы здесь.
+ */
+
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
 import {
@@ -15,6 +25,7 @@ import { cachedCount, initOffline, offlineItems, subscribeOffline } from "@/lib/
 
 export const Route = createFileRoute("/donate")({ component: DonatePage });
 
+// Две витрины: ключ уже есть или ещё нет. Переключение «ещё раз» не сбрасывает саму лицензию.
 function DonatePage() {
   const { paid, lock } = usePaid();
   const [again, setAgain] = useState(false);
@@ -22,10 +33,12 @@ function DonatePage() {
   const [, bump] = useState(0);
   useEffect(() => {
     initOffline();
+    // Закачка идёт в другом модуле. bump заставляет перечитать счёт, своей копии списка тут нет.
     return subscribeOffline(() => bump((n) => n + 1));
   }, []);
 
   if (paid && !again) {
+    // Сколько файлов уже лежит на устройстве. Знаменатель — весь оффлайн-индекс, не «сколько кнопок».
     const have = cachedCount();
     const total = offlineItems().length;
     return (
@@ -110,6 +123,7 @@ function DonatePage() {
                   onClick={() => {
                     setRevoke(false);
                     playRain();
+                    // Снимаем ключ. Дождь — тот же жест, что у других необратимых сбросов, чтобы жест узнавался.
                     lock();
                   }}
                   className="h-11 flex-1 rounded-xl bg-danger text-sm font-medium text-danger-fg"
@@ -127,11 +141,13 @@ function DonatePage() {
   return <PayBlock showKey={!paid} />;
 }
 
+// Реквизиты. showKey=false, когда лицензия уже есть и человек лишь донатит ещё раз.
 function PayBlock({ showKey }: { showKey: boolean }) {
   const [value, setValue] = useState("");
   const [err, setErr] = useState(false);
   const [copied, setCopied] = useState(false);
 
+  // Буфер, а если его нет — старый execCommand. Оба пути всё равно показывают «скопировано».
   function copyCard() {
     const text = DONATION_CARD;
     const done = () => {
@@ -239,6 +255,7 @@ function PayBlock({ showKey }: { showKey: boolean }) {
           className="mt-8 rounded-2xl bg-surface p-4 shadow-[0_0_0_1px_rgba(255,255,255,0.08)]"
           onSubmit={(e) => {
             e.preventDefault();
+            // Enter. Верный ключ сам уводит на экран благодарности, ошибку оставляем только на явный промах.
             if (applyLicenseKey(value)) {
               return;
             }
@@ -250,6 +267,7 @@ function PayBlock({ showKey }: { showKey: boolean }) {
             value={value}
             onChange={(e) => {
               const next = e.target.value;
+              // Вставка ключа целиком. Не жди submit: ключ длинный, лишний тап люди принимают за поломку.
               if (applyLicenseKey(next)) {
                 try {
                   e.currentTarget.blur();

@@ -1,3 +1,5 @@
+// Кроссворд: титул, сетка, золотое слово, подсказки и чит. Страницу монтирует game.$id (и список ведёт сюда же).
+// Нельзя сломать ключи localStorage, «е»/«ё» в золотом слове и чит: чит открывает сетку, золото всё равно вводят руками.
 import { Link } from "@tanstack/react-router";
 import { ArrowLeft } from "lucide-react";
 import { useEffect, useMemo, useRef, useState } from "react";
@@ -26,12 +28,14 @@ import {
 
 import { matchCheat } from "@/lib/secret-gate";
 
+// Старые ключи первого кроссворда. Их ещё читает migrateLegacy, новые кроссворды сюда не пишут.
 const LEGACY_FILL = "yurec-crossword:fill";
 const LEGACY_SECRET = "yurec-crossword:secret";
 const KB = ["ЙЦУКЕНГШЩЗХ", "ФЫВАПРОЛДЖЭ", "ЯЧСМИТЬБЮЁ"];
 
 type Fill = Record<string, string>;
 
+// Чтение без падения: битый JSON считается пустым, игра не умирает.
 function readJson<T>(key: string, fallback: T): T {
   try {
     const raw = localStorage.getItem(key);
@@ -50,6 +54,7 @@ function writeJson(key: string, value: unknown) {
   }
 }
 
+// Перенос заполнения самого первого кроссворда на ключ с id. Остальные кроссворды сюда не заходят.
 function migrateLegacy(id: string) {
   if (id !== "crossword") return;
   try {
@@ -70,6 +75,7 @@ function emptySecret(data: CrosswordData) {
   return Array.from({ length: data.secret.length }, () => "");
 }
 
+// Курсор после буквы. Если дальше клетка мёртвая — остаёмся, назад ходит backspace.
 function nextCell(r: number, c: number, dir: "across" | "down", grid: ReturnType<typeof buildCrosswordGrid>) {
   if (dir === "across") {
     if (grid[r]?.[c + 1]) return { r, c: c + 1 };
@@ -77,6 +83,7 @@ function nextCell(r: number, c: number, dir: "across" | "down", grid: ReturnType
   return { r, c };
 }
 
+// Слова, которые проходят через клетку. Их может быть два: по горизонтали и по вертикали.
 function wordsAt(data: CrosswordData, r: number, c: number) {
   return data.words.filter((w) => {
     if (w.dir === "across") return w.r === r && c >= w.c && c < w.c + w.answer.length;
@@ -84,6 +91,7 @@ function wordsAt(data: CrosswordData, r: number, c: number) {
   });
 }
 
+// Слово зачтено, только если каждая его буква совпала. Чужая буква в пересечении его не закрывает.
 function wordFilled(w: CrosswordWord, fill: Fill) {
   return w.answer.split("").every((_, i) => {
     const r = w.dir === "down" ? w.r + i : w.r;
@@ -92,6 +100,7 @@ function wordFilled(w: CrosswordWord, fill: Fill) {
   });
 }
 
+// Буквы золотых клеток, уже отсортированные. null — пока не все золотые клетки заполнены.
 function goldLetters(data: CrosswordData, fill: Fill) {
   const letters = data.keys.map((k) => fill[cellKey(k.r, k.c)] || "");
   if (letters.some((ch) => !ch)) return null;
@@ -102,6 +111,7 @@ function hintKey(id: string) {
   return `yurec-cw-hint:${id}`;
 }
 
+// Лимит подсказок 5–7 на кроссворд, кидается один раз и потом берётся из хранения.
 function readHint(id: string) {
   const raw = readJson<{ cap?: number; used?: number } | null>(hintKey(id), null);
   if (raw && raw.cap && raw.cap >= 5 && raw.cap <= 7 && (raw.used || 0) >= 0) {
@@ -112,6 +122,7 @@ function readHint(id: string) {
   return bag;
 }
 
+// Сброс букв, золота, подсказок, таймера и отметки «разгадан». Дождь зовёт страница, не эта функция.
 function wipeCrosswordStorage(id: string) {
   try {
     localStorage.removeItem(fillStoreKey(id));
@@ -128,6 +139,7 @@ function wipeCrosswordStorage(id: string) {
   resetGameProgress(id);
 }
 
+// Фазы: титул, игра, победа. solved берётся из концовок игры, не из заполнения сетки.
 export function CrosswordPage({ id }: { id: string }) {
   const data = getCrossword(id);
   const { endings } = useGameProgress(id);
@@ -136,6 +148,7 @@ export function CrosswordPage({ id }: { id: string }) {
   const [wipe, setWipe] = useState(false);
   const [tick, setTick] = useState(0);
 
+  // Смена id пересобирает фазу. tick нужен, чтобы CrosswordPlay смонтировался заново после сброса.
   useEffect(() => {
     migrateLegacy(id);
     setPhase(solved ? "win" : "title");
@@ -162,6 +175,7 @@ export function CrosswordPage({ id }: { id: string }) {
     window.scrollTo(0, 0);
   }
 
+  // Победа: салют, концовка, экран «разгадан». Таймер закрывается здесь, не в сетке.
   function onWin() {
     finishCrosswordTimer(puzzle.id);
     playFireworks();
@@ -279,12 +293,14 @@ export function CrosswordPage({ id }: { id: string }) {
 
   return (
     <>
+      {/* key сбрасывает локальный стейт сетки после «Сбросить», не трогая чужой кроссворд. */}
       <CrosswordPlay key={`${data.id}-${tick}`} data={data} onWin={onWin} onWipe={() => setWipe(true)} />
       {wipeModal}
     </>
   );
 }
 
+// Сама сетка, клавиатура, легенда и золотое слово. Состояние живёт здесь и сразу пишется в localStorage.
 function CrosswordPlay({
   data,
   onWin,
@@ -320,6 +336,7 @@ function CrosswordPlay({
   const crownTaps = useRef({ n: 0, t: 0 });
   const secretRefs = useRef<(HTMLInputElement | null)[]>([]);
 
+  // Счётчик «клеток N / M» и флаг, что сетка сошлась буква в букву. Черновик Гоша не принимает.
   const cellCount = grid.flat().filter(Boolean).length;
   const filledOk = grid.every((row, r) =>
     row.every((cell, c) => !cell || fill[cellKey(r, c)] === cell.ch),
@@ -342,6 +359,7 @@ function CrosswordPlay({
     return hits[0]?.dir || "across";
   }
 
+  // Повторный тап по клетке переключает направление, если через неё идут оба слова.
   function selectCell(r: number, c: number) {
     if (sel?.r === r && sel?.c === c) {
       const hits = wordsAt(data, r, c);
@@ -363,6 +381,7 @@ function CrosswordPlay({
     setSel(nextCell(sel.r, sel.c, dir, grid));
   }
 
+  // Пустая клетка — шаг назад и стирание предыдущей. Заполненная стирается на месте.
   function backspace() {
     if (!sel) return;
     const k = cellKey(sel.r, sel.c);
@@ -412,6 +431,7 @@ function CrosswordPlay({
     }
   }
 
+  // «е» и «ё» разные. Подсказка в ошибке появляется, только если в секрете вообще есть «ё».
   function submit() {
     if (!filledOk) {
       setErr("Сначала сетка на 100%. Гоша не принимает черновики.");
@@ -441,6 +461,7 @@ function CrosswordPlay({
     writeJson(hintKey(data.id), bag);
   }
 
+  // Чит заполняет сетку верными буквами. Золотое слово он не трогает — его всё ещё вводят сами.
   function applyCheat() {
     if (!matchCheat(cheatVal)) {
       setCheatErr(true);
@@ -486,6 +507,7 @@ function CrosswordPlay({
       <h2
         className="mt-3 cursor-pointer font-sans text-xl font-semibold leading-tight"
         onClick={() => {
+          // Пять тапов по заголовку, когда подсказки кончились и клетки ещё открыты, выдают новую пачку.
           const now = Date.now();
           if (now - crownTaps.current.t > 1600) crownTaps.current.n = 0;
           crownTaps.current.t = now;
@@ -713,6 +735,7 @@ function CrosswordPlay({
   );
 }
 
+// Список определений. Зачтённое слово золотится, тап прыгает к первой пустой клетке.
 function ClueList({
   title,
   words,

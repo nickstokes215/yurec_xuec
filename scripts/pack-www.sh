@@ -3,12 +3,18 @@
 # Это общий снапшот для APK, IPA, EXE, DEB и GitHub Pages.
 # Источник правды: public/ (картинки, голоса, движки) + src/data/*.json (тексты).
 # Не править www руками — этот скрипт перезапишет.
+# Зачем: копирует игры и картинки в android assets и пересобирает data.js.
+# Когда: вручную перед проверкой www и из build-apk.sh / job apk в «Релизе».
+# Нельзя сломать: стили двора и app.js этот скрипт НЕ копирует — их нет в списке cp.
+# Ещё нельзя выкинуть игры, картинки и имена window.* в data.js: страница их ждёт.
+# sto.css — стиль игры, не общий CSS; его копирование не заменяет app.js.
 set -eu
 ROOT="$(CDPATH= cd -- "$(dirname "$0")/.." && pwd)"
 cd "$ROOT"
 WWW="android/app/src/main/assets/www"
 mkdir -p "$WWW"
 
+# Пересобирает data.js из src/data/*.json. Стили и app.js сюда не пишутся.
 python3 - << 'PY'
 import json
 st=[s for s in json.load(open("src/data/stories.json")) if s.get("kind") != "sketch"]
@@ -61,6 +67,7 @@ json.dump(yard,out,ensure_ascii=False,separators=(",",":"))
 out.write(";\n")
 PY
 
+# Кладёт одну папку картинок или звуков из public/ в www. Пустой каталог сборку не роняет.
 copy_dir() {
   mkdir -p "$WWW/$1"
   cp -f "public/$1/"*$2 "$WWW/$1/" 2>/dev/null || true
@@ -76,6 +83,7 @@ copy_dir donate .jpg
 copy_dir achievements .jpg
 copy_dir press .jpg
 copy_dir postcards .jpg
+# Шрифты и движки игр. app.js двора и общие стили по-прежнему не копируются.
 mkdir -p "$WWW/fonts"
 cp -f public/fonts/*.ttf "$WWW/fonts/" 2>/dev/null || true
 mkdir -p "$WWW/game"
@@ -103,6 +111,7 @@ cp -f public/yurec-icon.jpg "$WWW/yurec-icon.jpg"
 cp -f src/data/characters.json "$WWW/characters.json"
 cp -f src/data/citats.json "$WWW/citats.json"
 
+# Без уже лежащего index.html и свежего data.js пакет считается сломанным.
 test -f "$WWW/index.html"
 test -f "$WWW/data.js"
 echo "www упакован: $WWW"

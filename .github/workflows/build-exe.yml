@@ -1,5 +1,9 @@
 # Собирает portable EXE (Windows x64). Сам Electron + тот же www, что APK/IPA.
 # Только вручную: Actions → «Сборка EXE» → Run workflow. По тегу не стартует.
+# Зачем: сам .exe. Локальный build-exe.sh только готовит www и версию package.json.
+# Когда: исключительно workflow_dispatch. Тег «Релиз» кладёт только APK.
+# Нельзя сломать: Electron не ест 2.00 (ведущий ноль). В метаданные пишется 2.0.0,
+# бирка релиза остаётся из changelog. Версия окна потом берётся из app.getVersion().
 name: Сборка EXE
 
 on:
@@ -9,12 +13,14 @@ permissions:
   contents: write
 
 jobs:
+  # Portable EXE. Номер двора на экране живёт внутри www, не в этом job.
   exe:
     runs-on: windows-latest
     timeout-minutes: 40
     env:
       PYTHONUTF8: "1"
     steps:
+      # Узкий checkout: оболочка windows/, готовый www и текст релиза.
       - uses: actions/checkout@v4
         with:
           sparse-checkout: |
@@ -25,6 +31,7 @@ jobs:
             scripts/release-body.py
           sparse-checkout-cone-mode: false
 
+      # В package.json уходит semver без ведущего нуля. Бирка релиза — сырая version.
       - name: Версия
         id: ver
         shell: bash
@@ -44,6 +51,7 @@ jobs:
               f.write(f"sem={sem}\n")
           PY
 
+      # Готовый www в оболочку. pack-www здесь не зовётся: стили и app.js уже в www.
       - name: www в оболочку
         shell: bash
         run: |
@@ -51,36 +59,43 @@ jobs:
           cp -a android/app/src/main/assets/www windows/www
           test -f windows/www/index.html
 
+      # Node 22 для electron-builder. Версию Node не путать с версией двора.
       - uses: actions/setup-node@v4
         with:
           node-version: "22"
 
+      # Зависимости оболочки. Сам двор в node_modules не собирается.
       - name: Electron
         working-directory: windows
         shell: bash
         run: npm install --no-fund --no-audit
 
+      # Portable x64, не установщик NSIS. Имя файла задаёт windows/package.json.
       - name: Сборка portable EXE
         working-directory: windows
         shell: bash
         run: npx electron-builder --win portable --x64
 
+      # Каноническое имя. Другой exe в dist в релиз не кладём.
       - name: Файл
         shell: bash
         run: |
           ls -lh windows/dist
           test -f windows/dist/yurec_xuec.exe
 
+      # Артефакт на 30 дней. В GitHub Release файл уходит следующим шагом.
       - uses: actions/upload-artifact@v4
         with:
           name: yurec_xuec-exe
           path: windows/dist/yurec_xuec.exe
           retention-days: 30
 
+      # Текст релиза по бирке changelog, не по semver 2.0.0 из package.json.
       - name: Текст релиза
         shell: bash
         run: python3 scripts/release-body.py "${{ steps.ver.outputs.version }}" > release-body.md
 
+      # Кладёт EXE в релиз с биркой changelog. По тегу этот workflow сам не стартует.
       - uses: softprops/action-gh-release@v2
         with:
           tag_name: ${{ steps.ver.outputs.version }}

@@ -1,3 +1,12 @@
+/*
+ * Роут /zashkvary — зашквары двора. Это достижения, не цитатник.
+ * Откуда открывается: пункт меню и ссылка из «Инфо». Цитатник «Зашквары Юрца» — соседний /citats.
+ * Список ACHIEVEMENTS и обложки берутся из src/data/achievements. Что открыто — useAchievements.
+ * Просмотр ворона (isAchPeek) временный, до перезахода. Обнуление стирает медали, не прогресс чтения и побед.
+ * Нельзя сломать: слово подтверждения «обнулиться» и запрет скролла под модалкой. Иначе медали сгорят с одного тапа.
+ * Закрытая медаль показывает замок и намёк, не название. Не подписывай закрытое — это и есть сюрприз.
+ */
+
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { ArrowLeft } from "lucide-react";
 import { useEffect, useState } from "react";
@@ -8,6 +17,7 @@ import { cn } from "@/lib/utils";
 
 export const Route = createFileRoute("/zashkvary")({ component: ZashkvaryPage });
 
+// Дата открытия медали. Пустой ts — медаль без времени, строку не рисуем.
 function formatWhen(ts: number) {
   if (!ts) return "";
   try {
@@ -23,6 +33,7 @@ function formatWhen(ts: number) {
   }
 }
 
+// Доска медалей. Открытие само считается в use-achievements, здесь только показ и обнуление.
 function ZashkvaryPage() {
   const { opened, when, count } = useAchievements();
   const peek = isAchPeek();
@@ -38,10 +49,12 @@ function ZashkvaryPage() {
     const html = document.documentElement;
     const body = document.body;
     const y = window.scrollY;
+    // Модалка не должна уезжать вместе со страницей. Запоминаем scrollY и возвращаем его при закрытии.
     html.classList.add("modal-lock");
     body.style.top = `-${y}px`;
     const block = (e: TouchEvent) => {
       const t = e.target as HTMLElement | null;
+      // Внутри карточки палец можно двигать. По тёмному фону — нет, иначе под модалкой едет доска.
       if (t && t.closest(".ach-modal-card")) return;
       e.preventDefault();
     };
@@ -134,10 +147,12 @@ function ZashkvaryPage() {
             className="ach-modal-card w-full max-w-[340px] rounded-2xl bg-surface px-4 py-4 shadow-[0_0_0_1px_rgba(255,255,255,0.08)]"
             onSubmit={(e) => {
               e.preventDefault();
+              // Слово-замок. Любая другая фраза не трогает список. Регистр не важен, пробелы по краям снимаются.
               if (wipeWord.trim().toLowerCase() !== "обнулиться") {
                 setWipeErr(true);
                 return;
               }
+              // Стираются только медали. Прочитанное и победы в играх остаются, старые медали сами не вернутся.
               wipeAchievements();
               setAchPeek(false);
               setWipeOpen(false);

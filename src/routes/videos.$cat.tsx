@@ -1,3 +1,13 @@
+/*
+ * Роут /videos/$cat — полка одной категории медиа.
+ * Откуда открывается: плитка на хабе /videos/. Газета внутри ведёт на /press/$id.
+ * Категория, ролики и сортировка берутся из каталога. Оффлайн-кнопка — только если файл есть в индексе.
+ * YoutubeCard, PhotoCard, IssueCard и MediaSearch экспортируются: хаб переиспользует их в общем поиске.
+ * Нельзя сломать: key={cat} на полке. Иначе запрос и сортировка переедут на соседнюю полку.
+ * Обложка ролика падает на youtube-превью, потом на запасную. Не оставляй битую картинку.
+ * Звонок без своего кадра — только кнопка «слушать», пустой src не рисуй.
+ */
+
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { ArrowLeft, Search } from "lucide-react";
 import { useMemo, useState } from "react";
@@ -30,16 +40,19 @@ import { offlineForVideo } from "@/lib/offline";
 
 export const Route = createFileRoute("/videos/$cat")({ component: MediaShelfRoute });
 
+// key по категории сбрасывает состояние полки. Без него поиск «песен» останется на «шортсах».
 function MediaShelfRoute() {
   const { cat } = Route.useParams();
   return <MediaShelf key={cat} cat={cat} />;
 }
 
+// Шортс и обычное видео открываются разными адресами YouTube. Не своди их к одному watch.
 function youtubeUrl(v: Video) {
   if (v.kind === "short") return `https://www.youtube.com/shorts/${v.id}`;
   return youtubeWatchUrl(v.id);
 }
 
+// Общее поле поиска. Хаб и полка зовут его оба, чтобы строка выглядела одинаково.
 export function MediaSearch({
   value,
   onChange,
@@ -61,6 +74,7 @@ export function MediaSearch({
   );
 }
 
+// Полка. Нет такой категории — честный тупик, не пустой список «тишина».
 function MediaShelf({ cat }: { cat: string }) {
   const meta = getMediaCat(cat);
   const { mode, cycle } = useSortMode();
@@ -71,6 +85,7 @@ function MediaShelf({ cat }: { cat: string }) {
     [cat, mode, query],
   );
   const issues = useMemo(() => applyOrder(searchMedia(PRESS_ISSUES, query), mode), [mode, query]);
+  // Кнопка канала в липкой шапке: у песен и роликов разные внешние адреса.
   const channel = channelForCat(cat);
 
   if (!meta) {
@@ -138,6 +153,7 @@ function codeClass(code?: string, title?: string) {
   );
 }
 
+// Лестница обложек: своя картинка, потом кадр YouTube, потом запасная по виду. Третий промах уже глушим.
 function onCoverError(img: HTMLImageElement, v: Video) {
   const step = img.dataset.coverStep || "0";
   if (step === "0" && v.id && v.mediaType !== "image") {
@@ -150,6 +166,7 @@ function onCoverError(img: HTMLImageElement, v: Video) {
   img.src = coverFallback(v.kind);
 }
 
+// Карточка ролика или песни. Обложка зумится, смотреть и читать — отдельные кнопки, не один тап.
 export function YoutubeCard({ v, portrait }: { v: Video; portrait?: boolean }) {
   const cover = videoCover(v);
   const kicker = mediaStamp(v) || v.code;
@@ -204,6 +221,7 @@ export function YoutubeCard({ v, portrait }: { v: Video; portrait?: boolean }) {
           >
             {v.kind === "song" ? "Слушать" : "Смотреть"}
           </a>
+          {/* Оффлайн только если ролик есть в индексе закачки. Чужой файл кнопкой не обещай. */}
           {off ? <OfflineBtn item={off} /> : null}
         </div>
       </div>
@@ -211,7 +229,9 @@ export function YoutubeCard({ v, portrait }: { v: Video; portrait?: boolean }) {
   );
 }
 
+// Газета-скан, звонок, картинка без YouTube. У звонка кадра нет — src пустой специально.
 export function PhotoCard({ v }: { v: Video }) {
+  // Звонок слушают, а не разглядывают. Пустая обложка здесь не ошибка.
   const src = v.kind === "call" ? "" : videoCover(v);
   const scan = v.kind === "press";
   const listen = v.kind === "call";
@@ -270,6 +290,7 @@ export function PhotoCard({ v }: { v: Video }) {
   );
 }
 
+// Строка выпуска, не карточка с полосой. Полосы открываются уже на /press/$id. Зебра — чтобы глаз не слипал ряд.
 export function IssueCard({ issue, zebra }: { issue: PressIssue; zebra?: boolean }) {
   return (
     <Link

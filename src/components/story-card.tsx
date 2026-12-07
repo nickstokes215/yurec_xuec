@@ -1,9 +1,12 @@
+// Карточка рассказа и пилюля «прочитано». Карточку монтируют сборник и закладки, пилюлю — ещё медиа и сама читалка.
+// Нельзя сломать stopPropagation на пилюле: иначе тап отметит текст и тут же откроет рассказ.
 import { Link } from "@tanstack/react-router";
 import { Clock3, Play } from "lucide-react";
 import { APP_VERSION, formatCode, KIND_BANNERS, KIND_LABEL, type Story } from "@/data/catalog";
 import { toggleStoryRead, useStoryRead } from "@/lib/use-read";
 import { cn } from "@/lib/utils";
 
+// paper — светлая бумага читалки, иначе пилюля берёт цвета тёмной карточки.
 export function ReadPill({ slug, paper }: { slug: string; paper?: boolean }) {
   const read = useStoryRead(slug);
   return (
@@ -26,6 +29,7 @@ export function ReadPill({ slug, paper }: { slug: string; paper?: boolean }) {
   );
 }
 
+// Код серии, отметка, минуты и выдержка. Превью sms берётся из /thumbs, запасной кадр — баннер вида.
 export function StoryCard({ story }: { story: Story }) {
   return (
     <Link

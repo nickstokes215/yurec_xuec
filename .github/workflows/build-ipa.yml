@@ -1,5 +1,8 @@
 # Собирает unsigned IPA (TrollStore / Sideloadly). Mac в Actions, не локально.
 # Только вручную: Actions → «Сборка IPA» → Run workflow. По тегу не стартует.
+# Зачем: сам пакет IPA. Локальный build-ipa.sh на Linux только готовит www.
+# Когда: исключительно workflow_dispatch. Тег «Релиз» кладёт только APK.
+# Нельзя сломать: подпись Apple выключена, www берётся из android assets как есть.
 name: Сборка IPA
 
 on:
@@ -9,10 +12,12 @@ permissions:
   contents: write
 
 jobs:
+  # Сборка .ipa на macos-15. В релиз уходит unsigned архив, не APK.
   ipa:
     runs-on: macos-15
     timeout-minutes: 30
     steps:
+      # Узкий checkout: ios, готовый www и текст релиза. Весь android gradle не нужен.
       - uses: actions/checkout@v4
         with:
           sparse-checkout: |
@@ -24,6 +29,7 @@ jobs:
             public/yurec-icon.jpg
           sparse-checkout-cone: false
 
+      # MARKETING_VERSION из changelog. CURRENT_PROJECT_VERSION этот шаг не трогает.
       - name: Версия
         id: ver
         run: |
@@ -36,19 +42,23 @@ jobs:
               f.write(f"version={ver}\n")
           PY
 
+      # Готовый www в бандл. pack-www здесь не зовётся: стили и app.js уже должны лежать в www.
       - name: www в оболочку
         run: |
           rm -rf ios/www
           cp -a android/app/src/main/assets/www ios/www
           test -f ios/www/index.html
 
+      # XcodeGen нет в образе по умолчанию. Ставится только на время job.
       - name: XcodeGen
         run: brew install xcodegen
 
+      # .xcodeproj из project.yml. Ручной проект в репозиторий не коммитится.
       - name: Проект
         working-directory: ios
         run: xcodegen generate
 
+      # Сборка без подписи Apple. Пустые CODE_SIGN_* не заменять на команду разработчика.
       - name: Сборка без подписи Apple
         working-directory: ios
         run: |
@@ -65,6 +75,7 @@ jobs:
             CODE_SIGN_ENTITLEMENTS="" \
             build
 
+      # Payload/Yurec.app → zip. Имя с версией и каноническое yurec_xuec.ipa.
       - name: IPA
         run: |
           APP="ios/build/Build/Products/Release-iphoneos/Yurec.app"
@@ -76,15 +87,18 @@ jobs:
           cp -f "yurec_xuec-${{ steps.ver.outputs.version }}.ipa" yurec_xuec.ipa
           ls -lh yurec_xuec.ipa
 
+      # Артефакт на 30 дней. Релиз всё равно получает файл отдельным шагом.
       - uses: actions/upload-artifact@v4
         with:
           name: yurec_xuec-ipa
           path: yurec_xuec.ipa
           retention-days: 30
 
+      # Тот же текст, что у APK: RELEASE.md и пункт changelog. Бирка — version, не build number.
       - name: Текст релиза
         run: python3 scripts/release-body.py "${{ steps.ver.outputs.version }}" > release-body.md
 
+      # Кладёт IPA в тот же тег версии. По push тега этот workflow сам не стартует.
       - uses: softprops/action-gh-release@v2
         with:
           tag_name: ${{ steps.ver.outputs.version }}

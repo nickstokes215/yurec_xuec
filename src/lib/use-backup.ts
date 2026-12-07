@@ -1,6 +1,15 @@
+/**
+ * Шапка. Справка двора: все ключи localStorage, которые начинаются на «yurec-». Чужие префиксы (yurec_ без дефиса, grok-auth) в файл не попадают — и при восстановлении не сотрутся, если их не было в снимке.
+ * Файл kind «yurec-spravka», version 1, имя «Жизнь Юрца.json». applyBackup сначала удаляет все текущие yurec- ключи, потом кладёт снимок. Забыть это — старые медали останутся рядом с новыми.
+ * exportBackup ещё noteFlag('backup'), отсюда зашквар справки. Мост saveBackup или скачивание. Зовут настройки.
+ */
+
 import { noteFlag } from "@/lib/use-achievements";
 
 const FILE_NAME = "Жизнь Юрца.json";
+/**
+ * Форма файла: kind, version, at, keys (словарь строка→строка). В keys уже сырые значения localStorage, не разобранный JSON. Чужой учёт с этим не смешивать.
+ */
 
 export type BackupFile = {
   kind: "yurec-spravka";
@@ -23,6 +32,9 @@ function allYurec(): Record<string, string> {
   }
   return out;
 }
+/**
+ * Собирает объект, в ключ ничего не пишет. Пустое хранилище даст пустой keys. Чужой учёт с этим не смешивать.
+ */
 
 export function makeBackup(): BackupFile {
   return {
@@ -32,6 +44,9 @@ export function makeBackup(): BackupFile {
     keys: allYurec(),
   };
 }
+/**
+ * Ставит флаг справки, затем мост или скачивание. «need» — системе нужно разрешение, «native» — ушло в Android, «file» — браузер скачал. Чужой учёт с этим не смешивать.
+ */
 
 export async function exportBackup(): Promise<string> {
   noteFlag("backup");
@@ -54,6 +69,9 @@ export async function exportBackup(): Promise<string> {
   window.setTimeout(() => URL.revokeObjectURL(url), 2000);
   return "file";
 }
+/**
+ * Проверяет, что keys объект и в нём есть хотя бы один yurec- ключ. Чужие имена выкидывает. Битый текст бросает ошибку, хранилище не трогает.
+ */
 
 export function parseBackup(text: string): BackupFile {
   const raw = JSON.parse(text) as unknown;
@@ -74,6 +92,9 @@ export function parseBackup(text: string): BackupFile {
     keys: clean,
   };
 }
+/**
+ * Полная замена всех yurec- ключей. Потом события лицензии, прогресса, концовок и побед. Экраны должны перечитать кэши. Отката нет. Чужой учёт с этим не смешивать.
+ */
 
 export function applyBackup(pack: BackupFile) {
   const old: string[] = [];

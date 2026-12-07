@@ -1,7 +1,16 @@
+/**
+ * Шапка. Порядок плиток игр на витрине. Ключ «yurec-game-order», массив id. Завод: quest, crosswords, av, ark, svoya, yt.
+ * Неизвестный id из ключа выкидывается, новый id из кода дописывается в конец. Это не порядок героев.
+ * Зовут хаб игр. Перепутать id svoya и yt — плитки откроют чужой маршрут, если экран верит порядку слепо. Чужой учёт с этим не смешивать.
+ */
+
 import { useCallback, useSyncExternalStore } from "react";
 
 const KEY = "yurec-game-order";
 const FACTORY = ["quest", "crosswords", "av", "ark", "svoya", "yt"] as const;
+/**
+ * Шесть id витрины. В ключ может попасть только строка из этого набора после фильтра. Чужой учёт с этим не смешивать.
+ */
 export type GameHubId = (typeof FACTORY)[number];
 
 const listeners = new Set<() => void>();
@@ -48,11 +57,17 @@ function mergeOrder(saved: string[], factory: readonly string[]): string[] {
   }
   return kept;
 }
+/**
+ * Завод плюс сохранённое. Пустой или битый ключ — завод как есть.
+ */
 
 export function orderedGameIds(): GameHubId[] {
   const saved = readSaved();
   return mergeOrder(saved, FACTORY) as GameHubId[];
 }
+/**
+ * Пишет массив. Лишние строки фильтр чтения потом снимет, но лучше класть только известные id. Чужой учёт с этим не смешивать.
+ */
 
 export function setGameOrder(ids: string[]) {
   const next = mergeOrder(ids, FACTORY);
@@ -66,6 +81,9 @@ export function setGameOrder(ids: string[]) {
   cache = same ? [] : next;
   emit();
 }
+/**
+ * Удаляет ключ. Витрина снова заводская. Чужой учёт с этим не смешивать.
+ */
 
 export function resetGameOrder() {
   cache = [];
@@ -76,6 +94,9 @@ export function resetGameOrder() {
   }
   emit();
 }
+/**
+ * Есть ли вообще сохранённый массив. Нужен, чтобы показать кнопку сброса. Пустой массив тоже «свой».
+ */
 
 export function hasCustomGameOrder(): boolean {
   const saved = readSaved();
@@ -83,6 +104,9 @@ export function hasCustomGameOrder(): boolean {
   const merged = mergeOrder(saved, FACTORY);
   return merged.some((id, i) => id !== FACTORY[i]);
 }
+/**
+ * Хук порядка, запись и сброс. Серверный снимок — завод. Чужой учёт с этим не смешивать.
+ */
 
 export function useGameOrder() {
   const stamp = useSyncExternalStore(

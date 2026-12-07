@@ -1,3 +1,12 @@
+/*
+ * Роут /videos/ — хаб медиа, полки архива Шотмана.
+ * Откуда открывается: вкладка «Медиа». Внутри полки — /videos/$cat, газета ещё и /press/$id.
+ * Категории MEDIA_CATS, ролики и выпуски берутся из каталога. Поиск — searchMedia по тем же данным.
+ * Карточки YoutubeCard / PhotoCard / IssueCard живут в videos.$cat и здесь только переиспользуются.
+ * Нельзя сломать: ветку looking. Пустой запрос — плитки полок, непустой — плоский список, без второй шапки.
+ * Сброс поиска слушает yurec-reset-media (его шлёт оболочка). Своё событие не выдумывай.
+ */
+
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useEffect, useMemo, useState } from "react";
 import {
@@ -13,6 +22,7 @@ import { IssueCard, MediaSearch, PhotoCard, YoutubeCard } from "./videos.$cat";
 
 export const Route = createFileRoute("/videos/")({ component: MediaHub });
 
+// Цвет кикера плитки. Нет ключа — подпись останется без акцента, плитка всё равно кликабельна.
 const TINT: Record<string, string> = {
   video: "text-mv",
   shorts: "text-ms",
@@ -22,6 +32,7 @@ const TINT: Record<string, string> = {
   other: "text-mo",
 };
 
+// Склонение на плитке. Это подпись полки, не общий счётчик приложения — формы завязаны на id категории.
 function ruCount(n: number, cat: string) {
   if (cat === "video") return n === 1 ? "1 серия" : n < 5 ? `${n} серии` : `${n} серий`;
   if (cat === "shorts") return n === 1 ? "1 шортс" : `${n} шортсов`;
@@ -31,12 +42,14 @@ function ruCount(n: number, cat: string) {
   return n === 1 ? "1 прикол" : n < 5 ? `${n} прикола` : `${n} приколов`;
 }
 
+// Хаб. Поиск по всему архиву, включая газету, не уводит на полку, пока запрос не пуст.
 function MediaHub() {
   const [query, setQuery] = useState("");
   useEffect(() => {
     function onReset() {
       setQuery("");
     }
+    // Оболочка просит вернуть хаб к плиткам. Не чисти запрос только локально — событие общее.
     window.addEventListener("yurec-reset-media", onReset);
     return () => window.removeEventListener("yurec-reset-media", onReset);
   }, []);
@@ -78,6 +91,7 @@ function MediaHub() {
         <section className="mt-3">
           <ul className="grid grid-cols-2 gap-3 wide:grid-cols-3" data-tour="media-grid">
             {MEDIA_CATS.map((cat) => {
+              // Газета считается выпусками, не роликами. Остальные полки — длиной своей категории.
               const n = cat.id === "press" ? PRESS_ISSUES.length : mediaByCat(cat.id).length;
               return (
                 <li key={cat.id} className="min-h-0">

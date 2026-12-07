@@ -1,4 +1,7 @@
-/* Слова-ключи в исходниках не хранятся. Сверяем SHA-256(соль + ввод). */
+/* Слова-ключи в исходниках не хранятся. Сверяем SHA-256(соль + ввод).
+   Это не игра и не поле: data-wide здесь ни при чём, холста нет.
+   Наружу торчит window.YurecGate: paid, dev и читы игр.
+   Перед сверкой ё приводят к е, иначе «ещё» и «еще» разойдутся. */
 (function (root) {
   var SALT = "shotman.dvor.2021";
   var HASH = {
@@ -11,6 +14,7 @@
     joke: "e85d1dec079d8350d011edd34444f361daf59aaa5b9bf2264dc21d4be0643a98"
   };
 
+  // Строка в байты UTF-8, включая символы вне BMP. Зовётся из хеша, не из игр напрямую.
   function utf8Bytes(s) {
     var out = [], i, c, c2, cp;
     for (i = 0; i < s.length; i++) {
@@ -26,6 +30,7 @@
     return new Uint8Array(out);
   }
 
+  // Свой SHA-256 в hex. Сеть и SubtleCrypto не нужны: сверка живёт офлайн.
   function sha256hex(message) {
     var bytes = utf8Bytes(message);
     var H = new Uint32Array([0x6a09e667, 0xbb67ae85, 0x3c6ef372, 0xa54ff53a, 0x510e527f, 0x9b05688c, 0x1f83d9ab, 0x5be0cd19]);
@@ -47,6 +52,7 @@
     view.setUint32(buf.length - 8, Math.floor(bitLen / 0x100000000));
     view.setUint32(buf.length - 4, bitLen >>> 0);
     var W = new Uint32Array(64);
+    // Циклический сдвиг вправо на n бит. Внутренний шаг раунда SHA-256. Зовётся отсюда.
     function rr(x, n) { return (x >>> n) | (x << (32 - n)); }
     var i, t, a, b, c, d, e, f, g, h, s0, s1, S0, S1, ch, maj, t1, t2;
     for (i = 0; i < buf.length; i += 64) {
@@ -74,9 +80,13 @@
     return hex;
   }
 
+  // Хеш соли и ввода. Зовётся каждой проверкой YurecGate.
   function digest(v) { return sha256hex(SALT + "|" + v); }
+  // Срезает пробелы по краям. Пустой ввод остаётся пустой строкой.
   function trim(s) { return String(s == null ? "" : s).replace(/^\s+|\s+$/g, ""); }
+  // Нижний регистр и ё как е. Так чит не зависит от раскладки регистра.
   function cheatNorm(s) { return trim(s).toLowerCase().replace(/ё/g, "е"); }
+  // Как cheatNorm, но первая буква заглавная. Нужна, если слово ввели с большой. Зовётся отсюда.
   function titleNorm(s) {
     var n = cheatNorm(s);
     if (!n) return n;
@@ -84,12 +94,19 @@
   }
 
   root.YurecGate = {
+    // Платный вход. Сверяет три нормализации, чтобы пробел, регистр и ё не ломали слово.
     paid: function (s) { return digest(trim(s)) === HASH.paid || digest(cheatNorm(s)) === HASH.paid || digest(titleNorm(s)) === HASH.paid; },
+    // Вход разработчика. Та же тройная сверка, другой хеш. Зовётся отсюда.
     dev: function (s) { return digest(trim(s)) === HASH.dev || digest(cheatNorm(s)) === HASH.dev || digest(titleNorm(s)) === HASH.dev; },
+    // Общий чит «открыть всё». Игры зовут его из своего поля кода.
     cheat: function (s) { return digest(cheatNorm(s)) === HASH.cheat; },
+    // Чит липучки Помойкобола. Сверяется уже нормализованная строка. Зовётся отсюда.
     sticky: function (s) { return digest(cheatNorm(s)) === HASH.sticky; },
+    // Чит жизни. Слово в исходнике не лежит, только хеш. Зовётся отсюда.
     life: function (s) { return digest(cheatNorm(s)) === HASH.life; },
+    // Чит ворона. Зовётся оттуда, где Гоша открывает служебный ход.
     raven: function (s) { return digest(cheatNorm(s)) === HASH.raven; },
+    // Чит анекдота. Та же схема: нормализация и сравнение с HASH.joke. Зовётся отсюда.
     joke: function (s) { return digest(cheatNorm(s)) === HASH.joke; }
   };
 })(typeof window !== "undefined" ? window : this);

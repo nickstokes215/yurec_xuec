@@ -1,3 +1,10 @@
+/**
+ * Шапка. Полка прочитанного. Ключ «yurec-read» — массив slug. Отказ от автопометки — «yurec-read-skip».
+ * markStoryRead снимает slug из skip, кладёт в начало полки и зовёт noteSeen (зашквар после продажи медалей считает только новое).
+ * unmarkStoryRead убирает из полки и добавляет в skip, чтобы прокрутка до 90% не поставила галочку снова.
+ * Зовут карточки рассказов и use-library. Перепутать ключи — автопометка и ручная полка станут одним списком.
+ */
+
 import { useSyncExternalStore } from "react";
 import { noteSeen } from "@/lib/use-achievements";
 
@@ -33,14 +40,23 @@ function writeArr(key: string, list: string[]) {
     /* ignore */
   }
 }
+/**
+ * slug есть в «yurec-read». Регистр важен. Это не закладка «yurec-bookmarks». Чужой учёт с этим не смешивать.
+ */
 
 export function isStoryRead(slug: string): boolean {
   return readArr(KEY).includes(slug);
 }
+/**
+ * Можно ли самому поставить прочитано. false, если slug в skip. persistProgress смотрит это на 90%. Чужой учёт с этим не смешивать.
+ */
 
 export function canAutoMark(slug: string): boolean {
   return !readArr(SKIP).includes(slug);
 }
+/**
+ * Пишет полку и чистит skip, затем noteSeen и «yurec-progress». Пустой slug выходит. Повтор не дублирует элемент. Чужой учёт с этим не смешивать.
+ */
 
 export function markStoryRead(slug: string) {
   if (!slug) return;
@@ -51,6 +67,9 @@ export function markStoryRead(slug: string) {
   noteSeen(slug);
   emit();
 }
+/**
+ * Снимает с полки и прячет в skip. Зашквар уже выданный назад не забирает. Чужой учёт с этим не смешивать.
+ */
 
 export function unmarkStoryRead(slug: string) {
   if (!slug) return;
@@ -59,6 +78,9 @@ export function unmarkStoryRead(slug: string) {
   if (!skip.includes(slug)) writeArr(SKIP, [slug, ...skip]);
   emit();
 }
+/**
+ * Ручной переключатель. Возвращает новое состояние: true если стало прочитано. Чужой учёт с этим не смешивать.
+ */
 
 export function toggleStoryRead(slug: string): boolean {
   if (isStoryRead(slug)) {
@@ -68,16 +90,25 @@ export function toggleStoryRead(slug: string): boolean {
   markStoryRead(slug);
   return true;
 }
+/**
+ * Оба массива пустые. Закладки и медали не стирает. После продажи seen в мете тоже не чистит — это другой ключ. Чужой учёт с этим не смешивать.
+ */
 
 export function clearAllRead() {
   writeArr(KEY, []);
   writeArr(SKIP, []);
   emit();
 }
+/**
+ * Длина полки. Зашквары считают её сами через свой readSlugs, не через эту функцию, но число должно сходиться.
+ */
 
 export function readCount() {
   return readArr(KEY).length;
 }
+/**
+ * Хук длины. Серверный снимок 0. Чужой учёт с этим не смешивать.
+ */
 
 export function useReadCount() {
   return useSyncExternalStore(
@@ -91,6 +122,9 @@ export function useReadCount() {
     () => 0,
   );
 }
+/**
+ * Хук одной галочки. slug замыкается в подписке. Чужой slug не загорится. Чужой учёт с этим не смешивать.
+ */
 
 export function useStoryRead(slug: string) {
   return useSyncExternalStore(

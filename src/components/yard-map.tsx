@@ -1,3 +1,5 @@
+// Карта двора: Петербург → Шотмана → трёшка, прогулка и 3D-мир. Её монтирует routes/characters.map.tsx.
+// Нельзя сломать цепочку yurecBack, класс av-nodock у мира и снятие setImmersive: иначе док и системные панели залипнут.
 import { Link, useNavigate } from "@tanstack/react-router";
 import { ArrowLeft, ChevronRight } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
@@ -7,6 +9,7 @@ import { WALK } from "@/lib/yard-life";
 import { evaluateAchievements } from "@/lib/use-achievements";
 import { cn } from "@/lib/utils";
 
+// Какой слой открыт. Сессия, не localStorage: новый заход снова начинается с города.
 const LAYER_KEY = "yurec-yard-layer";
 const CRUMB = [
   { id: "peter", label: "Петербург" },
@@ -32,6 +35,7 @@ function writeLayer(id: string) {
   }
 }
 
+// Крошки слоёв. goLayer ещё пишет слой, чтобы «назад» с карточки героя вернулась сюда же.
 export function YardMap() {
   const [layerId, setLayerId] = useState("peter");
   const [openId, setOpenId] = useState<string | null>(null);
@@ -43,11 +47,13 @@ export function YardMap() {
   const worldRef = useRef(world);
   const voiceRef = useRef<HTMLAudioElement | null>(null);
   const navigate = useNavigate();
+  // Рефы нужны «назад»: обработчик вешается один раз и не должен брать устаревший слой.
   layerIdRef.current = layerId;
   openRef.current = openId;
   walkRef.current = walk;
   worldRef.current = world;
 
+  // Слой из сессии. Первый кадр всё ещё «peter», чтобы не читать storage во время рендера.
   useEffect(() => {
     setLayerId(readLayer());
   }, []);
@@ -58,6 +64,7 @@ export function YardMap() {
     writeLayer(id);
   }
 
+  // «Назад» снимает по очереди: 3D, прогулку, карточку точки, слой трёшки, слой двора. Город отдаёт ход оболочке.
   useEffect(() => {
     const w = window as Window & { yurecBack?: () => boolean };
     const prev = w.yurecBack;
@@ -92,6 +99,7 @@ export function YardMap() {
     };
   }, []);
 
+  // Шаг прогулки сам переключает слой и точку. Голос молчит, если звук двора выключен.
   useEffect(() => {
     if (walk == null) return;
     const stop = WALK[walk];
@@ -228,6 +236,7 @@ export function YardMap() {
 
 type WorldApi = { mount: (el: HTMLElement) => { destroy: () => void } };
 
+// Погружение в 3D. Скрипты гейта и мира подгружаются сюда, не в индекс. Снятие эффекта обязано убрать immersive.
 function WorldOverlay({ onClose }: { onClose: () => void }) {
   const host = useRef<HTMLDivElement>(null);
   const box = useRef<HTMLDivElement>(null);
@@ -235,6 +244,7 @@ function WorldOverlay({ onClose }: { onClose: () => void }) {
     try { return sessionStorage.getItem("yurec-world-full") === "1"; } catch { return false; }
   });
 
+  // Подгрузка secret-gate и yurec-world. Пока мир открыт, док спрятан классом av-nodock.
   useEffect(() => {
     const el = host.current;
     if (!el) return;
@@ -276,6 +286,7 @@ function WorldOverlay({ onClose }: { onClose: () => void }) {
     };
   }, []);
 
+  // Полный экран: и CSS-оверлей, и Fullscreen API, и нативный мост. Память выбора — sessionStorage.
   useEffect(() => {
     const native = (window as Window & { YurecNative?: { setImmersive?: (on: boolean) => void } }).YurecNative;
     try { native?.setImmersive?.(full); } catch { /* нет моста */ }
@@ -311,6 +322,7 @@ function WorldOverlay({ onClose }: { onClose: () => void }) {
   );
 }
 
+// Сцена слоя: пины поверх картинки и полка «за кадром» для тех, кто не влез в кадр.
 function MapStage({
   layer,
   openId,
@@ -385,6 +397,7 @@ function MapStage({
   );
 }
 
+// Карточка точки: войти в следующий слой или открыть героя. Откуда пришли, помнит yurec-char-from.
 function PinSheet({
   pin,
   onClose,

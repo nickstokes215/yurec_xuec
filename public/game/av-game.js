@@ -1,9 +1,17 @@
-/* Дворовый пинг-понг «ПОМОЙКОБОЛ» — повар, лысый, ящер, батя, светка, пилюли */
+/* Дворовый пинг-понг «ПОМОЙКОБОЛ» — повар, лысый, ящер, батя, светка, пилюли.
+   Вход: YurecAv.mount(host, opts). Хост очищается и получает класс av-shell.
+   Телефон (data-wide=0): поле тянется на всю сцену, логика всё ещё 360×640.
+   Складной (data-wide=1): холст вписывается в 9:16 по центру, по бокам рейки.
+   Фазы: menu — список, serve — шар ещё на морде, play — розыгрыш, over — титры.
+   resetBall ставит serve и сразу зовёт syncPause, иначе пауза разъедется с фазой.
+   Финал честного боя предлагает имя в свою таблицу, если счёт лезет в десятку.
+   Читы Кости — кнопки бога на рейке: в бою она справа сверху, на складном в правой колонке. */
 (function (root) {
   "use strict";
   var W = 360;
   var H = 640;
   var NET = H / 2;
+  // Живой набор пилюль. Имена и цвета лежат в PILL_META, в полёте капсула берёт их оттуда.
   var PILL_KINDS = ["foil", "shrink", "grow", "shot", "dump", "vodka", "life", "king", "sticky", "rot", "ufo"];
   var PILL_META = {
     foil: { name: "фольга", fill: "#cfd8dc", glow: "rgba(180,220,240,0.55)" },
@@ -55,6 +63,7 @@
     "Шотман смотрит. Не опозорь!",
     "Ещё чуть — и Олимпик мой!"
   ];
+  // Соперники: скорость шара, ошибка ИИ, морда, до скольких очков. Костя — зеркало и режим бога. Зовётся отсюда.
   var DIFFS = {
     povar: {
       label: "Повар шавермы",
@@ -191,7 +200,9 @@
     "Половником по куполам, алкаш!",
     "Ха! ЖЭК меня боится, а ты — тем более!"
   ];
+  // Карточка титров: кикер, заголовок, текст. Зовётся, когда собирается END_LINES.
   function E(k, h, t) { return { k: k, h: h, t: t }; }
+  // Титры под счёт. Ключ wN — победа при N чужих очках, lN — слив при N своих.
   var END_LINES = {
     povar: {
       w0: [E("сухой гриль", "5:0 — лаваш без боя", "Повар даже щипцы не поднял. Шаверма сама прыгнула в лаваш."), E("касса в нокауте", "Повар сел на котлету", "Неон «24/7» моргнул и сдался. Чеснока хватит до пятницы.")],
@@ -261,11 +272,14 @@
     }
   };
 
+  // Порядок двора. Следующий открывается только после победы над предыдущим. Зовётся отсюда.
   var CHAIN = ["povar", "lysy", "yasher", "batya", "sveta", "kostya"];
   var NEXT_NAME = { povar: "Лысый хер", lysy: "Бабка-ящер", yasher: "Батя", batya: "Светлана", sveta: "Костя" };
+  // Строка пилюли в методичке. Зовётся при сборке HTML, не каждый кадр.
   function pillRow(col, name, text) {
     return '<div class="av-man-pill"><i style="background:' + col + '"></i><div><b>' + name + "</b><span>" + text + "</span></div></div>";
   }
+  // Строка уровня в методичке. Собирается один раз вместе с MANUAL_HTML. Зовётся отсюда.
   function lvlRow(n, name, text) {
     return '<div class="av-man-lvl"><b>' + n + ". " + name + "</b><span>" + text + "</span></div>";
   }
@@ -308,14 +322,17 @@
     lvlRow("6", "Костя", "Зеркало после Светки. Ты снизу уже Костя, сверху Юрец. Режим бога: пилюли кнопками под кортом. До пяти. На четырёх очках Юрец зовёт ящера вдвоём. Счёт любой — Юрец всё равно легенда Шотмана.") +
     '<p class="av-man-foot">Методичка врёт меньше, чем Юрец. Дальше — сам.</p>';
   var COACH_KEY = "yurec-av-coach";
+  // Какие уроки уже закрыты. Берётся из localStorage перед стартом боя.
   function coachSeen() {
     try { return JSON.parse(localStorage.getItem(COACH_KEY) || "{}"); } catch (e) { return {}; }
   }
+  // Помечает урок пройденным, чтобы его больше не показывали на этом сопернике. Зовётся отсюда.
   function markCoach(id) {
     var s = coachSeen();
     s[id] = 1;
     try { localStorage.setItem(COACH_KEY, JSON.stringify(s)); } catch (e) {}
   }
+  // Стирает отметки уроков. Зовётся из «обучение заново».
   function clearCoach() {
     try { localStorage.removeItem(COACH_KEY); } catch (e) {}
   }
@@ -361,6 +378,7 @@
       '<p class="av-man-p">Режим бога: под кортом кнопки плюшек. Жмёшь — эффект твой, шаром капсулу ловить не надо. Юрец капсулу с неба всё равно может взять, если шар летит к нему.</p>' +
       '<p class="av-man-p">Когда у тебя уже четыре, Юрец зовёт Зинаиду. Дальше сверху двое. Счёт в титрах любой: Юрец всё равно легенда Шотмана. Тебе от этого не легче.</p>'
   };
+  // Текст урока под этого соперника: как бить, пилюли, его привычки. Зовётся перед показом.
   function coachHtml(id) {
     var d = DIFFS[id] || DIFFS.povar;
     var goal = d.goal || 5;
@@ -373,10 +391,14 @@
       (COACH_SPEC[id] || "") +
       '<p class="av-man-foot">Если забыл — в меню кнопка «Обучение заново». Методичка в «Информации» никуда не делась.</p>';
   }
+  // Зажимает число в отрезок. Короткая, но её зовут из физики каждый кадр.
   function clamp(n, a, b) { return n < a ? a : n > b ? b : n; }
+  // Доля пути от a к b. Зовётся, когда колобок спружинивает обратно после удара.
   function lerp(a, b, t) { return a + (b - a) * t; }
+  // Случайный элемент реплики или пилюли. Пустой список сюда не кладут. Зовётся отсюда.
   function pick(arr) { return arr[Math.floor(Math.random() * arr.length)]; }
 
+  // Грузит морду и не роняет матч, если файла нет. Зовётся при монтировании.
   function loadImg(src) {
     return new Promise(function (res) {
       if (!src) return res(null);
@@ -388,6 +410,8 @@
     });
   }
 
+  // Собирает меню, холст и цикл внутри host. Наружу отдаёт destroy.
+  // Опции — только пути к мордам, правила поля и счёт здесь не переписываются.
   function mount(host, opts) {
     opts = opts || {};
     var FACE_URL = {
@@ -437,6 +461,7 @@
     shotBtn.hidden = true;
     shotBtn.textContent = "ПАЛИ ×2";
 
+    // Кнопки читов Кости. На матче рейка встаёт справа сверху, на складном — в правую колонку.
     var gods = document.createElement("div");
     gods.className = "av-gods";
     gods.hidden = true;
@@ -518,12 +543,15 @@
     var infoBtn = menu.querySelector(".av-info:not(.av-learn-open)");
     var learnBtn = menu.querySelector(".av-learn-open");
 
+    // Победы по соперникам. Берётся, когда решается, открыта ли следующая дверь.
     function winsMap() {
       try { return JSON.parse(localStorage.getItem("yurec-av-wins") || "{}"); } catch (e) { return {}; }
     }
+    // Чит «все уровни». Если флаг стоит, цепочка двери больше не держит. Зовётся отсюда.
     function allOn() {
       try { return localStorage.getItem("yurec-av-all") === "1"; } catch (e) { return false; }
     }
+    // Дописывает победы предкам, если секрет открыли в старой версии. Зовётся один раз на входе.
     function migrateChain() {
       var w = winsMap();
       var changed = false;
@@ -544,6 +572,7 @@
       }
     }
     migrateChain();
+    // Открыт ли соперник: первый всегда, дальше — только после победы над предыдущим. Зовётся отсюда.
     function isOpen(id) {
       if (allOn()) return true;
       var i = CHAIN.indexOf(id);
@@ -551,15 +580,19 @@
       var w = winsMap();
       return (w[CHAIN[i - 1]] || 0) > 0;
     }
+    // Старый флаг бати после ящера. Цепочка всё равно сверяет победы.
     function unlockBatya() {
       try { localStorage.setItem("yurec-av-batya", "1"); } catch (e) {}
     }
+    // Старый флаг Светки после бати. Зовётся отсюда.
     function unlockSveta() {
       try { localStorage.setItem("yurec-av-sveta", "1"); } catch (e) {}
     }
+    // Старый флаг Кости после Светки. Зовётся отсюда.
     function unlockKostya() {
       try { localStorage.setItem("yurec-av-kostya", "1"); } catch (e) {}
     }
+    // Чит на всю цепочку, включая Костю. Зовётся из верного слова ворот.
     function unlockAll() {
       try {
         localStorage.setItem("yurec-av-all", "1");
@@ -568,7 +601,9 @@
         localStorage.setItem("yurec-av-kostya", "1");
       } catch (e) {}
     }
+    // Пустая строка статистики: победы, сливы, лучшее время. Зовётся отсюда.
     function emptyRow() { return { w: 0, l: 0, best: null }; }
+    // Читает сводку боёв. Зовётся в меню и в финале.
     function loadStats() {
       var s = null;
       try { s = JSON.parse(localStorage.getItem("yurec-av-stats") || "null"); } catch (e) { s = null; }
@@ -587,9 +622,11 @@
       if (typeof s.pa !== "number") s.pa = 0;
       return s;
     }
+    // Пишет сводку обратно. Зовётся после каждого матча.
     function saveStats(s) {
       try { localStorage.setItem("yurec-av-stats", JSON.stringify(s)); } catch (e) {}
     }
+    // Миллисекунды в вид «м:сс». Зовётся в строке рекорда.
     function fmtTime(ms) {
       if (ms == null || !(ms >= 0)) return "—";
       var s = Math.max(0, Math.round(ms / 1000));
@@ -597,6 +634,7 @@
       s = s % 60;
       return m + ":" + (s < 10 ? "0" : "") + s;
     }
+    // Склонение «раз» под число побед. Зовётся в финальной сводке.
     function raz(n) {
       var a = Math.abs(n) % 100;
       var b = a % 10;
@@ -605,10 +643,12 @@
       if (b >= 2 && b <= 4) return "раза";
       return "раз";
     }
+    // Подпись лучшего времени этого соперника. Зовётся отсюда.
     function recFast(ms) {
       if (ms == null || !(ms >= 0)) return "рекорда нет";
       return "быстрее всего за " + fmtTime(ms);
     }
+    // Сумма побед и сливов по всему двору. Зовётся отсюда.
     function totals(s) {
       var W = 0, L = 0, best = null, bestId = "";
       CHAIN.forEach(function (id) {
@@ -621,6 +661,7 @@
       });
       return { w: W, l: L, best: best, bestId: bestId };
     }
+    // Верхняя плашка меню: серия и общий счёт боёв. Зовётся при перерисовке списка.
     function paintSheet() {
       if (!sheetEl) return;
       var s = loadStats();
@@ -633,9 +674,11 @@
       if (s.pf || s.pa) extra += " · очки " + s.pf + " : " + s.pa;
       sheetEl.innerHTML = "<b>Выиграл: " + t.w + " · проиграл: " + t.l + "</b><span>" + rec + extra + "</span>";
     }
+    // Экранирует имя, чтобы оно не стало вёрсткой. Зовётся перед вставкой в таблицу.
     function hallEsc(s) {
       return String(s == null ? "" : s).replace(/&/g, "\u0026amp;").replace(/</g, "\u0026lt;").replace(/"/g, "\u0026quot;");
     }
+    // Десятка Помойкобола. Свой ключ, чужая таблица Алконоида сюда не входит. Зовётся отсюда.
     function hallRead() {
       try {
         var list = JSON.parse(localStorage.getItem("yurec-av-hall") || "[]");
@@ -644,14 +687,17 @@
         return list.slice(0, 10);
       } catch (e) { return []; }
     }
+    // Последнее имя, которым уже вписывались. Его подставляют в поле финала. Зовётся отсюда.
     function hallNick() {
       try { return localStorage.getItem("yurec-hall-name") || "Юрец"; } catch (e) { return "Юрец"; }
     }
+    // Влезает ли счёт в десятку. Зовётся, прежде чем предлагать имя.
     function hallFits(score) {
       var list = hallRead();
       if (list.length < 10) return true;
       return score > (list[list.length - 1].score || 0);
     }
+    // Кладёт имя и счёт в таблицу и обрезает её до десяти.
     function hallPush(name, score, line) {
       var nick = String(name || "Юрец").replace(/^\s+|\s+$/g, "").slice(0, 16) || "Юрец";
       try { localStorage.setItem("yurec-hall-name", nick); } catch (e) {}
@@ -660,6 +706,7 @@
       list.sort(function (a, b) { return (b.score - a.score) || ((a.at || 0) - (b.at || 0)); });
       try { localStorage.setItem("yurec-av-hall", JSON.stringify(list.slice(0, 10))); } catch (e2) {}
     }
+    // Показывает таблицу поверх меню или финала. Зовётся отсюда.
     function openHall() {
       var list = hallRead();
       var html = '<p class="av-dos">C:\\SHOTMAN> hall</p><h3>Таблица</h3>';
@@ -683,9 +730,11 @@
         else if (phase === "over") end.hidden = false;
       };
     }
+    // Очки за этот бой. Ими решается, звать ли человека в таблицу. Зовётся отсюда.
     function matchPoints(win) {
       return scoreY * 100 + (win ? 300 : 0) - scoreZ * 25;
     }
+    // Шесть кнопок соперников: открыт, закрыт, зеркало Кости. Зовётся отсюда.
     function paintDiffs() {
       diffsEl.innerHTML = "";
       var stats = loadStats();
@@ -727,23 +776,28 @@
       manual.hidden = false;
       try { manual.scrollTop = 0; } catch (e) {}
     });
+    // Урок уже проходили. Берётся, чтобы не долбить методичку каждый заход.
     function avLearnDone() {
       try {
         if (localStorage.getItem("yurec-learn-done-av") === "1") return true;
         return localStorage.getItem("yurec-av-lesson") === "1";
       } catch (e) { return false; }
     }
+    // Игрок сам выключил повтор урока. Зовётся отсюда.
     function avLearnOff() {
       if (!avLearnDone()) return false;
       try { return localStorage.getItem("yurec-learn-off-av") === "1"; } catch (e) { return false; }
     }
+    // Включает или выключает повтор урока. Пока урок не пройден — не трогает флаг. Зовётся отсюда.
     function avLearnSet(off) {
       if (!avLearnDone()) return;
       try { localStorage.setItem("yurec-learn-off-av", off ? "1" : "0"); } catch (e) {}
     }
+    // Текст экрана «обучение заново». Зовётся отсюда.
     function paintAvLearn() {
       if (infoBtn) infoBtn.hidden = !!avLearnOff();
     }
+    // Открывает экран обучения поверх меню. Зовётся отсюда.
     function openAvLearn() {
       var done = avLearnDone();
       var off = avLearnOff();
@@ -782,6 +836,7 @@
     var dirty = false;
     var titleTaps = 0;
     var titleTapAt = 0;
+    // Пять тычков по заголовку — щит водки. В меню копится, в бою включается сразу и пачкает заход. Зовётся отсюда.
     function tapPomoyka() {
       var now = Date.now();
       if (now - titleTapAt > 4000) titleTaps = 0;
@@ -882,6 +937,7 @@
     var raf = 0;
     var running = true;
     var paused = false;
+    // Живое состояние матча. phase: menu, serve, play, over. Рядом счёт, колобки, пилюли и таймеры.
     var phase = "menu";
     var diffId = "povar";
     var cfg = DIFFS.povar;
@@ -952,10 +1008,12 @@
     var aiTarget = W / 2;
     var aiCool = 0;
 
+    // Новый шарик с хвостом. Зовётся на подаче и когда открывается помойка.
     function makeBall(x, y, vx, vy) {
       return { x: x, y: y, vx: vx || 0, vy: vy || 0, r: 9, trail: [] };
     }
 
+    // Квадратный писк, если звук включён и аудиоконтекст уже разбужен.
     function beep(freq, dur, gain) {
       try {
         if (!soundOn()) return;
@@ -974,12 +1032,15 @@
       } catch (err) {}
     }
     var lastBuzz = 0;
+    // Вибрация не выключена в общих настройках приложения. Зовётся отсюда.
     function vibeOn() {
       try { return localStorage.getItem("yurec-vibrate") !== "0"; } catch (e) { return true; }
     }
+    // Звук не выключен. Ключ общий с остальными играми. Зовётся отсюда.
     function soundOn() {
       try { return localStorage.getItem("yurec-sound") !== "0"; } catch (e) { return true; }
     }
+    // Вибрация удара и гола. Дублируется в нативный мост, если он есть. Зовётся отсюда.
     function buzz(pat, force) {
       if (!vibeOn()) return;
       var now = Date.now();
@@ -997,11 +1058,14 @@
         if (navigator.vibrate) navigator.vibrate(pat);
       } catch (e) {}
     }
+    // Создаёт AudioContext по первому жесту. Пока его нет, beep молчит.
     function unlockAudio() {
       if (audioCtx) return;
       try { audioCtx = new (window.AudioContext || window.webkitAudioContext)(); } catch (e) {}
     }
 
+    // Подгоняет холст под хост. Её зовут при входе и когда меняется ширина.
+    // data-wide=0 — поле тянется на сцену. data-wide=1 — вписывает 9:16 и оставляет бокам рейки. Зовётся отсюда.
     function size() {
       var hr = host.getBoundingClientRect();
       var wr = wrap.getBoundingClientRect();
@@ -1046,12 +1110,14 @@
       ctx.setTransform(dpr * (playW / W), 0, 0, dpr * (playH / H), 0, 0);
     }
 
+    // Пауза до следующей пилюли, обычно 15–25 с. Тестовый хук может подменить. Зовётся отсюда.
     function nextPillWait() {
       try {
         if (window.__avTest && window.__avTest.pillWait != null) return window.__avTest.pillWait;
       } catch (e) {}
       return 15 + Math.random() * 10;
     }
+    // До скольких очков матч. Обычно пять, у Светки два. Зовётся отсюда.
     function matchGoal() {
       try {
         if (window.__avTest && window.__avTest.goal) return window.__avTest.goal;
@@ -1059,11 +1125,13 @@
       return cfg.goal || 5;
     }
 
+    // Реплика над сеткой и сколько секунд её держать.
     function say(text, hold) {
       banner = text;
       bannerT = hold == null ? 3 : hold;
     }
 
+    // Счёт сверху и снизу. Кнопки бога видны только у Кости в serve или play.
     function paintHud() {
       var z = hud.querySelector(".av-score-z");
       var y = hud.querySelector(".av-score-y");
@@ -1078,9 +1146,11 @@
       syncSide();
     }
 
+    // Нижняя скорость шара. Растёт, пока идёт розыгрыш.
     function ballFloor() {
       return cfg.ball * (1 + Math.min(0.32, rallyT * 0.012));
     }
+    // Вектор подачи: наклон колобка плюс прицел. Вверх, если подаёт нижний.
     function serveVec() {
       var tilt = clamp((yurec.x - W / 2) / (W * 0.42), -1, 1) * 0.38;
       var ang = clamp((serveAng || 0) + tilt, -0.9, 0.9);
@@ -1089,6 +1159,7 @@
       return { vx: Math.sin(ang) * sp, vy: dir * Math.cos(ang) * sp };
     }
 
+    // Пересчитывает радиусы и посадку после кабана, карлика и напарников. Зовётся отсюда.
     function applyRadii() {
       yurec.r = clamp(cfg.playerR * sizeY, 20, 88);
       babka.r = clamp(cfg.aiR * sizeZ, 20, 88);
@@ -1104,6 +1175,8 @@
       mateZU.y = babka.y;
     }
 
+    // Ставит подачу: фаза serve, шар в центре, сгоревшие колобки снова живы. Зовётся после гола.
+    // Сразу зовёт syncPause. Без этого пауза и кнопка «Играть» разъедутся с фазой.
     function resetBall(who) {
       serveFor = who;
       serveT = 0;
@@ -1127,6 +1200,7 @@
       syncPause();
     }
 
+    // Срывает шар с подачи и ставит фазу play. Зовётся тычком или автоспуском.
     function launch() {
       var spv = serveVec();
       var b = balls[0] || makeBall(W / 2, H / 2, 0, 0);
@@ -1144,6 +1218,7 @@
     }
 
     var SNAP = "yurec-av-live";
+    // Недоигранный матч из памяти. Чужой id отбрасывается. Зовётся отсюда.
     function readSnap() {
       try {
         var s = JSON.parse(localStorage.getItem(SNAP) || "null");
@@ -1151,9 +1226,11 @@
         return s;
       } catch (e) { return null; }
     }
+    // Стирает снимок. Зовётся в финале и когда урок бросают.
     function clearSnap() {
       try { localStorage.removeItem(SNAP); } catch (e) {}
     }
+    // Пишет живой бой. Меню и финал не пишет. Зовётся по таймеру и при уходе в фон.
     function saveSnap() {
       if (phase !== "play" && phase !== "serve") return;
       var s = {
@@ -1173,6 +1250,7 @@
       };
       try { localStorage.setItem(SNAP, JSON.stringify(s)); } catch (e) {}
     }
+    // Класс has-side, если на рейке есть живые кнопки. На складном это правая колонка. Зовётся отсюда.
     function syncSide() {
       var live = phase === "play" || phase === "serve";
       var show = false;
@@ -1188,6 +1266,8 @@
         requestAnimationFrame(function () { try { size(); } catch (eSz) {} });
       }
     }
+    // Сводит паузу, погружение и кнопку «Пауза/Играть» с фазой. Зовётся после resetBall.
+    // Её нельзя забыть после resetBall: иначе serve думает, что матча нет.
     function syncPause() {
       var live = phase === "play" || phase === "serve";
       try {
@@ -1218,6 +1298,7 @@
         pauseBtn.classList.remove("is-on");
       }
     }
+    // Ставит или снимает паузу. В меню, финале и на уроке не включается. Зовётся отсюда.
     function setPause(on) {
       if (coachOn) return;
       paused = !!on && phase !== "menu" && phase !== "over";
@@ -1228,6 +1309,7 @@
 
     var coachOn = false;
     var chainHop = false;
+    // Старт чистой серии с повара. Прыжок «следующий уровень» серию не рвёт.
     function avCleanBegin(id) {
       if (chainHop) { chainHop = false; return; }
       try {
@@ -1235,11 +1317,13 @@
         else localStorage.setItem("yurec-av-clean", "");
       } catch (e) {}
     }
+    // Чистая серия сорвана: колобок сгорел или матч слит. Зовётся отсюда.
     function avNoteDeath() {
       try {
         if (localStorage.getItem("yurec-av-clean") === "run") localStorage.setItem("yurec-av-clean", "dead");
       } catch (e) {}
     }
+    // Вся цепочка без смерти. Пишет флаг и пингует ачивки. Зовётся отсюда.
     function avCleanChampion() {
       try {
         if (localStorage.getItem("yurec-av-clean") === "run") {
@@ -1263,6 +1347,7 @@
       rot: "Просрочка. Кто взял — тот сдох.",
       ufo: "НЛО. Зинаида выходит вторым на минуту."
     };
+    // Одна фраза урока про этого соперника. Зовётся отсюда.
     function lessonBoss(id) {
       if (id === "povar") return "Повар медленный и зевает. Клади в угол — он не успеет.";
       if (id === "lysy") return "Лысый почти не мажет. Здесь уже нужна плюшка.";
@@ -1272,11 +1357,13 @@
       if (id === "kostya") return "Снизу ты — Костя. Кнопки под кортом дают плюшку сразу.";
       return "Бей так, чтобы он не дотянулся.";
     }
+    // Реплика урока, не боевой баннер двора. Зовётся отсюда.
     function lessonSay(text, hold) {
       if (!lesson) return;
       lesson.note = text;
       lesson.noteT = hold || 3.4;
     }
+    // Текст над кортом в уроке. Пусто — плашку не рисуют. Зовётся отсюда.
     function lessonTip() {
       if (!lesson) return "";
       if (lesson.note && lesson.noteT > 0) return lesson.note;
@@ -1287,9 +1374,11 @@
       if (lesson.step === "goal") return "За его линию — твоё очко. До " + g + ".";
       return "";
     }
+    // Стартует шаги урока, если его ещё не закрывали.
     function beginLesson(id) {
       lesson = { id: id, step: "move", x0: yurec.x, t: 0, pill: false, gun: false, dump: false };
     }
+    // Следующий шаг урока. Зовётся после движения, подачи и первого гола.
     function lessonAdvance(to) {
       if (!lesson || lesson.step === "done") return;
       lesson.step = to;
@@ -1304,6 +1393,7 @@
         lesson.noteT = 4.4;
       }
     }
+    // Показывает урок поверх корта и держит матч, пока игрок не нажмёт «понял».
     function openCoach(id) {
       coachOn = true;
       coachEl.innerHTML = coachHtml(id);
@@ -1326,10 +1416,12 @@
       });
       draw(0);
     }
+    // Прячет урок. Зовётся перед финалом и возвратом в меню.
     function hideCoach() {
       coachOn = false;
       if (coachEl) coachEl.hidden = true;
     }
+    // Новый бой: счёт с нуля, фаза serve. keep не стирает снимок — так идут на следующий уровень.
     function startMatch(id, keep) {
       if (!keep) {
         clearSnap();
@@ -1426,6 +1518,7 @@
       if (!raf) loop(0);
       if (!keep) saveSnap();
     }
+    // Поднимает недоигранный бой после перезахода. Меню само не открывает. Зовётся отсюда.
     function resumeSnap(s) {
       if (!s) return;
       startMatch(s.id, true);
@@ -1470,6 +1563,7 @@
       saveSnap();
     }
 
+    // Искры удара. Живут мало и гаснут в step. Зовётся отсюда.
     function addPart(x, y, col, n) {
       if (reduced) return;
       n = Math.min(n || 6, 8);
@@ -1482,6 +1576,7 @@
       }
     }
 
+    // Отскок от колобка. Кромка уводит шар в угол, центр бьёт ровнее.
     function hitPaddle(p, isTop, b) {
       if (!p || p.dead) return false;
       var dx = b.x - p.x;
@@ -1523,6 +1618,7 @@
       return true;
     }
 
+    // Гол. Пока лимит не взят — resetBall того, кто пропустил. Дошёл до цели — finish.
     function point(winner) {
       if (phase === "over") return;
       var g = matchGoal();
@@ -1549,6 +1645,7 @@
       resetBall(winner === "yurec" ? "foe" : "yurec");
     }
 
+    // Плюс победа в цепочке уровней. На время рекорда не смотрит. Зовётся отсюда.
     function saveWin() {
       try {
         var raw = JSON.parse(localStorage.getItem("yurec-av-wins") || "{}");
@@ -1558,6 +1655,8 @@
       } catch (e) {}
     }
 
+    // Фаза over: сводка, салют или поцелуй Светки. Счёт уже финальный.
+    // Честный бой, который лезет в десятку, предлагает имя. Финал цепочки спрашивает его прямо. Зовётся отсюда.
     function finish() {
       phase = "over";
       hideCoach();
@@ -1684,6 +1783,7 @@
       else burstLose();
     }
 
+    // Титр под итоговый счёт. Если точной пары нет, берётся запасная карточка.
     function pickEnding() {
       var win = scoreY >= matchGoal();
       var rows = END_LINES[diffId] || END_LINES.povar;
@@ -1692,6 +1792,7 @@
       return pick(list);
     }
 
+    // Сердечки после победы над Светкой. Слой сам снимается. Зовётся отсюда.
     function burstKiss() {
       try {
         var old = document.getElementById("kiss-dom");
@@ -1722,6 +1823,7 @@
       } catch (e) {}
     }
 
+    // Салют победы. Зовётся из finish, если это не поцелуй.
     function burstWin() {
       try {
         var old = document.getElementById("fw-dom");
@@ -1756,6 +1858,7 @@
       } catch (e) {}
     }
 
+    // Дождь после слива. Тот же приём, что у сброса прогресса.
     function burstLose() {
       try {
         var old = document.getElementById("rain-dom");
@@ -1782,6 +1885,7 @@
       } catch (e) {}
     }
 
+    // Гасит бой и снова показывает список соперников. Зовётся отсюда.
     function goMenu() {
       phase = "menu";
       menu.hidden = false;
@@ -1800,6 +1904,7 @@
       draw(0);
     }
 
+    // Костя злеет от счёта. На четырёх очках Юрец зовёт ящера вторым.
     function rampMirror() {
       if (diffId !== "kostya") return;
       if (scoreY >= 4 && !zinaHelp) {
@@ -1815,6 +1920,7 @@
       else if (n >= 1) cfg = Object.assign({}, cfg, { ai: 220, err: 40, delay: 0.18, ball: 300, max: 480 });
     }
 
+    // Напарник, лысый или ящер, едет к шару и не слипается с хозяином. Зовётся отсюда.
     function stepMate(p, partner, isTop, dt, extra) {
       var threat = threatBall() || balls[0];
       var want = threat ? threat.x : W / 2;
@@ -1843,6 +1949,8 @@
       p.squash = lerp(p.squash, 1, 1 - Math.exp(-12 * dt));
     }
 
+    // Кнопка читов Кости. Эффект сразу на нижнего, шаром капсулу ловить не надо. Зовётся с рейки.
+    // Работает только в зеркальном бое и только в serve или play. Зовётся отсюда.
     function godAct(kind) {
       if (diffId !== "kostya") return;
       if (phase !== "play" && phase !== "serve") return;
@@ -1887,6 +1995,7 @@
       }
     }
     var godLock = 0;
+    // Клик по кнопке бога. Короткий замок, чтобы палец не выдал двойной залп. Зовётся отсюда.
     function onGod(e) {
       var t = e.target && e.target.closest ? e.target.closest("[data-god]") : e.target;
       if (!t || !t.dataset || !t.dataset.god) return;
@@ -1900,6 +2009,7 @@
     gods.addEventListener("click", onGod);
     gods.addEventListener("pointerdown", onGod);
 
+    // Какой шар опаснее для верхних. По нему едет ИИ. Зовётся отсюда.
     function threatBall() {
       var best = balls[0];
       var i, b, s, bestS = -1e9;
@@ -1911,6 +2021,7 @@
       return best;
     }
 
+    // Куда шар прилетит к верхней линии, с отскоками от стен. Зовётся отсюда.
     function predictX(src) {
       var x = src.x, y = src.y, vx = src.vx, vy = src.vy, guard = 0;
       if (vy >= 0) return src.x;
@@ -1925,6 +2036,7 @@
       return x;
     }
 
+    // Кладёт пилюлю у сетки и орёт её имя.
     function spawnBonus() {
       var tries = 0;
       var x = 40 + Math.random() * (W - 80);
@@ -1948,17 +2060,20 @@
       beep(880, 0.12, 0.05);
     }
 
+    // Обычная пилюля или редкий лазер. Зовётся отсюда.
     function pickPill() {
       if (Math.random() < 0.055) return "laser";
       return pick(PILL_KINDS);
     }
 
+    // Кабан или карлик на 15 секунд и сразу пересчёт радиусов.
     function applySize(who, mul) {
       if (who === "yurec") { sizeY = mul; sizeYT = 15; }
       else { sizeZ = mul; sizeZT = 15; }
       applyRadii();
     }
 
+    // Лысый вторым на минуту. За верхних не дублирует ящера, которого призвал Костя. Зовётся отсюда.
     function spawnKing(who) {
       if (who === "yurec") {
         kingY = 60;
@@ -1978,6 +2093,7 @@
       beep(160, 0.16, 0.06);
     }
 
+    // Зинаида вторым на минуту. Может встать рядом с лысым. Зовётся отсюда.
     function spawnUfo(who) {
       if (who === "yurec") {
         ufoY = 60;
@@ -1997,6 +2113,7 @@
       beep(220, 0.16, 0.06);
     }
 
+    // Кто задел пилюлю шаром — тот и разобрал эффект. Куда летел шар, тому часть последствий. Зовётся отсюда.
     function catchBonus(b) {
       var kind = bonus.kind;
       var dest = b.vy < 0 ? "foe" : "yurec";
@@ -2056,6 +2173,7 @@
       }
     }
 
+    // Липучка: снова фаза serve, шар ждёт броска. У ИИ бросок сам, через 1–3 с.
     function stickServe(who) {
       serveFor = who;
       serveT = 0;
@@ -2075,6 +2193,7 @@
       beep(340, 0.12, 0.05);
     }
 
+    // Стирает чужое очко, а если его нет — добавляет своё. Может сразу закрыть матч.
     function applyLife(who) {
       var g = matchGoal();
       if (who === "yurec") {
@@ -2094,6 +2213,7 @@
       if (scoreY >= g || scoreZ >= g) finish();
     }
 
+    // Таймер пилюли на поле и ожидание следующей. Зовётся из step, на паузе не тикает.
     function stepBonus(dt) {
       if (bonus.live) {
         bonus.t -= dt;
@@ -2120,6 +2240,7 @@
       }
     }
 
+    // Залп бати: от двух до пяти дробин, не одна прицельная очередь. Гол не ставит. Зовётся отсюда.
     function batyaBurst() {
       var i, n, spread;
       say(pick(cfg.score));
@@ -2139,6 +2260,7 @@
       beep(60, 0.14, 0.07);
     }
 
+    // Помойка Светки: пять мячей. Зовётся по её таймеру.
     function svetaDump() {
       var i, a, sp;
       say(pick(cfg.score));
@@ -2152,6 +2274,7 @@
       beep(70, 0.18, 0.06);
     }
 
+    // Отскок от верхней или нижней кромки, если это ещё не гол.
     function bounceWall(isTop, b) {
       var dir = isTop ? 1 : -1;
       var y = isTop ? 22 : H - 22;
@@ -2165,6 +2288,7 @@
       beep(210, 0.04, 0.03);
     }
 
+    // Дробь из колобка. Попал — колобок сгорает, ворота пустые, очко не пишется. Зовётся отсюда.
     function fireShot(who, force) {
       if (force) {
         if (phase === "serve") launch();
@@ -2204,6 +2328,7 @@
       addPart(who === "yurec" ? yurec.x : babka.x, who === "yurec" ? yurec.y : babka.y, "#c9a227", 8);
     }
 
+    // Луч. Попал — вспышка и пустые ворота. Гол по-прежнему только шаром за линией. Зовётся отсюда.
     function fireLaser(who) {
       if (phase === "over" || phase === "menu") return;
       var from;
@@ -2229,6 +2354,7 @@
         t: 0.7,
         hue: who === "yurec" ? "#ff4d8d" : "#7ec8ff"
       });
+      // Точка колобка внутри луча. Внутренняя проверка fireLaser. Зовётся отсюда.
       function inBeam(p) {
         return p && !p.dead && Math.abs(p.x - x) <= Math.max(36, p.r * 0.95);
       }
@@ -2264,6 +2390,7 @@
       try { host.dataset.laser = String((Number(host.dataset.laser) || 0) + 1); } catch (e) {}
     }
 
+    // Дробь попала в колобка. Стена водки дробину гасит. Зовётся отсюда.
     function hitKolobok(p, x, y, pr) {
       var dx = x - p.x;
       var dy = y - p.y;
@@ -2274,6 +2401,7 @@
       return nx * nx + ny * ny <= 1 || Math.hypot(dx, dy) < p.r * 0.7 + pr;
     }
 
+    // Колобок сгорел: мёртв, ворота пустые, чистая серия под вопросом.
     function burnPaddle(p, kind, line) {
       if (!p || p.dead) return false;
       p.dead = true;
@@ -2291,6 +2419,7 @@
       return true;
     }
 
+    // Двигает дробь и добивает попадания. Зовётся из step.
     function stepPellets(dt) {
       var i = pellets.length, p;
       while (i--) {
@@ -2361,6 +2490,7 @@
       }
     }
 
+    // Кадр физики: шары, ИИ, пилюли, голы. Из loop. Паузу не крутит. Зовётся отсюда.
     function step(dt) {
       if (phase === "over" || phase === "menu") return;
       yurec.squash = lerp(yurec.squash, 1, 1 - Math.exp(-12 * dt));
@@ -2557,10 +2687,12 @@
       }
     }
 
+    // Икс шара, когда на подаче он ещё липнет к морде.
     function ballX() {
       return balls[0] ? balls[0].x : W / 2;
     }
 
+    // Готовит морду кружком, чтобы кадр не клипал её заново.
     function bakeImg(img) {
       if (!img) return null;
       if (img._avBake) return img._avBake;
@@ -2581,6 +2713,7 @@
       }
     }
 
+    // Обугленный колобок, пока горит таймер смерти. Зовётся отсюда.
     function drawBurn(p) {
       var a = p.burnT > 0 ? 0.4 + p.burnT * 0.6 : 0.18;
       ctx.save();
@@ -2603,6 +2736,7 @@
       ctx.restore();
     }
 
+    // Морда-колобок: удар, язык ящера, лёд фольги, чужая рожа в зеркале.
     function drawKolobok(p, img, fill, isTop, frozen) {
       if (!p) return;
       if (p.dead) {
@@ -2646,6 +2780,7 @@
       }
     }
 
+    // Половник Зинаиды, когда у нижнего уже четыре очка. Зовётся отсюда.
     function drawLadle() {
       var threat = threatBall() || balls[0];
       var tx = threat ? threat.x : W / 2;
@@ -2670,6 +2805,7 @@
       ctx.restore();
     }
 
+    // Капсула и сколько ей ещё лежать на корте.
     function drawBonus(t) {
       if (!bonus.live) return;
       var meta = PILL_META[bonus.kind] || PILL_META.foil;
@@ -2693,6 +2829,7 @@
       ctx.fillText(left + " с", bonus.x, bonus.y + r + 24);
     }
 
+    // Пузырь «Столичной» над воротами. Дробь сквозь него не берёт.
     function drawVodkaWall(top, left, t) {
       if (left <= 0) return;
       var y = top ? 22 : H - 22;
@@ -2706,6 +2843,7 @@
       ctx.globalAlpha = 1;
     }
 
+    // Секунды фольги над замершим колобком. Зовётся отсюда.
     function drawStunClock(p, left, top) {
       if (left <= 0) return;
       ctx.fillStyle = "rgba(183,231,255,0.95)";
@@ -2714,6 +2852,7 @@
       ctx.fillText("стой " + Math.ceil(left) + "с", p.x, p.y + (top ? -p.r * 0.78 : p.r * 0.78));
     }
 
+    // Шар и короткий хвост. На подаче сидит на морде, не в центре. Зовётся отсюда.
     function drawBall(b) {
       var i, tr;
       for (i = 0; i < b.trail.length; i++) {
@@ -2738,6 +2877,7 @@
       ctx.fill();
     }
 
+    // Режет реплику по ширине корта, чтобы она не уезжала за край. Зовётся отсюда.
     function wrapBanner(text, maxW) {
       if (!text) return [];
       if (ctx.measureText(text).width <= maxW) return [text];
@@ -2756,6 +2896,7 @@
       return lines.slice(0, 2);
     }
 
+    // Те же строки баннера, пока текст не сменился. Зовётся отсюда.
     function cachedBannerLines() {
       if (bannerKey === banner) return bannerLinesCache;
       ctx.font = "700 15px Manrope, sans-serif";
@@ -2764,6 +2905,7 @@
       return bannerLinesCache;
     }
 
+    // Фон корта в отдельном холсте. Перепекается, если сменился соперник. Зовётся отсюда.
     function ensureCourt() {
       var key = cfg.fill || "";
       if (courtCvs && courtKey === key) return courtCvs;
@@ -2799,6 +2941,7 @@
       return courtCvs;
     }
 
+    // Пунктир подачи. Только когда подаёт нижний.
     function drawServeAim() {
       if (phase !== "serve" || serveFor !== "yurec") return;
       var b0 = balls[0];
@@ -2827,6 +2970,7 @@
       }
       ctx.restore();
     }
+    // Скруглённый контур кнопки огня на холсте.
     function roundBtn(x, y, w, h, rad) {
       var r = Math.min(rad, w / 2, h / 2);
       ctx.beginPath();
@@ -2837,6 +2981,7 @@
       ctx.arcTo(x, y, x + w, y, r);
       ctx.closePath();
     }
+    // Прямоугольники кнопок дроби и лазера над своим колобком. Зовётся отсюда.
     function fireSlots() {
       var slots = [];
       if ((phase !== "play" && phase !== "serve") || yurec.dead || stunY > 0) return slots;
@@ -2854,6 +2999,7 @@
       }
       return slots;
     }
+    // Рисует эти кнопки и прицел луча. Зовётся отсюда.
     function drawFireHud() {
       var slots = fireSlots();
       if (!slots.length) return;
@@ -2890,6 +3036,7 @@
       }
       ctx.restore();
     }
+    // Попал ли тычок в кнопку огня. Зовётся из onDown раньше движения ракетки.
     function hitFire(x, y) {
       var slots = fireSlots();
       var i, s;
@@ -2900,6 +3047,7 @@
       return "";
     }
 
+    // Кадр целиком: корт, колобки, шары, урок, баннер. Логику не двигает. Зовётся отсюда.
     function draw(t) {
       var sh = 0, sv = 0, i;
       if (trauma > 0 && !reduced) {
@@ -3063,6 +3211,7 @@
       ctx.restore();
     }
 
+    // Кадр анимации. Копит время в шаг 1/60. На паузе только просит следующий кадр. Зовётся отсюда.
     function loop(ts) {
       if (!running) return;
       if (document.hidden) {
@@ -3112,18 +3261,22 @@
       draw(ts);
     }
 
+    // Икс пальца в логике поля 360. Зовётся из событий указателя.
     function eventX(e) {
       var rect = canvas.getBoundingClientRect();
       return clamp((e.clientX - rect.left) * (W / rect.width), 0, W);
     }
+    // Игрек пальца в логике поля 640. Зовётся отсюда.
     function eventY(e) {
       var rect = canvas.getBoundingClientRect();
       return clamp((e.clientY - rect.top) * (H / rect.height), 0, H);
     }
+    // Тычок по своей морде — это водить колобка, а не подавать. Зовётся отсюда.
     function inFaceZone(y) {
       return y >= yurec.y - yurec.r * 0.82;
     }
 
+    // Касание: огонь, подача или захват морды. Первое касание ещё и будит звук.
     function onDown(e) {
       if (paused) return;
       unlockAudio();
@@ -3139,6 +3292,7 @@
         launch();
       }
     }
+    // Ведёт нижнего за пальцем. На подаче сдвигает прицел.
     function onMove(e) {
       if (e.cancelable) e.preventDefault();
       pointerX = eventX(e);
@@ -3169,6 +3323,7 @@
       else fireShot("yurec");
     });
 
+    // Стрелки и пробел. Пробел на подаче пускает шар. Зовётся отсюда.
     function onKey(e, down) {
       if (e.code === "ArrowLeft" || e.code === "KeyA") keys.l = down;
       if (e.code === "ArrowRight" || e.code === "KeyD") keys.r = down;
@@ -3185,7 +3340,9 @@
         }
       }
     }
+    // keydown в onKey. Вешается на окно на время матча. Зовётся отсюда.
     function kd(e) { onKey(e, true); }
+    // keyup в onKey. Снимается в destroy. Зовётся отсюда.
     function ku(e) { onKey(e, false); }
     window.addEventListener("keydown", kd);
     window.addEventListener("keyup", ku);
@@ -3200,6 +3357,7 @@
     size();
     hud.hidden = true;
 
+    // Уход в фон пишет снимок и обнуляет dt, чтобы шар не телепортировался. Зовётся отсюда.
     function onVis() {
       last = 0;
       acc = 0;
@@ -3237,6 +3395,7 @@
     });
     draw(0);
 
+    // «Назад» оболочки. Сначала пауза, второй раз меню. true — событие съедено. Зовётся отсюда.
     function gameBack() {
       if (coachOn) {
         hideCoach();
@@ -3269,6 +3428,7 @@
       };
     } catch (e) {}
 
+    // destroy снимает цикл, снимок, звук и классы оболочки. Зовётся, когда экран закрывают снаружи.
     return {
       destroy: function () {
         running = false;

@@ -1,3 +1,14 @@
+/*
+ * Роут /game/svoya — «Юрца игра», своя игра на табло двора.
+ * Откуда открывается: карточка на хабе игр. Назад — на /game.
+ * Колода вопросов догружается ensureSvoya из src/data/svoya. Правила и призы — svoya-meta.
+ * Партия, зал славы и перья живут в svoya-store / svoya-stats. Экран только переключает кадры.
+ * Нельзя сломать: автомат экранов (hub, intro, aim, board, q, auc, gap, bet, fin). Сбой кадра бросит партию.
+ * Кот и аукцион — особые клетки. У мастера они подписаны, у обычного игрока выглядят как цена.
+ * Звук и вибрация слушаются настроек. Салют в финале — только если счёт > 0 и человек не сдался.
+ * Чит и обнуление — служебные. Колода без packOn не стартует: кнопки новой партии должны ждать пакет.
+ */
+
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { ArrowLeft } from "lucide-react";
 import { useEffect, useMemo, useState, useSyncExternalStore } from "react";
@@ -41,13 +52,16 @@ import {
 
 export const Route = createFileRoute("/game/svoya")({ component: SvoyaPage });
 
+// Кадры одной партии и меню. Это не роуты: смена кадра не меняет адрес /game/svoya.
 type Screen = "hub" | "intro" | "board" | "q" | "gap" | "bet" | "auc" | "fin" | "hall" | "fame" | "aim" | "rules" | "learn";
 
+// Сколько игровых раундов до финала. Старая партия (v === 4) короче — «из 2», новая «из 3».
 function lastOf(run: SvoyaRun | null) {
   if (!run) return 3;
   return run.last || (run.v === 4 ? 2 : 3);
 }
 
+// Снимок партии и зала. Событие yurec-svoya и storage из другой вкладки оба должны двигать табло.
 function subscribe(fn: () => void) {
   window.addEventListener("yurec-svoya", fn);
   window.addEventListener("storage", fn);
@@ -57,6 +71,7 @@ function subscribe(fn: () => void) {
   };
 }
 
+// Короткий квадрат: верно выше, мимо ниже. Выключенный звук в настройках — тишина, не ошибка.
 function beep(ok: boolean) {
   if (!isSoundOn()) return;
   try {
@@ -84,6 +99,7 @@ function beep(ok: boolean) {
   }
 }
 
+// Отдельный сигнал кота и аукциона, чтобы клетка не молчала те 1.7 с, пока висит заставка.
 function spiceNoise(kind: "cat" | "auc") {
   if (!isSoundOn()) return;
   try {
@@ -115,6 +131,7 @@ function spiceNoise(kind: "cat" | "auc") {
   }
 }
 
+// Вибрация тоже из настроек. Мимо — тройной толчок, верно — один короткий.
 function vibe(ok: boolean) {
   try {
     if (isVibrateOn()) navigator.vibrate?.(ok ? 18 : [40, 30, 40]);
@@ -123,6 +140,7 @@ function vibe(ok: boolean) {
   }
 }
 
+// Порядок перьев на экране цели каждый заход другой. Каталог призов при этом не портится.
 function shuffleFeathers() {
   const list = SVOYA_PRIZES.slice();
   for (let i = list.length - 1; i > 0; i--) {
@@ -134,8 +152,11 @@ function shuffleFeathers() {
   return list;
 }
 
+// Вся игра одним экраном. Колода, партия и кадр. Уход со страницы партию не стирает — её можно продолжить.
 function SvoyaPage() {
+  // Урок на раунде умеет сам отметиться. Без тика карточка обучения зависнет поверх табло.
   useLearnTick();
+  // Сервер отдаёт пустой снимок. Иначе гидрация нарисует чужую незаконченную партию.
   const stamp = useSyncExternalStore(subscribe, () => JSON.stringify({ r: readRun(), h: readHall(), p: playsCount() }), () => "");
   const snap = useMemo(() => {
     try {
@@ -173,6 +194,7 @@ function SvoyaPage() {
 
   useEffect(() => {
     let live = true;
+    // Вопросы не все в первом бандле. Пока пакет не встал, новую партию начинать нельзя.
     void ensureSvoya()
       .then(() => {
         if (live) setPackOn(true);
@@ -186,11 +208,13 @@ function SvoyaPage() {
   }, []);
 
   useEffect(() => {
+    // И цель, и зал перьев перемешиваются заново. Иначе одно перо всегда первым.
     if (screen === "aim" || screen === "fame") setFeatherOrder(shuffleFeathers());
   }, [screen]);
 
   useEffect(() => {
     if (screen !== "intro") return;
+    // Заставка intro сама уходит к выбору пера. Дольше держать незачем — партия ещё не начата.
     const id = window.setTimeout(() => setScreen("aim"), 4000);
     return () => window.clearTimeout(id);
   }, [screen]);
@@ -198,11 +222,14 @@ function SvoyaPage() {
   useEffect(() => {
     if (screen !== "fin" || !run?.ended || finFx) return;
     setFinFx(true);
+    // Салют только за живой плюс. Ноль и сдача — дождь, как у других поражений двора.
     if (run.score > 0 && !run.forfeit) playFireworks();
     else playRain();
   }, [screen, run?.ended, run?.score, finFx]);
 
+  // Старт партии с выбранным пером или наугад. Старый кадр вопроса и ставки сбрасываются.
   function begin(aim: SvoyaPrizeId | "random") {
+    // Нет колоды или dealRun отказал — кадр не меняем. Иначе человек увидит пустое табло.
     if (!packOn || !dealRun(aim)) return;
     setNewAsk(false);
     setNamed(false);
@@ -215,6 +242,7 @@ function SvoyaPage() {
     setScreen("board");
   }
 
+  // Куда вернуть незаконченную партию: финал, ставка финала, табло или пауза между раундами.
   function continueRun() {
     setNamed(false);
     setPicked(null);
@@ -237,6 +265,7 @@ function SvoyaPage() {
     else setScreen("gap");
   }
 
+  // Клетка. Кот и ещё не оценённый аукцион сначала показывают заставку, потом вопрос или торг.
   function openQ(id: string) {
     const cell = currentRound()?.cells.find((c) => c.qid === id);
     if (!cell || cell.done) return;
@@ -249,6 +278,7 @@ function SvoyaPage() {
       setSpice(kind);
       spiceNoise(kind);
       window.clearTimeout(spiceTimer.id);
+      // 1.7 с на заставку. Раньше открывать вопрос нельзя: игрок не увидит, что клетка особая.
       spiceTimer.id = window.setTimeout(() => {
         setSpice(null);
         if (kind === "auc") {
@@ -261,6 +291,7 @@ function SvoyaPage() {
     setScreen("q");
   }
 
+  // Два тапа. Первый только спрашивает «точно», второй сдаёт партию и уводит в финал.
   function giveUp() {
     if (!giveAsk) {
       setGiveAsk(true);
@@ -274,6 +305,7 @@ function SvoyaPage() {
     if (next) setScreen("fin");
   }
 
+  // Ответ один раз. Повторный тап не переигрывает клетку и не двоит звук.
   function pickAns(i: number) {
     if (picked != null || !qid) return;
     const res = answerCell(qid, i);
@@ -283,6 +315,7 @@ function SvoyaPage() {
     vibe(res.correct);
   }
 
+  // После ответа: ещё клетки — на табло, раунд пуст — пауза, финал раундов — ставка, конец — итог.
   function afterQ() {
     const cur = readRun();
     setQid(null);
@@ -293,6 +326,7 @@ function SvoyaPage() {
       return;
     }
     if (cur.ended) {
+      // Сдача не считается сыгранной партией. Иначе счётчик партий раздуется отказами.
       if (!cur.forfeit) bumpPlays();
       setScreen("fin");
       return;
@@ -305,6 +339,7 @@ function SvoyaPage() {
     else setScreen("board");
   }
 
+  // Пауза между раундами. Дальше либо табло, либо ставка финального вопроса.
   function goNextRound() {
     const next = advanceRound();
     setGiveAsk(false);
@@ -331,6 +366,7 @@ function SvoyaPage() {
         Игры
       </Link>
 
+      {/* Заставка перед выбором пера. Сама гаснет по таймеру, кнопки пропуска нет. */}
       {screen === "intro" ? (
         <div className="svoya-intro" role="status">
           <img src={master ? `/game/svoya-gm.jpg?v=${APP_VERSION}` : `/game/svoya-player.jpg?v=${APP_VERSION}`} alt="" />
@@ -338,6 +374,7 @@ function SvoyaPage() {
         </div>
       ) : null}
 
+      {/* Меню: продолжить, новая партия, учёба, правила, зал, перья. Партия в store отсюда не стирается. */}
       {screen === "hub" ? (
         <div className="svoya-hub">
           <button type="button" className="svoya-cover" onClick={() => openZoom(SVOYA_COVER)} aria-label="Открыть обложку">
@@ -448,6 +485,7 @@ function SvoyaPage() {
         </div>
       ) : null}
 
+      {/* Табло раунда. Цены — обычные клетки, у мастера кот и аукцион подписаны заранее. */}
       {screen === "board" && run && round && run.round <= 3 ? (
         <div className="svoya-play">
           <div className="svoya-top">
@@ -500,6 +538,7 @@ function SvoyaPage() {
         </div>
       ) : null}
 
+      {/* Раунд закрыт. Дальше следующий, финал или итог, если счёт уже не спасти. */}
       {screen === "gap" && run ? (
         <div className="svoya-hub">
           <p className="svoya-kicker">Раунд {Math.min(run.round, lastOf(run))} сыгран</p>
@@ -522,6 +561,7 @@ function SvoyaPage() {
         </div>
       ) : null}
 
+      {/* Ставка финального вопроса. Ноль тоже ставка: человек может не рисковать. */}
       {screen === "bet" && run?.final ? (
         <div className="svoya-hub">
           <p className="svoya-kicker">Финал · счёт {run.score}</p>
@@ -558,6 +598,7 @@ function SvoyaPage() {
         </div>
       ) : null}
 
+      {/* Торг аукциона до вопроса. Ставка пишется в партию, не только на экран. */}
       {screen === "auc" && run && openCell?.kind === "auc" ? (
         <div className="svoya-hub">
           <p className="svoya-kicker">Аукцион · счёт {run.score}</p>
@@ -597,6 +638,7 @@ function SvoyaPage() {
         </div>
       ) : null}
 
+      {/* Вопрос и варианты. Пока ответ не выбран, уход «сдаюсь» ещё можно отменить первым тапом. */}
       {screen === "q" && q ? (
         <div className="svoya-q">
           <p className="svoya-kicker">
@@ -637,6 +679,7 @@ function SvoyaPage() {
         </div>
       ) : null}
 
+      {/* Итог. Имя в зал — если порог взят. Салют или дождь уже запущены эффектом выше. */}
       {screen === "fin" && run ? (
         <div className="svoya-hub">
           <p className="svoya-kicker">{run.forfeit ? "Сдался" : run.score >= SVOYA_FEATHER_MIN ? "Плюс двора" : run.score > 0 ? "Мало для пера" : "Минус двора"}</p>
@@ -696,6 +739,7 @@ function SvoyaPage() {
         </div>
       ) : null}
 
+      {/* Зал счёта. Это не перья: перья — отдельный кадр fame. */}
       {screen === "hall" ? (
         <div className="svoya-hub">
           <p className="svoya-kicker">Стыд двора</p>
@@ -720,6 +764,7 @@ function SvoyaPage() {
         </div>
       ) : null}
 
+      {/* Выбор пера-приза до партии. Случайный порядок, чтобы одно и то же не торчало первым. */}
       {screen === "aim" ? (
         <div className="svoya-hub">
           <p className="svoya-kicker">Сервант</p>
@@ -740,6 +785,7 @@ function SvoyaPage() {
         </div>
       ) : null}
 
+      {/* Какие перья уже взяты. Чтение одного пера не начинает партию. */}
       {screen === "fame" ? (
         <>
         <div className="svoya-hub">
@@ -793,6 +839,7 @@ function SvoyaPage() {
         </div>
       ) : null}
 
+      {/* Урок раунда, пока его не подтвердили. Ключ — старт партии и номер, чтобы урок не вернулся в том же раунде. */}
       {run && (screen === "board" || screen === "bet") && !learnOff("svoya") && SVOYA_LESSONS[run.round] && lessonAck !== `${run.started}:${run.round}` ? (
         <div className="svoya-lesson" role="dialog" aria-modal="true">
           <div className="svoya-lesson-card">
@@ -815,6 +862,7 @@ function SvoyaPage() {
         </div>
       ) : null}
 
+      {/* Учебник с хаба. Партию не трогает, только объясняет кадры. */}
       {screen === "learn" ? (
         <div className="svoya-hub">
           <p className="svoya-kicker">Урок</p>
@@ -840,6 +888,7 @@ function SvoyaPage() {
         </div>
       ) : null}
 
+      {/* Правила с хаба. Текст из svoya-meta, не дублируй его здесь второй копией. */}
       {screen === "rules" ? (
         <div className="svoya-hub">
           <p className="svoya-kicker">Регламент</p>

@@ -1,11 +1,24 @@
+/**
+ * Шапка. Сценарии квестов, цепочки помойкобола и алконоида, обложки игр. Сейв узла пишет use-game, не этот файл.
+ * Победы помойкобола читает avBeatenCount из «yurec-av-wins», алконоид — «yurec-ark-wins». Это число побед по id цепочки, не список концовок квеста.
+ * AV_CHAIN и ARK_CHAIN — порядок боссов для зашкваров. Перепутать id босса — медаль «все уровни» никогда не закроется, хотя игра уже пройдена.
+ * LEVELS — пять квестов. getLevel по id. Статы квеста 0…100. Чужой учёт с этим не смешивать.
+ */
+
 import dayJson from "./game-script.json";
 import olimpikJson from "./game-olimpik.json";
 import tsarJson from "./game-tsar.json";
 import mirageJson from "./game-mirage.json";
 import dinnerJson from "./game-dinner.json";
 import changelogJson from "./changelog.json";
+/**
+ * Словарь статов квеста: ключ → число. Не путать с localStorage. Чужой учёт с этим не смешивать.
+ */
 
 export type GameStats = Record<string, number>;
+/**
+ * Один ход: подпись, куда, какие статы прибавить. Узел держит массив. Чужой учёт с этим не смешивать.
+ */
 
 export type GameChoice = {
   label: string;
@@ -13,6 +26,9 @@ export type GameChoice = {
   delta?: GameStats;
   need?: GameStats;
 };
+/**
+ * Узел сценария. end — id концовки, если узел конечный. Чужой учёт с этим не смешивать.
+ */
 
 export type GameNode = {
   title: string;
@@ -20,12 +36,18 @@ export type GameNode = {
   choices?: GameChoice[];
   end?: string;
 };
+/**
+ * Паспорт концовки: id, заголовок, ранг. id совпадает с тем, что лежит в «yurec-game-endings:квест». Чужой учёт с этим не смешивать.
+ */
 
 export type GameEndingMeta = {
   id: string;
   title: string;
   rank: string;
 };
+/**
+ * Целый сценарий уровня: узлы, концовки, статы, старт. Чужой учёт с этим не смешивать.
+ */
 
 export type GameScript = {
   id: string;
@@ -44,12 +66,18 @@ export type GameScript = {
   endings: GameEndingMeta[];
   nodes: Record<string, GameNode>;
 };
+/**
+ * Что пишет use-game: текущий узел, статы, шаги. Ключ «yurec-game-save:id». Чужой учёт с этим не смешивать.
+ */
 
 export type GameSave = {
   node: string;
   stats: GameStats;
   steps: number;
 };
+/**
+ * Пять сценариев. Порядок и id — часть витрины и сброса прогресса. Чужой учёт с этим не смешивать.
+ */
 
 export const LEVELS: GameScript[] = [
   dayJson as unknown as GameScript,
@@ -58,12 +86,30 @@ export const LEVELS: GameScript[] = [
   mirageJson as unknown as GameScript,
   dinnerJson as unknown as GameScript,
 ];
+/**
+ * Обложка квестов с версией changelog в query. Чужой учёт с этим не смешивать.
+ */
 
 export const QUEST_COVER = `/game/quest.jpg?v=${changelogJson.version}`;
+/**
+ * Обложка киоска. Сами сетки — в crossword.ts. Чужой учёт с этим не смешивать.
+ */
 export const CROSSWORDS_COVER = `/game/crosswords.jpg?v=${changelogJson.version}`;
+/**
+ * Обложка помойкобола. Чужой учёт с этим не смешивать.
+ */
 export const AV_COVER = `/game/av.jpg?v=${changelogJson.version}`;
+/**
+ * Обложка алконоида. Чужой учёт с этим не смешивать.
+ */
 export const ARK_COVER = `/game/ark.jpg?v=${changelogJson.version}`;
+/**
+ * Обложка Юртриса. Рекорды Юртриса лежат в других ключах, не здесь. Чужой учёт с этим не смешивать.
+ */
 export const YT_COVER = `/game/yt.jpg?v=${changelogJson.version}`;
+/**
+ * Текст хаба квестов. Чужой учёт с этим не смешивать.
+ */
 
 export const QUEST_PITCH = [
   "Ты — Юрец. Не читатель саги и не Костя с красной икрой — а сам император панельных джунглей!",
@@ -72,6 +118,9 @@ export const QUEST_PITCH = [
   "Логика здесь отдыхает (это же Юрец).",
   "У каждого уровня свой нелинейный сюжет и альтернативные концовки.",
 ];
+/**
+ * Текст хаба киоска. Про чит сказано общо, слово в этот файл не кладётся.
+ */
 
 export const CROSSWORD_PITCH = [
   "Ты не Юрец. Ты — тот самый дурак с карандашом, который в киоске на Шотмана купил «Метро» и решил, что кроссворд — это судьба.",
@@ -79,8 +128,14 @@ export const CROSSWORD_PITCH = [
   "Если не знаешь слово — ври, как Юрец. Если знаешь — всё равно ври. Двор не любит умников. Двор любит буквы.",
   "Чит-код открывает сетку. Золотое слово — нет. Гоша смотрит. Гоша всегда смотрит.",
 ];
+/**
+ * Порядок боссов помойкобола. Индекс — аргумент побед в «yurec-av-wins». Чужой учёт с этим не смешивать.
+ */
 
 export const AV_CHAIN = ["povar", "lysy", "yasher", "batya", "sveta", "kostya"] as const;
+/**
+ * Сколько id цепочки имеют число побед больше нуля. Битый JSON — 0. Ключ не пишет. Чужой учёт с этим не смешивать.
+ */
 
 export function avBeatenCount() {
   try {
@@ -90,8 +145,14 @@ export function avBeatenCount() {
     return 0;
   }
 }
+/**
+ * Порядок дворов алконоида. Ключ побед «yurec-ark-wins». Не путать с AV_CHAIN. Чужой учёт с этим не смешивать.
+ */
 
 export const ARK_CHAIN = ["flat", "olimp", "maxi", "yard", "boss", "tolik", "pharm", "fsb", "batya", "kostya"] as const;
+/**
+ * Счёт пройденных дворов алконоида. Тот же приём, другой ключ.
+ */
 
 export function arkBeatenCount() {
   try {
@@ -101,28 +162,49 @@ export function arkBeatenCount() {
     return 0;
   }
 }
+/**
+ * Короткая подпись плитки квеста. Чужой учёт с этим не смешивать.
+ */
 
 export const QUEST_HUB_BLURB =
   "Ты — Юрец. Шаверма, «Путинка» или смена к Лысому. Пять сценариев, концовки разные, логика отдыхает.";
+/**
+ * Подпись плитки киоска. Чужой учёт с этим не смешивать.
+ */
 
 export const CROSSWORD_HUB_BLURB =
   "Кроссворд из киоска на Шотмана. Гоша орёт золотые клетки. Не знаешь слово — ври, как Юрец.";
+/**
+ * Подпись плитки помойкобола. Чужой учёт с этим не смешивать.
+ */
 
 export const AV_HUB_BLURB =
   "Юрец снизу, колобок сверху. Пилюли с помойки, лазер и просрочка. Кто взял яд — сам сдох. Двор орёт с каждого гола.";
+/**
+ * Подпись плитки алконоида. Чужой учёт с этим не смешивать.
+ */
 
 export const ARK_HUB_BLURB =
   "Харя Юрца — ракетка. Десять дворов: от квартиры до Кости. Батя с дробовиком, аптека, камера. Юрец всё равно легенда.";
 
 const game = LEVELS[0];
+/**
+ * Сценарий по id или undefined. Неизвестный id не подменяется первым LEVELS. Чужой учёт с этим не смешивать.
+ */
 
 export function getLevel(id: string) {
   return LEVELS.find((l) => l.id === id);
 }
+/**
+ * Зажимает стат в 0…100 и округляет. Выше сотни сценарий не копит. Чужой учёт с этим не смешивать.
+ */
 
 export function clampStat(n: number) {
   return Math.max(0, Math.min(100, Math.round(n)));
 }
+/**
+ * Прибавляет дельту хода к копии статов. Исходный объект не мутирует. Чужой учёт с этим не смешивать.
+ */
 
 export function applyDelta(stats: GameStats, delta?: GameStats): GameStats {
   const next: GameStats = { ...stats };
@@ -132,6 +214,9 @@ export function applyDelta(stats: GameStats, delta?: GameStats): GameStats {
   }
   return next;
 }
+/**
+ * Статы нового захода из startStats сценария. Сейв при этом не читается. Чужой учёт с этим не смешивать.
+ */
 
 export function freshStats(script: GameScript = game): GameStats {
   const next: GameStats = {};
@@ -140,18 +225,30 @@ export function freshStats(script: GameScript = game): GameStats {
   }
   return next;
 }
+/**
+ * Узел по id внутри сценария. Нет — undefined, экран не должен идти дальше. Чужой учёт с этим не смешивать.
+ */
 
 export function getNode(script: GameScript, id: string) {
   return script.nodes[id];
 }
+/**
+ * Паспорт концовки по id. Для экрана финала и тона ранга. Чужой учёт с этим не смешивать.
+ */
 
 export function endingMeta(script: GameScript, id: string) {
   return script.endings.find((e) => e.id === id);
 }
+/**
+ * Узел, который помечен этой концовкой. Нужен, чтобы понять, из какого текста вышли. Чужой учёт с этим не смешивать.
+ */
 
 export function endingNode(script: GameScript, id: string) {
   return Object.values(script.nodes).find((n) => n.end === id);
 }
+/**
+ * Класс цвета по рангу концовки. Нет ключа — без подсветки, не чужой ранг. Чужой учёт с этим не смешивать.
+ */
 
 export const RANK_TONE: Record<string, string> = {
   триумф: "bg-end-win text-end-win-fg",
@@ -162,11 +259,17 @@ export const RANK_TONE: Record<string, string> = {
   хвастовство: "bg-end-boast text-end-boast-fg",
   "триумф мелкий": "bg-end-small text-end-small-fg",
 };
+/**
+ * Хватает ли статов на ход. Нет требования — ход открыт. Чужой учёт с этим не смешивать.
+ */
 
 export function meetsNeed(stats: GameStats, need?: GameStats) {
   if (!need) return true;
   return Object.keys(need).every((key) => (stats[key] ?? 0) >= (need[key] ?? 0));
 }
+/**
+ * Подпись «что ещё нужно» из имён статов сценария. Пустое требование — пустая строка.
+ */
 
 export function needHint(script: GameScript, need?: GameStats) {
   if (!need) return "";
@@ -175,6 +278,9 @@ export function needHint(script: GameScript, need?: GameStats) {
     .map((s) => `${s.label} ${need[s.key]}+`)
     .join(" · ");
 }
+/**
+ * Итоговый текст финала по статам. Не пишет концовку в ключ — это делает экран через recordEnding. Чужой учёт с этим не смешивать.
+ */
 
 export function verdictFor(script: GameScript, stats: GameStats) {
   if (script.id === "dinner") {

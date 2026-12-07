@@ -1,4 +1,13 @@
+/**
+ * Шапка. Нарезки голосов из quotes.json. Имя файла «Кто - название.mp3» режется по « - ».
+ * Своего ключа нет. Прослушка для зашквара идёт через noteQuotePlay, не через этот модуль. Порядок крутилки — shuffleQuoteOrder в памяти плеера.
+ * Перепутать src и file — плеер пойдёт по битому пути, а подпись останется верной.
+ */
+
 import quotesJson from "./quotes.json";
+/**
+ * file, src, speaker, title. speaker берётся из имени файла, не из отдельного поля json.
+ */
 
 export type QuoteClip = {
   file: string;
@@ -17,12 +26,18 @@ function parseQuoteFile(file: string) {
     title: base.slice(dash + 3).trim(),
   };
 }
+/**
+ * Все нарезки уже разобранные. Пустой title, если в имени не было тире. Чужой учёт с этим не смешивать.
+ */
 
 export const QUOTES: QuoteClip[] = (quotesJson as { file: string; src: string }[]).map((q) => ({
   file: q.file,
   src: q.src,
   ...parseQuoteFile(q.file),
 }));
+/**
+ * Перемешивает индексы. avoidFirst не даёт той же первой, что только что играла. В ключ не пишет.
+ */
 
 export function shuffleQuoteOrder(count: number, avoidFirst?: number) {
   const ids = Array.from({ length: count }, (_, i) => i);
@@ -39,6 +54,9 @@ export function shuffleQuoteOrder(count: number, avoidFirst?: number) {
   }
   return ids;
 }
+/**
+ * Секунды в подпись времени плеера. Отрицательное не ожидается. Чужой учёт с этим не смешивать.
+ */
 
 export function formatQuoteTime(sec: number) {
   if (!Number.isFinite(sec) || sec < 0) return "0:00";

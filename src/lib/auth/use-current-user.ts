@@ -1,5 +1,13 @@
+/**
+ * Шапка. Кто сейчас вошёл в превью. Хук читает сессию клиента. При VITE_AUTH_ENABLED=false отдаёт DEV_USER с id «dev-user» — тот же id, что verify.server на сервере.
+ * В APK серверная сессия не исполняется; этот хук нужен превью и вебу. Не путать с «yurec-dev»: то режим двора в localStorage, это пользователь Better Auth.
+ */
+
 import { authClient, authEnabled } from "./client";
 
+/**
+ * Нормализованный пользователь: id, имя, почта, картинка, флаг isDevFallback. Схему полей не ломать — её ждут экраны.
+ */
 /** Normalized user shape used across the app, auth on or off. */
 export type AppUser = {
   id: string;
@@ -10,6 +18,9 @@ export type AppUser = {
   isDevFallback: boolean;
 };
 
+/**
+ * Запасной пользователь только когда вход выключен. id «dev-user». Включённый вход его не подставляет.
+ */
 /**
  * Stable fallback user, used ONLY when auth is explicitly disabled
  * (`VITE_AUTH_ENABLED=false`). By default auth is on — the sandbox live preview
@@ -25,6 +36,9 @@ export const DEV_USER: AppUser = {
   isDevFallback: true,
 };
 
+/**
+ * user и isPending. null бывает и при загрузке, и при выходе — их различает флаг. Чужой учёт с этим не смешивать.
+ */
 /** `useCurrentUserState()` result: the user plus the session-loading flag. */
 export type CurrentUserState = {
   /** The user — `null` BOTH while the session loads and when signed out. */
@@ -33,6 +47,9 @@ export type CurrentUserState = {
   isPending: boolean;
 };
 
+/**
+ * Полное состояние. Пока isPending, нельзя считать гостя вышедшим. Зовут ворота и закладки. Чужой учёт с этим не смешивать.
+ */
 /**
  * Current user + loading state. Same behavior in live preview and when deployed:
  *   - Auth enabled (default) -> the real signed-in user; `user` is `null` while
@@ -72,6 +89,9 @@ export function useCurrentUserState(): CurrentUserState {
   };
 }
 
+/**
+ * Только user или null, без флага загрузки. Где важна вспышка гостя — берите состояние, не этот хук. Чужой учёт с этим не смешивать.
+ */
 /**
  * Convenience view of `useCurrentUserState().user` for display (e.g.
  * `user?.displayName ?? "Guest"`). NOTE: `null` means *loading OR signed out* —

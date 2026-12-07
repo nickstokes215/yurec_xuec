@@ -1,3 +1,12 @@
+/*
+ * Серверный роут /api/offline — прокси закачки оффлайн-файлов превью.
+ * Откуда бьют: кнопки OfflineBtn, не экран. Сам список лежит в src/data/offline-index.json.
+ * Яндекс.Диск не отдаёт файл браузеру напрямую: сначала берём href, потом либо отдаём его (mode=meta), либо стримим тело (mode=file).
+ * Нельзя сломать: поиск по id и 404 на чужой id. Иначе кнопка скачает не тот ролик.
+ * User-Agent оставлен как есть. Кэш ответа — no-store, чтобы оборванная закачка не залипла.
+ * В APK этот роут не живёт: телефон качает своим кодом. Превью без сервера архив не соберёт.
+ */
+
 import { createFileRoute } from "@tanstack/react-router";
 import pack from "@/data/offline-index.json";
 
@@ -13,6 +22,7 @@ type Item = {
 
 const items = (pack as { items: Item[] }).items;
 
+// Расширение решает Content-Type. Звонок без явного ext всё равно mp3, остальное — mp4.
 function extOf(item: Item) {
   if (item.ext === "mp3") return "mp3";
   const f = (item.file || "").toLowerCase();
@@ -20,6 +30,7 @@ function extOf(item: Item) {
   return "mp4";
 }
 
+// Публичная ссылка Диска сама файл не отдаёт. Сначала спрашиваем временный href.
 async function hrefFor(publicUrl: string) {
   const api =
     "https://cloud-api.yandex.net/v1/disk/public/resources/download?public_key=" + encodeURIComponent(publicUrl);
@@ -30,6 +41,7 @@ async function hrefFor(publicUrl: string) {
   return data.href;
 }
 
+// mode=meta — только адрес и сверка размера. mode=file — тело через нас, с именем id и нужным типом.
 export const Route = createFileRoute("/api/offline")({
   server: {
     handlers: {
@@ -38,9 +50,11 @@ export const Route = createFileRoute("/api/offline")({
         const id = u.searchParams.get("id") || "";
         const mode = u.searchParams.get("mode") || "meta";
         const item = items.find((x) => x.id === id);
+        // Чужой id не проксируем. Индекс — единственный список, который этому роуту можно качать.
         if (!item) return new Response("not found", { status: 404 });
         try {
           const href = await hrefFor(item.url);
+          // Мета отдаёт href клиенту. Файл качаем сами только когда просят mode=file.
           if (mode !== "file") {
             return Response.json({ id: item.id, href, size: item.size, sha256: item.sha256, file: item.file });
           }

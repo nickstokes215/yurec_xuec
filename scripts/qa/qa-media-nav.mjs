@@ -1,3 +1,7 @@
+// Проход навигации медиа: хаб, видео, шорты, песни, «о дворе», визиты.
+// Зачем: поднавигация медиа не торчит на главной и скролл видео возвращается.
+// Когда: dev-сервер на 127.0.0.1:8080. Кадры лежат в /tmp/qa-screenshots.
+// Нельзя сломать: подписи ссылок («Медиа», «Видео», «Shorts») — их ищет getByRole.
 import { chromium } from "playwright";
 import { mkdirSync } from "node:fs";
 
@@ -6,12 +10,14 @@ const browser = await chromium.launch({ args: ["--no-sandbox"] });
 const page = await browser.newPage({ viewport: { width: 390, height: 844 } });
 page.setDefaultTimeout(25000);
 
+// Тексты пунктов меню одной строкой, без лишних переносов.
 function navLabels(locator) {
   return locator.evaluateAll((els) =>
     els.map((el) => (el.innerText || el.textContent || "").replace(/\s+/g, " ").trim()),
   );
 }
 
+// На главной поднавигации медиа быть не должно.
 await page.goto("http://127.0.0.1:8080/", { waitUntil: "networkidle" });
 await page.waitForTimeout(400);
 const homeNav = await navLabels(page.locator("nav a"));
@@ -19,6 +25,7 @@ const homeSub = await page.locator('nav[aria-label="Разделы медиа"]'
 console.log("HOME NAV", homeNav);
 console.log("HOME SUBNAV COUNT", homeSub);
 
+// Хаб медиа: свои ссылки и свой кадр.
 await page.getByRole("link", { name: "Медиа" }).click();
 await page.waitForTimeout(500);
 console.log("HUB URL", page.url());
@@ -26,6 +33,7 @@ const hubSub = await navLabels(page.locator('nav[aria-label="Разделы ме
 console.log("HUB SUBNAV", hubSub);
 await page.screenshot({ path: "/tmp/qa-screenshots/media-hub-now.png" });
 
+// Скролл видео. Повторный заход в «Видео» должен вернуть положение, ещё один — наверх.
 await page.getByRole("link", { name: "Видео", exact: true }).click();
 await page.waitForTimeout(600);
 console.log("VIDEO URL", page.url());
@@ -58,6 +66,7 @@ const yTop = await page.evaluate(() => window.scrollY);
 console.log("VIDEO REPEAT TOP", yTop);
 await page.screenshot({ path: "/tmp/qa-screenshots/media-video-top.png" });
 
+// Песни и «Другое» — отдельные полки, не тот же заголовок, что у видео.
 await page.getByRole("link", { name: "Песни" }).click();
 await page.waitForTimeout(500);
 console.log("SONGS URL", page.url(), await page.locator("h2").first().textContent());
@@ -66,11 +75,13 @@ await page.waitForTimeout(500);
 console.log("OTHER URL", page.url(), await page.locator("h2").first().textContent());
 await page.screenshot({ path: "/tmp/qa-screenshots/media-other-now.png" });
 
+// С главной поднавигация снова пропадает.
 await page.getByRole("link", { name: "Сборник" }).click();
 await page.waitForTimeout(400);
 const homeSub2 = await page.locator('nav[aria-label="Разделы медиа"]').count();
 console.log("BACK HOME SUBNAV", homeSub2);
 
+// «О дворе»: автор, сборка, канал и строка версии. Текст не выкидывать из проверки.
 await page.goto("http://127.0.0.1:8080/about", { waitUntil: "networkidle" });
 await page.waitForTimeout(400);
 const about = await page.locator("main").innerText();
@@ -82,6 +93,7 @@ console.log("ABOUT HAS GROK", about.includes("Сборка: Grok"));
 console.log("ABOUT HAS VERSION", /Версия 1\./.test(about));
 await page.screenshot({ path: "/tmp/qa-screenshots/about-now.png", fullPage: true });
 
+// Фильтр визитов на главной. Кнопка «Визиты» — часть чипов, не отдельный роут.
 await page.goto("http://127.0.0.1:8080/", { waitUntil: "networkidle" });
 await page.waitForTimeout(300);
 await page.getByRole("button", { name: "Визиты" }).click();

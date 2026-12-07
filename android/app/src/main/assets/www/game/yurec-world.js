@@ -1,5 +1,10 @@
 /**
  * «МИР ЮРЦА» — трёхэтапный геоскоп в стиле UFO: Enemy Unknown (1994).
+ * Вход: YurecWorld.mount(host). Хост на весь экран, контроллер сразу крутит цикл.
+ * Телефон (data-wide=0): сфера тянется на весь хост. Складной (data-wide=1): поле 9:16,
+ * боковые рейки отдаёт оболочка, этот файл только рисует сферу в отданный прямоугольник.
+ * Закрытие снаружи живёт в app.js. Нельзя звать destroy каждый кадр: сорвётся погружение.
+ * Здесь только движок: пока destroyed ложь, кадр идёт сам.
  */
 (function (global) {
   'use strict';
@@ -11,7 +16,7 @@
     VISITED_PINS: 'yurec-world-visited'
   };
 
-  // Варианты шкалы времени вращения и смены дня/ночи
+  // Варианты шкалы времени вращения и смены дня/ночи. Чем крупнее шаг, тем быстрее всё крутится.
   const TIME_SCALES = [
     { id: '5s', label: '5 СЕК', radPerSec: 0.032, sunStepRad: 0.014, weatherFactor: 0.45, desc: '5 сек / шаг' },
     { id: '30s', label: '30 СЕК', radPerSec: 0.1, sunStepRad: 0.045, weatherFactor: 0.85, desc: '30 сек / шаг' },
@@ -21,7 +26,7 @@
     { id: '1mo', label: '1 МЕСЯЦ', radPerSec: 1.65, sunStepRad: 0.95, weatherFactor: 6.5, desc: '1 месяц / шаг' }
   ];
 
-  // Режимы погоды для 1-го и 2-го этапов
+  // Режимы погоды для 1-го и 2-го этапов. «Авто» само перебирает дождь, снег и всё остальное.
   const WEATHER_MODES = [
     { id: 'off', label: 'Погода: ВЫКЛ' },
     { id: 'auto', label: 'Погода: АВТО' },
@@ -43,7 +48,7 @@
 
   const AUTO_WEATHER_POOL = ['rain', 'sun', 'storm', 'tornado', 'snow'];
 
-  // Палитра геоскопа в стиле UFO: Enemy Unknown
+  // Палитра геоскопа в стиле UFO: Enemy Unknown. Её берут стикеры и плашки.
   const TONE_COLORS = {
     hero: { fill: '#f5be4f', text: '#070c14' },
     gold: { fill: '#e6b24a', text: '#070c14' },
@@ -52,7 +57,7 @@
     teal: { fill: '#3ec4be', text: '#051214' }
   };
 
-  // Эмодзи-стикеры объектов и точек
+  // Эмодзи-стикеры объектов и точек. Всё, что с обратной стороны, в кадр не попадает.
   const PIN_STICKERS = {
     shotman: '🏙️',
     'back-to-earth': '🌍',
@@ -175,15 +180,18 @@
     '🪐 Планеты салютуют в такт орбитальному ритму — возвращаемся к Земле.'
   ];
 
+  // Сглаживание 0..1, чтобы камера и вспышки не дёргались на стыке.
   function smoothStep01(x) {
     const t = Math.max(0, Math.min(1, x));
     return t * t * (3 - 2 * t);
   }
 
+  // Колокол 0..1..0. Зовётся у вспышек, которые должны и вырасти, и погаснуть.
   function bellCurve01(rawT) {
     return Math.sin(smoothStep01(Math.max(0, Math.min(1, rawT))) * Math.PI);
   }
 
+  // Скруглённый прямоугольник под плашки и стикеры.
   function drawRoundedRect(ctx, x, y, w, h, r) {
     const rad = Math.max(0, Math.min(r, w / 2, h / 2));
     ctx.beginPath();
@@ -195,6 +203,7 @@
     ctx.closePath();
   }
 
+  // Перенос подписи, чтобы она не вылезла за край плашки. Зовётся отсюда.
   function wrapCaptionLines(ctx, text, maxWidth) {
     const words = String(text || '').split(/\s+/).filter(Boolean);
     if (!words.length) return [];
@@ -213,6 +222,7 @@
     return lines;
   }
 
+  // Путь к карте этапа. В APK и в браузере корень разный, функция это выравнивает. Зовётся отсюда.
   function mapAsset(name) {
     try {
       var path = String(location.pathname || "/");
@@ -227,6 +237,7 @@
     }
   }
 
+  // Три этапа геоскопа: Земля, двор, квартира. Пины, подписи и стартовый зум живут здесь. Зовётся отсюда.
   const WORLD_STAGES = [
     {
       id: 'earth',
@@ -641,7 +652,8 @@
     }
   ];
 
-  // План квартиры с разбросанными точками просрочки
+  // План квартиры с разбросанными точками просрочки. Текстура перепекается, когда точки разъехались.
+  // Рисует план трёшки и точки просрочки. Зовётся заново, когда просрочка разъехалась.
   function buildApartmentTexture(spoiledCoords) {
     const off = document.createElement('canvas');
     off.width = 512;
@@ -722,13 +734,15 @@
     return off;
   }
 
-  // Синтезатор звуков в ретро-стиле
+  // Синтезатор звуков в ретро-стиле. Без включённого звука он молчит.
   class RetroAudio90s {
+    // Ретро-синтезатор. Контекст берётся лениво и молчит, если звук выключен.
     constructor(isSoundOnFn) {
       this.ctx = null;
       this.isSoundOnFn = isSoundOnFn;
     }
 
+    // Будит AudioContext. Пока его нет, все play-методы сразу выходят. Зовётся отсюда.
     ensureCtx() {
       if (!this.isSoundOnFn || !this.isSoundOnFn()) return null;
       try {
@@ -745,6 +759,7 @@
       }
     }
 
+    // Один тон: частота, длина, форма. Из него собраны все дворовые звуки. Зовётся отсюда.
     playTone(freq, durSec, type, gainPeak, delaySec) {
       const ctx = this.ensureCtx();
       if (!ctx) return;
@@ -764,79 +779,94 @@
       } catch (_) {}
     }
 
+    // Двухнотный сигнал смены этапа. Зовётся отсюда.
     playStageShift() {
       this.playTone(260, 0.14, 'triangle', 0.045, 0);
       this.playTone(390, 0.18, 'triangle', 0.045, 0.08);
     }
 
+    // Короткий отклик, когда сфера доворачивается на пин. Зовётся отсюда.
     playPinFocus() {
       this.playTone(349.23, 0.08, 'sine', 0.04, 0);
       this.playTone(440, 0.1, 'triangle', 0.04, 0.05);
     }
 
+    // Звук половника. Зовётся отсюда.
     playLadle() {
       this.playTone(190, 0.09, 'triangle', 0.055, 0);
       this.playTone(145, 0.11, 'square', 0.035, 0.05);
     }
 
+    // Звук дробовика бати. Зовётся отсюда.
     playShotgun() {
       this.playTone(130, 0.16, 'sawtooth', 0.07, 0);
       this.playTone(75, 0.22, 'square', 0.06, 0.04);
     }
 
+    // Три ноты кассетника. Зовётся отсюда.
     playTape() {
       this.playTone(440, 0.1, 'triangle', 0.04, 0);
       this.playTone(554.37, 0.1, 'triangle', 0.04, 0.09);
       this.playTone(659.25, 0.14, 'triangle', 0.04, 0.18);
     }
 
+    // Звон ключей. Зовётся отсюда.
     playKeys() {
       this.playTone(987.77, 0.07, 'sine', 0.045, 0);
       this.playTone(1318.51, 0.09, 'sine', 0.04, 0.05);
     }
 
+    // Карканье Гоши. Зовётся отсюда.
     playCrow() {
       this.playTone(320, 0.08, 'sawtooth', 0.04, 0);
       this.playTone(240, 0.11, 'sawtooth', 0.04, 0.07);
     }
 
+    // Сирена тарелки. Зовётся отсюда.
     playUfo() {
       this.playTone(520, 0.11, 'sine', 0.04, 0);
       this.playTone(780, 0.12, 'sine', 0.04, 0.09);
       this.playTone(460, 0.13, 'sine', 0.035, 0.18);
     }
 
+    // Плеск лужи или Невы. Зовётся отсюда.
     playSplash() {
       this.playTone(210, 0.09, 'sine', 0.04, 0);
       this.playTone(310, 0.08, 'triangle', 0.035, 0.05);
     }
 
+    // Тихий тон темноты в квартире. Зовётся отсюда.
     playWhisper() {
       this.playTone(175, 0.14, 'sine', 0.03, 0);
       this.playTone(215, 0.14, 'sine', 0.025, 0.1);
     }
 
+    // Поймали Гошу или бутылку в миниигре. Зовётся отсюда.
     playCatch() {
       this.playTone(587.33, 0.07, 'triangle', 0.045, 0);
       this.playTone(880, 0.11, 'triangle', 0.045, 0.06);
     }
 
+    // Комета с пельменным хвостом в секретном космосе. Зовётся отсюда.
     playCometSurprise() {
       this.playTone(660, 0.09, 'sine', 0.04, 0);
       this.playTone(990, 0.11, 'triangle', 0.045, 0.07);
       this.playTone(1320, 0.15, 'sine', 0.04, 0.15);
     }
 
+    // Низкий тон грустного дождя. Зовётся отсюда.
     playSadRain() {
       this.playTone(220, 0.18, 'sine', 0.035, 0);
       this.playTone(185, 0.22, 'sine', 0.035, 0.14);
     }
 
+    // Щелчок подтверждения, например второго тычка по сбросу рекордов. Зовётся отсюда.
     playConfirmStep() {
       this.playTone(330, 0.08, 'triangle', 0.04, 0);
     }
   }
 
+  // Стикер пина: свечение, рамка и лёгкое покачивание. Зовётся каждый кадр для видимых точек.
   function drawEmojiSticker(ctx, stickerChar, x, y, fontPx, tone, nowSec) {
     ctx.save();
     const pulse = 1 + 0.04 * Math.sin(nowSec * 1.8);
@@ -865,6 +895,7 @@
     ctx.restore();
   }
 
+  // Читает JSON из localStorage. Битый ключ отдаёт запасное значение.
   function readStorage(key, fallback) {
     try {
       const raw = global.localStorage && global.localStorage.getItem(key);
@@ -874,6 +905,7 @@
     }
   }
 
+  // Пишет JSON. Ошибку хранилища глотает. Зовётся отсюда.
   function writeStorage(key, value) {
     try {
       if (global.localStorage) {
@@ -882,12 +914,14 @@
     } catch (_) {}
   }
 
+  // Просит приложение пересчитать ачивки. Зовётся после новой отметки мира.
   function pingAch() {
     try {
       if (typeof global.yurecPingAch === 'function') global.yurecPingAch();
     } catch (_) {}
   }
 
+  // Один раз ставит флаг «это уже видели» и пингует ачивки. Зовётся отсюда.
   function markWorld(key) {
     try {
       if (!global.localStorage) return;
@@ -899,6 +933,7 @@
     pingAch();
   }
 
+  // Текстура этапа. Квартира — план, Земля и двор — заливка геоскопа. Зовётся отсюда.
   function buildXcomTexture(stageId, spoiledCoords) {
     if (stageId === 'flat') {
       return buildApartmentTexture(spoiledCoords);
@@ -954,6 +989,7 @@
     return off;
   }
 
+  // Пин с плоской карты в долготу и широту сферы. Зовётся отсюда.
   function pinToSpherical(pin) {
     const u = Math.max(0.05, Math.min(0.95, Number(pin.x || 50) / 100));
     const v = Math.max(0.11, Math.min(0.89, Number(pin.y || 50) / 100));
@@ -962,6 +998,7 @@
     return { lon, lat };
   }
 
+  // Точка сферы в экран. Если она с обратной стороны, visible ложь и стикер не рисуют. Зовётся отсюда.
   function projectSpherePoint(lon, lat, yaw, pitch, radius, cx, cy) {
     const cosLat = Math.cos(lat);
     const sinLat = Math.sin(lat);
@@ -985,12 +1022,15 @@
     };
   }
 
+  // Движок геоскопа. Один экземпляр на mount, сам рисует и сам слушает жесты. Зовётся отсюда.
   class YurecWorldController {
+    // Собирает состояние сферы, миниигры, DOM и сразу запускает цикл. Зовётся только из mount.
     constructor(hostEl) {
       this.hostEl = hostEl;
       this.stages = WORLD_STAGES;
       this.stageIndex = 0;
 
+      // Живой поворот сферы: рыскание, тангаж, зум, солнце и цель доворота на пин. Зовётся отсюда.
       this.yaw = 0;
       this.pitch = 0.05;
       this.targetYaw = null;
@@ -1070,6 +1110,7 @@
       this.ambientSpawn = null;
       this.ambientCooldown = 1.6;
 
+      // Три миниигры и их рекорды: патруль точек, поймай Гошу, отбей водку у тарелки. Зовётся отсюда.
       this.patrolActive = false;
       this.patrolTargetPin = null;
       this.patrolScore = 0;
@@ -1114,18 +1155,22 @@
       this.startLoop();
     }
 
+    // Текущий этап. Зовётся из update, render и тычков по пинам.
     currentStage() {
       return this.stages[this.stageIndex] || this.stages[0];
     }
 
+    // Выбранная шкала вращения: от пяти секунд до месяца на шаг. Зовётся отсюда.
     currentTimeScale() {
       return TIME_SCALES[this.timeScaleIndex] || TIME_SCALES[0];
     }
 
+    // Режим погоды из списка, включая «выкл» и «авто». Зовётся отсюда.
     currentWeather() {
       return WEATHER_MODES[this.weatherIndex] || WEATHER_MODES[0];
     }
 
+    // Что реально сыпется: выкл, выбранное или текущая авто-смена. Зовётся отсюда.
     activeWeatherEffectId() {
       const mode = this.currentWeather().id;
       if (mode === 'off') return 'off';
@@ -1133,6 +1178,7 @@
       return mode;
     }
 
+    // Каждый заход раскидывает просрочку по квартире и перепекает текстуру. Зовётся отсюда.
     randomizeSpoiledSpots() {
       const flatStage = this.stages.find((s) => s.id === 'flat');
       if (!flatStage) return;
@@ -1146,6 +1192,7 @@
       this.textures.flat = buildApartmentTexture(coords);
     }
 
+    // Короткая вибрация, если её не выключили в настройках.
     triggerVibrate(pattern) {
       if (!this.vibrationEnabled) return;
       try {
@@ -1155,6 +1202,7 @@
       } catch (_) {}
     }
 
+    // Следующая подпись пина при повторных тычках. Счётчик свой у каждой точки.
     pickSequentialVariant(pinId, variants) {
       const idx = this.pinSequenceMap[pinId] || 0;
       const chosen = variants[idx % variants.length];
@@ -1166,6 +1214,7 @@
       };
     }
 
+    // Грузит картинки этапов. Зовётся один раз из конструктора, не каждый кадр.
     loadTextures() {
       this.stages.forEach((st) => {
         if (!this.textures[st.id]) {
@@ -1188,6 +1237,7 @@
       });
     }
 
+    // Стартовая точка, чтобы сфера не открылась пустой. Зовётся отсюда.
     selectInitialPin() {
       const st = this.currentStage();
       const pin = st.pins.find((p) => p.kind === 'goto') || st.pins[0];
@@ -1196,6 +1246,7 @@
       }
     }
 
+    // Смена этапа с переходом камеры. Зовётся кнопками и прыжком с пина.
     goToStage(stageIdOrIdx) {
       let nextIdx = typeof stageIdOrIdx === 'number'
         ? stageIdOrIdx
@@ -1225,6 +1276,7 @@
       this.syncUi();
     }
 
+    // Пасхалка дальнего космоса: гигантское НЛО, луна или система. Не каждый тычок. Зовётся отсюда.
     triggerDeepSpaceSecret() {
       if (this.deepSpaceSecret || this.stageIndex !== 0) return;
       const seq = ['giant-ufo', 'moon-base', 'solar-system'];
@@ -1248,6 +1300,7 @@
       this.syncUi();
     }
 
+    // Собирает сценку пина: реплика, звук, ролик. Зовётся из focusOnPin.
     createSceneForPin(pin) {
       const id = pin.id;
       const baseMeta = {
@@ -1826,6 +1879,7 @@
       };
     }
 
+    // Доворот на пин, отметка «был», по желанию смена этапа и запуск сценки. Зовётся отсюда.
     focusOnPin(pin, markVisited = true, allowStageJump = true, launchAnim = true) {
       if (!pin) return;
       this.selectedPin = pin;
@@ -1886,6 +1940,7 @@
       this.syncUi();
     }
 
+    // Случайная реплика двора, когда крутят сферу без тычка по точке. Зовётся отсюда.
     triggerRandomGag() {
       const stage = this.currentStage();
       const pool = stage.pins.filter((p) => p.kind !== 'goto');
@@ -1894,6 +1949,7 @@
       this.focusOnPin(pick, true, false, true);
     }
 
+    // Пресет вечернего эфира «Вечернего Шотмана»: свет, темп и подписи. Зовётся отсюда.
     applyEveningBroadcastPreset() {
       this.eveningBroadcastMode = !this.eveningBroadcastMode;
       if (this.eveningBroadcastMode) {
@@ -1909,6 +1965,7 @@
       this.syncUi();
     }
 
+    // Спокойный режим без лишней суеты. Повторный вызов его снимает. Зовётся отсюда.
     toggleCalmPreset() {
       this.calmMode = !this.calmMode;
       if (this.calmMode) {
@@ -1928,6 +1985,7 @@
       this.syncUi();
     }
 
+    // Двухшаговый сброс рекордов миниигр. Первый тычок только спрашивает. Зовётся отсюда.
     handleResetRecordsClick() {
       if (this.resetConfirmStep === 0) {
         this.resetConfirmStep = 1;
@@ -1957,6 +2015,7 @@
       this.syncUi();
     }
 
+    // Закрывает миниигру, пишет рекорд, если он лучше, и включает концовку. Зовётся отсюда.
     finishMiniGame(gameId) {
       if (gameId === 'patrol') {
         this.patrolActive = false;
@@ -1990,6 +2049,7 @@
       this.syncUi();
     }
 
+    // Заново ту же миниигру, не выходя в меню этапа. Зовётся отсюда.
     restartMiniGameById(gameId) {
       this.gameSummary = null;
       this.endFx = null;
@@ -1998,6 +2058,7 @@
       else if (gameId === 'vodka') this.startVodkaDefendGame();
     }
 
+    // Фоновый пролёт Гоши или тарелки. Зовётся по кулдауну из update.
     spawnAmbientForStage() {
       if (this.calmMode || this.sceneAnim || this.deepSpaceSecret || this.stageTransition || this.patrolActive || this.goshaHuntActive || this.vodkaDefendActive) {
         return;
@@ -2051,6 +2112,7 @@
       }
     }
 
+    // Гасит все три миниигры сразу. Зовётся в начале каждой, чтобы две не шли вместе.
     clearMiniGames() {
       this.patrolActive = false;
       this.patrolTargetPin = null;
@@ -2060,6 +2122,7 @@
       this.ambientSpawn = null;
     }
 
+    // Старт патруля: таймер, счёт, первая точка.
     startPatrolGame() {
       this.clearMiniGames();
       this.patrolActive = true;
@@ -2071,12 +2134,14 @@
       this.syncUi();
     }
 
+    // Стоп патруля без записи, если игру прервали. Зовётся отсюда.
     stopPatrolGame() {
       this.patrolActive = false;
       this.patrolTargetPin = null;
       this.syncUi();
     }
 
+    // Старт «поймай Гошу». Зовётся отсюда.
     startGoshaHuntGame() {
       this.clearMiniGames();
       this.goshaHuntActive = true;
@@ -2087,11 +2152,13 @@
       this.syncUi();
     }
 
+    // Стоп охоты на Гошу. Зовётся отсюда.
     stopGoshaHuntGame() {
       this.goshaHuntActive = false;
       this.syncUi();
     }
 
+    // Старт «отбей водку»: тарелка тащит бутылку. Зовётся отсюда.
     startVodkaDefendGame() {
       this.clearMiniGames();
       this.vodkaDefendActive = true;
@@ -2112,11 +2179,13 @@
       this.syncUi();
     }
 
+    // Стоп обороны бутылки. Зовётся отсюда.
     stopVodkaDefendGame() {
       this.vodkaDefendActive = false;
       this.syncUi();
     }
 
+    // Следующая точка патруля среди пинов этапа. Зовётся отсюда.
     pickPatrolTarget() {
       const pins = this.currentStage().pins;
       if (!pins.length) return;
@@ -2125,6 +2194,7 @@
       this.patrolTargetPin = list[Math.floor(Math.random() * list.length)];
     }
 
+    // Физика кадра: вращение, погода, таймеры миниигр. Не рисует. Зовётся отсюда.
     update(dtSec) {
       const scale = this.currentTimeScale();
       const wMode = this.currentWeather().id;
@@ -2373,6 +2443,7 @@
       this.pitch = Math.max(-0.88, Math.min(0.88, this.pitch));
     }
 
+    // Весь кадр сферы. Зовётся сразу после update, логику туда не кладут.
     render() {
       const ctx = this.ctx;
       if (!ctx || !this.canvas) return;
@@ -2598,6 +2669,7 @@
       ctx.restore();
     }
 
+    // Трёхсекундный салют или дождь после миниигры.
     renderEndFx3Sec(ctx, cssW, cssH, cx, cy, radius, nowSec) {
       if (!this.endFx) return;
       const fx = this.endFx;
@@ -2658,6 +2730,7 @@
       ctx.restore();
     }
 
+    // Счётчик повторных тычков по пину, справа сверху.
     renderVariantCounterTopRight(ctx, cssW) {
       if (!this.sceneAnim || !this.sceneAnim.variantTotal || this.sceneAnim.variantTotal <= 1) return;
       const label = `${this.sceneAnim.variantIndex} из ${this.sceneAnim.variantTotal}`;
@@ -2681,6 +2754,7 @@
       ctx.restore();
     }
 
+    // Мухи и тараканы поверх плана квартиры, если их включили. Зовётся отсюда.
     renderFlatCritters(ctx, cx, cy, radius, nowSec) {
       ctx.save();
       for (const c of this.flatCritters) {
@@ -2705,6 +2779,7 @@
       ctx.restore();
     }
 
+    // Дождь, снег, ураган или торнадо поверх диска сферы. Зовётся отсюда.
     renderWeatherOverSphere(ctx, cx, cy, radius, nowSec, wMode) {
       ctx.save();
       if (wMode === 'sun') {
@@ -2752,6 +2827,7 @@
       ctx.restore();
     }
 
+    // Кадр секретного космоса, пока пасхалка не доиграла. Зовётся отсюда.
     renderDeepSpaceSecret(ctx, cssW, cssH, cx, cy, radius, nowSec) {
       if (!this.deepSpaceSecret) return;
       const sec = this.deepSpaceSecret;
@@ -3002,6 +3078,7 @@
       ctx.restore();
     }
 
+    // Плашка субтитров внизу кадра. Зовётся из сценок и космоса.
     drawFilmSubtitleBox(ctx, cssW, cssH, text, borderColor, textColor) {
       ctx.save();
       ctx.font = 'bold 11px monospace';
@@ -3029,6 +3106,7 @@
       ctx.restore();
     }
 
+    // Тень ночи по сфере. День и ночь крутятся вместе с солнцем. Зовётся отсюда.
     drawDayNightOverlay(ctx, cx, cy, radius) {
       const sunAngle = this.sunLon + this.yaw;
       const lx = Math.sin(sunAngle);
@@ -3046,6 +3124,7 @@
       ctx.restore();
     }
 
+    // Натягивает текстуру этапа на диск. Обратную сторону не рисует. Зовётся отсюда.
     drawSphereTexture(ctx, texSource, cx, cy, radius) {
       const tw = texSource.width;
       const th = texSource.height;
@@ -3096,6 +3175,7 @@
       }
     }
 
+    // Сетка долготы и широты. Прячется, если игрок её выключил.
     drawSphereGrid(ctx, cx, cy, radius) {
       ctx.save();
       ctx.strokeStyle = 'rgba(110, 224, 232, 0.22)';
@@ -3145,6 +3225,7 @@
       ctx.restore();
     }
 
+    // Стикеры этапа, только с видимой стороны сферы. Зовётся отсюда.
     renderPins(ctx, stage, cx, cy, radius, nowSec) {
       const projected = [];
       for (const pin of stage.pins) {
@@ -3195,6 +3276,7 @@
       }
     }
 
+    // Ролик после тычка по пину: половник, дробовик, тарелка и остальные. Зовётся отсюда.
     renderSceneAnimation(ctx, cx, cy, radius, nowSec) {
       if (!this.sceneAnim) return;
       const anim = this.sceneAnim;
@@ -3705,6 +3787,7 @@
       ctx.restore();
     }
 
+    // Пролёт фона, пока миниигра не заняла кадр.
     renderAmbientSpawn(ctx, nowSec) {
       if (!this.ambientSpawn) return;
       const sp = this.ambientSpawn;
@@ -3729,6 +3812,7 @@
       ctx.restore();
     }
 
+    // Ворон в миниигре «поймай Гошу». Зовётся отсюда.
     renderGoshaHuntBird(ctx, nowSec) {
       if (!this.goshaHuntActive) return;
       const b = this.goshaBird;
@@ -3746,6 +3830,7 @@
       ctx.restore();
     }
 
+    // Тарелка и бутылка в миниигре обороны. Зовётся отсюда.
     renderVodkaDefendScene(ctx, nowSec) {
       if (!this.vodkaDefendActive) return;
       const r = this.ufoRaid;
@@ -3768,6 +3853,7 @@
       ctx.restore();
     }
 
+    // Подписи кнопок и счёт под текущий этап и миниигру. Зовётся после смены состояния.
     syncUi() {
       const stage = this.currentStage();
       const totalPins = this.stages.reduce((sum, s) => sum + s.pins.length, 0);
@@ -3900,6 +3986,7 @@
       });
     }
 
+    // Разметка поверх холста: кнопки, подписи, слои. Один раз из конструктора. Зовётся отсюда.
     buildDom() {
       this.hostEl.innerHTML = `
         <style>
@@ -4249,6 +4336,7 @@
       this.pinsListEl = this.hostEl.querySelector('[data-role="pins-list"]');
     }
 
+    // Жесты, кнопки и клавиатура. Снимать их должен destroy, не каждый кадр. Зовётся отсюда.
     bindEvents() {
       this.spinBtn.addEventListener('click', () => {
         this.autoSpin = !this.autoSpin;
@@ -4409,6 +4497,7 @@
         this.pitch += this.velPitch;
       });
 
+      // Отпускает жест. Если палец почти не сдвинулся — это тычок, не поворот сферы. Зовётся отсюда.
       const releasePointer = (e) => {
         if (!this.isDragging) return;
         this.isDragging = false;
@@ -4470,6 +4559,7 @@
       );
     }
 
+    // Тычок по холсту: пин, миниигра или пустое место. Зовётся из releasePointer.
     handleTap(clientX, clientY) {
       const rect = this.canvas.getBoundingClientRect();
       const x = clientX - rect.left;
@@ -4554,8 +4644,10 @@
       }
     }
 
+    // Крутит requestAnimationFrame. Стоп только через destroy, не снаружи каждый кадр. Зовётся отсюда.
     startLoop() {
       this.lastTime = performance.now();
+      // Один кадр: update, render и заявка на следующий. Гаснет, когда destroyed уже истина. Зовётся отсюда.
       const loop = (now) => {
         if (this.destroyed) return;
         try {
@@ -4569,6 +4661,7 @@
       this.rafId = global.requestAnimationFrame(loop);
     }
 
+    // Останавливает цикл. Это выход из мира, не проверка «живы ли мы» на каждом кадре. Зовётся отсюда.
     destroy() {
       this.destroyed = true;
       if (this.rafId) {
@@ -4577,6 +4670,7 @@
     }
   }
 
+  // YurecWorld.mount(host или селектор). Создаёт контроллер и сразу включает полноэкранный цикл.
   function mount(target) {
     const el = typeof target === 'string' ? document.querySelector(target) : target;
     if (!el) return null;

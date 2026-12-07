@@ -1,7 +1,16 @@
+/**
+ * Шапка. Вход превью в браузере, не сервер APK. Клиент Better Auth ходит на свой /api/auth. В живом превью куки у iframe разделены, поэтому сессия едет bearer-токеном из sessionStorage «grok-auth.bearer-token».
+ * В APK этот серверный контур не исполняется: двор помнит лицензию в «yurec-license», а не эту сессию. Схему клиента, имя куки и провайдеров не менять — превью сломает вход.
+ * authEnabled гасится только VITE_AUTH_ENABLED=false, тогда use-current-user отдаёт общего dev-пользователя.
+ */
+
 import { genericOAuthClient } from "better-auth/client/plugins";
 import { createAuthClient } from "better-auth/react";
 import { GROK_PROVIDERS } from "./providers";
 
+/**
+ * Браузерный клиент. onRequest подставляет bearer, если он есть. Без токена запрос идёт как раньше, на куки. Зовут кнопки входа. Перепутать с серверным auth из server.ts — в бандл уедет pg.
+ */
 /**
  * Better Auth client for this React SPA (browser-side).
  *
@@ -24,12 +33,18 @@ export const authClient = createAuthClient({
 });
 
 /**
+ * Не false ли VITE_AUTH_ENABLED. Это не «yurec-dev» и не лицензия двора. Выкл показывает вход выключенным и включает dev-пользователя. Чужой учёт с этим не смешивать.
+ */
+/**
  * True when sign-in UI should be shown. On by default (preview via the baked
  * preview client, deployed apps via the injected per-app client); set
  * `VITE_AUTH_ENABLED=false` to force it off (dev user — see `use-current-user`).
  */
 export const authEnabled = import.meta.env.VITE_AUTH_ENABLED !== "false";
 
+/**
+ * Реэкспорт списка кнопок входа из providers.ts, чтобы экран не тянул сервер. Имена провайдеров — часть схемы, их не переименовывать. Чужой учёт с этим не смешивать.
+ */
 /** The upstream providers to render sign-in buttons for. */
 export { GROK_PROVIDERS };
 
@@ -40,6 +55,9 @@ export { GROK_PROVIDERS };
 // preview after a popup sign-in, so the cookie path is untouched elsewhere.
 const BEARER_KEY = "grok-auth.bearer-token";
 
+/**
+ * Читает sessionStorage «grok-auth.bearer-token». Пусто в обычном вебе и в APK. Это не localStorage двора. Чтение на сервере всегда null. Чужой учёт с этим не смешивать.
+ */
 /** The stored preview bearer token, or null. */
 export function getBearerToken(): string | null {
   if (typeof window === "undefined") return null;
@@ -75,6 +93,9 @@ function inLivePreview(): boolean {
 /** Message the popup posts back to the opener once sign-in completes. */
 type PopupMessage = { source: "grok-auth-popup"; token: string | null; error?: string };
 
+/**
+ * Вход: в превью — окно, иначе редирект. Успех превью кладёт bearer. Зовут экран логина. Схему провайдера менять нельзя.
+ */
 /**
  * Start sign-in with one upstream provider (`providerId` from `GROK_PROVIDERS`),
  * federating through the Grok auth broker.
@@ -200,6 +221,9 @@ function waitForPopupToken(popup: Window): Promise<string | null> {
   });
 }
 
+/**
+ * Выход и снятие bearer. Редирект по аргументу, по умолчанию на корень. Лицензию «yurec-license» не трогает. Чужой учёт с этим не смешивать.
+ */
 /** Sign out of THIS app's local session, clear the preview token, then redirect. */
 export async function signOut(redirectTo = "/"): Promise<void> {
   try {

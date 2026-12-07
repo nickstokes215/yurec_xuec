@@ -1,3 +1,5 @@
+// Экскурсия по двору: затемнение, дырка вокруг data-tour и карточка шага. Хост монтирует AppShell.
+// Нельзя сломать modal-lock, цепочку yurecBack и медаль: её дают только за последний шаг, пропуск медали не даёт.
 import { useEffect, useLayoutEffect, useState } from "react";
 import { useNavigate, useRouterState } from "@tanstack/react-router";
 import { noteFlag } from "@/lib/use-achievements";
@@ -14,6 +16,7 @@ type Step = {
   target?: string;
 };
 
+// Сценарий. path — куда везти, target — data-tour, вокруг которого вырезается дырка. Тексты шагов отсюда не правят втихую.
 const STEPS: Step[] = [
   {
     id: "hello",
@@ -137,12 +140,14 @@ const STEPS: Step[] = [
 
 type Hole = { top: number; left: number; width: number; height: number; r: number };
 
+// Путь без хвоста и query: шаг сравнивает его с маршрутом, прежде чем мерить дырку.
 function normPath(p: string) {
   const x = (p || "/").split("?")[0] || "/";
   if (x.length > 1 && x.endsWith("/")) return x.slice(0, -1);
   return x;
 }
 
+// Прямоугольник дырки. Мелочь меньше 4px и отсутствие узла — шага без подсветки, карточка встаёт по центру.
 function measure(id?: string): Hole | null {
   if (!id) return null;
   const el = document.querySelector(`[data-tour="${id}"]`) as HTMLElement | null;
@@ -159,6 +164,7 @@ function measure(id?: string): Hole | null {
   };
 }
 
+// Заморозка скролла через modal-lock. Смещение пишется в body.top, чтобы фон не уехал, пока идёт шаг.
 function placeTour(el: HTMLElement | null) {
   const html = document.documentElement;
   const body = document.body;
@@ -179,6 +185,7 @@ function placeTour(el: HTMLElement | null) {
   body.style.top = `-${y}px`;
 }
 
+// Снимает заморозку и возвращает скролл на место, откуда экскурсия его забрала.
 function releaseTour() {
   const html = document.documentElement;
   const body = document.body;
@@ -195,6 +202,7 @@ export function TourHost() {
   const [idx, setIdx] = useState(0);
   const [hole, setHole] = useState<Hole | null>(null);
 
+  // award=true только на последнем шаге. Пропуск и «назад» с первого шага медаль не дают.
   function stop(award = false) {
     releaseTour();
     markTourSeen();
@@ -204,12 +212,14 @@ export function TourHost() {
     if (award) window.setTimeout(() => noteFlag("tour"), 40);
   }
 
+  // Старт с нуля. Дырку не меряем, пока маршрут шага ещё не открыт.
   function begin() {
     setHole(null);
     setIdx(0);
     setOn(true);
   }
 
+  // Ручной старт — событие yurec-tour-start. Сама экскурсия ещё может вылезти, если shouldAutoTour.
   useEffect(() => {
     function onStart() {
       begin();
@@ -224,6 +234,7 @@ export function TourHost() {
     };
   }, []);
 
+  // Сначала уводит на path шага, потом морозит скролл и меряет дырку. Картинки внутри цели могут догрузиться — меряем ещё раз.
   useLayoutEffect(() => {
     if (!on) return;
     const s = STEPS[Math.min(idx, STEPS.length - 1)];
@@ -254,6 +265,7 @@ export function TourHost() {
     };
   }, [on, idx, pathname, navigate]);
 
+  // «Назад» на первом шаге закрывает тур без медали, на остальных — шаг назад, не уход со страницы.
   useEffect(() => {
     if (!on) return;
     const w = window as Window & { yurecBack?: () => boolean };
@@ -277,6 +289,7 @@ export function TourHost() {
   if (!cur) return null;
   const last = idx >= STEPS.length - 1;
   const n = STEPS.length;
+  // Карточка встаёт над дыркой, если та уже в нижней половине, иначе под ней — чтобы не закрывать цель.
   const placeUp = hole ? hole.top + hole.height > window.innerHeight * 0.55 : false;
 
   return (

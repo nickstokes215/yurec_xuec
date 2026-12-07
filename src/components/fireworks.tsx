@@ -1,3 +1,5 @@
+// Салют. Хост монтирует AppShell. playFireworks() зовут победы (кроссворд, «Своя», настройки).
+// Нельзя сломать событие yurec-fireworks и границу ошибки: салют не должен ронять всё приложение.
 import { Component, useEffect, useState, type ReactNode } from "react";
 import { consumeCelebrate, usePaid } from "@/lib/use-paid";
 
@@ -33,6 +35,7 @@ function buildSparks(): Spark[] {
   return items;
 }
 
+// Если расчёт искр упадёт, оболочка остаётся. Салют просто молчит.
 class FireworksBoundary extends Component<{ children: ReactNode }, { dead: boolean }> {
   state = { dead: false };
   static getDerivedStateFromError() {
@@ -46,6 +49,7 @@ class FireworksBoundary extends Component<{ children: ReactNode }, { dead: boole
   }
 }
 
+// Игры не рисуют искры сами: они будят хост в оболочке.
 export function playFireworks() {
   window.dispatchEvent(new Event("yurec-fireworks"));
 }
@@ -71,6 +75,7 @@ function FireworksInner() {
     return () => window.removeEventListener("yurec-fireworks", onFw);
   }, []);
 
+  // Отдельный залп, когда лицензия только что открылась. consumeCelebrate берётся один раз.
   useEffect(() => {
     if (!paid) return;
     let cancelled = false;

@@ -1,3 +1,33 @@
+/*
+  «Жизнь Юрца» — телефонная APK-оболочка на WebView/Cordova. Это не React и не сборка компонентов.
+  Экраны собираются строками HTML в этом файле и вставляются в #app. Стили — в styles.css.
+
+  Откуда данные:
+  - data.js генерируется сборкой. Руками его не править: рассказы, ролики, герои, пресса, цитаты,
+    оффлайн-список, достижения и объект APP приезжают оттуда заново.
+  - Игры лежат отдельно в game/*.js (и json вопросов). Оболочка только монтирует их:
+    YurecAv, YurecArk, YurecYt, YurecSto, YurecWorld. Логику матча ищут там, не здесь.
+  - Версия живёт в мета index.html и в истории изменений (APP.history / changelog).
+    В этот файл номер руками не вписывают.
+
+  Карта файла. Номера строк плывут от комментариев, ищите имя функции:
+  - Оффлайн: offlineItemForVideo … bindOfflineBtns и window.yurecOfflineEvent. Кэш отдаёт натив YurecNative.
+  - Маршруты: route и go читают и пишут location.hash. paint — единственный перерисовщик экрана.
+    parentPath и yurecBack — аппаратная «назад». tabKey решает вкладку дока.
+  - Зашквары: достижения ACH_* (noteAch*, achQualified, evaluateAchievements, renderZashkvary).
+  - Настройки: renderSettings и bindSettings. Тема, шрифт, док, виджеты, бэкап, уведомления.
+  - Игры: квест g* и renderGame*, кроссворды cw*, хаб renderGamesHub, аркады renderAv и соседи,
+    «Своя игра» svoya*.
+  - Мир: карта renderYardMap, погружение openYardWorld и closeYardWorld.
+  - Обновление: план notes*, сверка cmpVer, разовый peekNotesUpdate.
+
+  cmpVer сравнивает номера по числам, не как строки. Иначе «1.9» кажется новее, чем «1.10».
+  closeYardWorld: если оверлея #yw-overlay нет и ywHandle пуст — сразу return.
+  Иначе setImmersive(false) снимет погружение у чужого экрана, хотя мира на нём не было.
+
+  Полифиллы includes, startsWith и find ниже нужны старому WebView. Не выкидывать.
+*/
+
 const KIND_LABEL = {
   episode: "Серия",
   visit: "Визит",
@@ -14,6 +44,7 @@ const KINDS = [
 const YT = "https://www.youtube.com/@yurec_xuec/videos";
 const YT_SHORTS = "https://www.youtube.com/@yurec_xuec/shorts";
 const TG = "https://t.me/yurec_xuec";
+/* Ключи состояния на телефоне: всё, что оболочка помнит между запусками в localStorage. Строку ключа не переименовывать без миграции старых установок. */
 const BOOK_KEY = "yurec-bookmarks";
 const LAST_KEY = "yurec-last";
 const FONT_KEY = "yurec-font";
@@ -53,6 +84,7 @@ var PACK = {
   desk: "GxwbBB5bQQEDBAAZAFFfXx4AAA4GCE4MaTIYNiVgB3xlfwULJx8yB1YbUU9YSx8fCApSR0VbQlgCQ09TFVhfSAUBBQNCUVZDWwBb",
   script: "GxwbBB5bQQEDBAAZAFFfXx4AAA4GCE4MaTIYNiVgB3xlfwULJx8yAlxNBUMORRcfBAMIRkVbFVlRQ0xQFwpfHFdUBQISCQtCDABY"
 };
+// gateUrl: Расшифровывает base64-ссылку xor-ом с GATE_SALT. Зовут studioUrl, devChatUrl, deskUrl и scriptUrl.
 function gateUrl(packed) {
   try {
     var raw = atob(packed);
@@ -64,9 +96,13 @@ function gateUrl(packed) {
     return out;
   } catch (e) { return ""; }
 }
+// studioUrl: Ссылка на студию из PACK.studio через gateUrl. Саму строку в коде не светит.
 function studioUrl() { return gateUrl(PACK.studio); }
+// devChatUrl: Ссылка на чат разработчика из PACK.dev. Её зовут syncNotesDev и проверка уведомлений.
 function devChatUrl() { return gateUrl(PACK.dev); }
+// deskUrl: Ссылка на стол разработчика из PACK.desk через gateUrl.
 function deskUrl() { return gateUrl(PACK.desk); }
+// scriptUrl: Ссылка на сценарий из PACK.script через gateUrl.
 function scriptUrl() { return gateUrl(PACK.script); }
 const UPDATE_URL = "https://github.com/nickstokes215/yurec_xuec/releases";
 const TG_UPDATE_URL = "https://t.me/yurec_xuec/479";
@@ -103,6 +139,7 @@ if (!Array.prototype.find) {
 }
 
 var APP = { version: "1.65.16", buildAt: "22.10.2026, 02:10 МСК", history: [] };
+// syncWideLayout: Ставит html[data-wide]: 1, если ширина от 560. Её зовут resize и YurecLayout.
 function syncWideLayout(forced) {
   var w = typeof forced === "number" ? forced : 0;
   if (!w) {
@@ -169,6 +206,7 @@ var offOpen = false;
 var aboutEgg = false;
 var aboutTaps = { n: 0, t: 0 };
 
+// offlineItemForVideo: Ищет оффлайн-запись по videoId ролика. Нет совпадения — null.
 function offlineItemForVideo(v) {
   var items = OFFLINE.items || [];
   var i, o;
@@ -179,6 +217,7 @@ function offlineItemForVideo(v) {
   }
   return null;
 }
+// offlineItemForStory: Ищет оффлайн-запись рассказа по youtubeId, иначе по slug и kind.
 function offlineItemForStory(s) {
   var items = OFFLINE.items || [];
   var i, o;
@@ -197,6 +236,7 @@ function offlineItemForStory(s) {
   }
   return null;
 }
+// offlineBtnHtml: Кнопка «Скачать», процент или «Оффлайн» для карточки. Текст зависит от OFFLINE.busy, prog и cached.
 function offlineBtnHtml(item) {
   if (!item) return "";
   var id = item.id;
@@ -208,6 +248,7 @@ function offlineBtnHtml(item) {
   var err = OFFLINE.err[id];
   return '<button type="button" class="btn dl" data-off="' + esc(id) + '" title="' + esc(err || item.title) + '">' + (err ? "Ещё раз" : "Скачать") + "</button>";
 }
+// syncNativeCache: Подтягивает уже скачанные id из YurecNative.cachedJson в OFFLINE.cached. Зовут при boot.
 function syncNativeCache() {
   try {
     if (!window.YurecNative || !window.YurecNative.cachedJson) return;
@@ -216,6 +257,7 @@ function syncNativeCache() {
     for (i = 0; i < ids.length; i++) OFFLINE.cached[ids[i]] = true;
   } catch (e) {}
 }
+// offlineCodeLabel: Подпись типа файла: звонок, визит, Shorts или исходный code.
 function offlineCodeLabel(item) {
   if (!item) return "";
   var kind = String(item.kind || "");
@@ -225,6 +267,7 @@ function offlineCodeLabel(item) {
   if (kind === "short" || code === "SHORT") return "Shorts";
   return item.code || "";
 }
+// mediaStamp: Строка кода и длительности. У фото код без длительности. Берёт displayEpisodeCode.
 function mediaStamp(item) {
   var code = displayEpisodeCode(item && item.code, item && item.title) || (item && item.code) || "";
   if ((item && item.mediaType === "image") || String((item && item.code) || "").toUpperCase() === "ФОТО") return code;
@@ -232,11 +275,13 @@ function mediaStamp(item) {
   if (d && code) return code + " · " + d;
   return d || code || "";
 }
+// itemIsAudio: Правда, если это mp3 или kind call. От этого зависит тег плеера.
 function itemIsAudio(item) {
   if (!item) return false;
   if (item.ext === "mp3" || item.kind === "call") return true;
   return /\.mp3$/i.test(item.file || "");
 }
+// ensureOffPlayer: Создаёт #off-player один раз: закрыть, чужой плеер, video и audio. Возвращает узел.
 function ensureOffPlayer(isAudio) {
   var el = document.getElementById("off-player");
   if (!el) {
@@ -266,6 +311,7 @@ function ensureOffPlayer(isAudio) {
   }
   return el;
 }
+// closeOffPlayer: Ставит паузу, сбрасывает src и прячет #off-player. Флаг offOpen гаснет.
 function closeOffPlayer() {
   var el = document.getElementById("off-player");
   var v = document.getElementById("off-video");
@@ -273,6 +319,7 @@ function closeOffPlayer() {
   if (el) { el.className = "off-player"; el.style.display = "none"; }
   offOpen = false;
 }
+// openOffPlayer: Берёт playUrl у натива и включает video или audio. Нет адреса — playExternal.
 function openOffPlayer(id, title) {
   var url = "";
   try { if (window.YurecNative && window.YurecNative.playUrl) url = window.YurecNative.playUrl(id) || ""; } catch (e) {}
@@ -292,12 +339,15 @@ function openOffPlayer(id, title) {
   el.style.display = "flex";
   offOpen = true;
 }
+// offPlayerMode: Режим плеера из localStorage yurec-off-player: ext или in. По умолчанию встроенный.
 function offPlayerMode() {
   try { return localStorage.getItem("yurec-off-player") === "ext" ? "ext" : "in"; } catch (e) { return "in"; }
 }
+// setOffPlayerMode: Пишет режим плеера в yurec-off-player. Зовут с экрана оффлайна.
 function setOffPlayerMode(mode) {
   try { localStorage.setItem("yurec-off-player", mode); } catch (e) {}
 }
+// playOfflineItem: Если режим ext — чужой плеер, иначе openOffPlayer. Зовут clickOffline.
 function playOfflineItem(id, title) {
   if (offPlayerMode() === "ext") {
     if (window.YurecNative && window.YurecNative.playExternal) window.YurecNative.playExternal(id);
@@ -305,6 +355,7 @@ function playOfflineItem(id, title) {
   }
   openOffPlayer(id, title);
 }
+// formatBytes: Байты в «Б», «КБ», «МБ» или «ГБ» с запятой. Зовут экран оффлайна и модалка «скачать всё».
 function formatBytes(n) {
   n = Number(n) || 0;
   if (n >= 1073741824) return (n / 1073741824).toFixed(2).replace(".", ",") + " ГБ";
@@ -312,22 +363,26 @@ function formatBytes(n) {
   if (n >= 1024) return Math.round(n / 1024) + " КБ";
   return n + " Б";
 }
+// offlineHave: Сколько пунктов OFFLINE.items уже в cached. Зовут renderOffline и плашка на пожертвовании.
 function offlineHave() {
   var n = 0, i, items = OFFLINE.items || [];
   for (i = 0; i < items.length; i++) if (OFFLINE.cached[items[i].id]) n++;
   return n;
 }
+// packBytes: Сумма size у всех оффлайн-файлов, ещё не глядя, скачаны ли они.
 function packBytes() {
   var s = 0, i, items = OFFLINE.items || [];
   for (i = 0; i < items.length; i++) s += Number(items[i].size) || 0;
   return s;
 }
+// renderOfflineBox: Ссылка «Оффлайн-доступ · N из M» на #/offline. Её ставит renderDonate.
 function renderOfflineBox() {
   var have = offlineHave();
   var total = (OFFLINE.items || []).length;
   return '<a class="btn off wide" href="#/offline" style="margin-top:16px">Оффлайн-доступ · ' + have + " из " + total + "</a>";
 }
 
+// renderOffline: Экран #/offline: режим плеера, объём и список с кнопками. Оболочка shell.
 function renderOffline() {
   var have = offlineHave();
   var total = (OFFLINE.items || []).length;
@@ -365,6 +420,7 @@ function renderOffline() {
   return shell(html, "about");
 }
 
+// clickOffline: Клик по скачиванию: без лицензии openPaidModal, иначе play или YurecNative.download.
 function clickOffline(id) {
   if (!isPaid()) {
     openPaidModal();
@@ -399,6 +455,7 @@ function clickOffline(id) {
     bindOfflineBtns();
   }
 }
+// paintOfflineButtons: Перерисовывает кнопки [data-off], не трогая весь экран. Зовут событие кэша.
 function paintOfflineButtons() {
   var nodes = document.querySelectorAll("[data-off]");
   var i, btn, id, item, html, wrap;
@@ -414,6 +471,7 @@ function paintOfflineButtons() {
     if (wrap.firstChild) btn.parentNode.replaceChild(wrap.firstChild, btn);
   }
 }
+// bindOfflineBtns: Вешает клик [data-off] на clickOffline. Зовут paint и медиа.
 function bindOfflineBtns() {
   var nodes = document.querySelectorAll("[data-off]");
   var i;
@@ -451,9 +509,11 @@ window.yurecOfflineEvent = function (ev) {
 };
 
 
+// $: Короткий querySelector. Корень по умолчанию document. Зовут почти все bind*.
 function $(sel, root) {
   return (root || document).querySelector(sel);
 }
+// esc: Экранирует & < > ". Весь HTML оболочки идёт через неё, иначе ломается разметка.
 function esc(s) {
   var amp = String.fromCharCode(38);
   return String(s == null ? "" : s)
@@ -462,11 +522,14 @@ function esc(s) {
     .split(String.fromCharCode(62)).join(amp + "gt;")
     .split(String.fromCharCode(34)).join(amp + "quot;");
 }
+// fold: Поиск: нижний регистр и ё/Ё становятся е. Зовут filtered и подсветка в тексте.
 function fold(s) {
   return String(s == null ? "" : s).toLowerCase().split("ё").join("е").split("Ё").join("е");
 }
+// ruCount: Склонение «N рассказов» и соседних типов. Внутри form. Зовут шапка ленты.
 function ruCount(n, kind) {
   var n10 = n % 10, n100 = n % 100;
+  // form: Внутри ruCount: одна форма, несколько или много. Смотрит n10 и n100 снаружи.
   function form(one, few, many) {
     if (n10 === 1 && n100 !== 11) return n + " " + one;
     if (n10 >= 2 && n10 <= 4 && (n100 < 12 || n100 > 14)) return n + " " + few;
@@ -478,13 +541,16 @@ function ruCount(n, kind) {
   if (kind === "visit") return form("визит", "визита", "визитов");
   return form("бонус", "бонуса", "бонусов");
 }
+// route: Текущий hash без решётки, всегда с ведущим /. Её зовут paint и «назад».
 function route() {
   var h = (location.hash || "#/").replace(/^#/, "") || "/";
   return h.charAt(0) === "/" ? h : "/" + h;
 }
+// go: Пишет location.hash. Решётку в начале срезает. Отсюда идут все переходы оболочки.
 function go(path) {
   location.hash = path.charAt(0) === "#" ? path.slice(1) : path;
 }
+// books: Список slug закладок из BOOK_KEY (yurec-bookmarks). Битый JSON — пустой массив.
 function books() {
   try {
     var raw = JSON.parse(localStorage.getItem(BOOK_KEY) || "[]");
@@ -493,22 +559,27 @@ function books() {
     return [];
   }
 }
+// setBooks: Пишет закладки в BOOK_KEY и зовёт evaluateAchievements.
 function setBooks(list) {
   try { localStorage.setItem(BOOK_KEY, JSON.stringify(list)); } catch (e) {}
   try { evaluateAchievements(); } catch (e2) {}
 }
+// isDev: Правда, если DEV_KEY (yurec-dev) равен 1. Лицензия разработчика, не обычная оплата.
 function isDev() {
   try { return localStorage.getItem(DEV_KEY) === "1"; } catch (e) { return false; }
 }
+// isPaid: Правда для разработчика или если PAID_KEY (yurec-license) равен 1.
 function isPaid() {
   try {
     if (localStorage.getItem(DEV_KEY) === "1") return true;
     return localStorage.getItem(PAID_KEY) === "1";
   } catch (e) { return false; }
 }
+// hideRubOn: Прятать рублёвые цены: только у разработчика и при yurec-hide-rub = 1.
 function hideRubOn() {
   try { return isDev() && localStorage.getItem("yurec-hide-rub") === "1"; } catch (e) { return false; }
 }
+// setHideRub: Пишет yurec-hide-rub. Флаг виден лишь пока isDev.
 function setHideRub(on) {
   try { localStorage.setItem("yurec-hide-rub", on ? "1" : "0"); } catch (e) {}
 }
@@ -516,9 +587,11 @@ var ADMIN_SHOW_KEY = "yurec-admin-show";
 var adminTapN = 0;
 var adminTapAt = 0;
 var verNote = "";
+// adminShown: Админка уже открыта: ADMIN_SHOW_KEY (yurec-admin-show) равен 1.
 function adminShown() {
   try { return localStorage.getItem(ADMIN_SHOW_KEY) === "1"; } catch (e) { return false; }
 }
+// bumpAdminTap: Семь нажатий версии за 2 секунды открывают админку и шлют yurec-matrix. Зовут onVersionTap.
 function bumpAdminTap() {
   if (adminShown()) return "Не нужно. Админка уже открыта.";
   var now = Date.now();
@@ -535,6 +608,7 @@ function bumpAdminTap() {
   if (left < 5) return left === 1 ? "Ещё один шаг до админки." : "Ещё " + left + " шага до админки.";
   return "";
 }
+// hideAdmin: Стирает ADMIN_SHOW_KEY и шлёт yurec-rain. Счётчик тапов обнуляется.
 function hideAdmin() {
   try { localStorage.removeItem(ADMIN_SHOW_KEY); } catch (e) {}
   adminTapN = 0;
@@ -542,6 +616,7 @@ function hideAdmin() {
   verNote = "";
   try { window.dispatchEvent(new Event("yurec-rain")); } catch (e2) {}
 }
+// onVersionTap: Тап по версии на «О приложении»: bumpAdminTap, тост и paint.
 function onVersionTap() {
   var line = bumpAdminTap();
   if (!line) return;
@@ -549,15 +624,18 @@ function onVersionTap() {
   try { if (window.YurecNative && window.YurecNative.toast) window.YurecNative.toast(line); } catch (e) {}
   paint();
 }
+// yardToast: Короткий текст в adminNote и нативный toast, если он есть.
 function yardToast(text) {
   adminNote = text;
   try { if (window.YurecNative && window.YurecNative.toast) window.YurecNative.toast(text); } catch (e) {}
 }
+// devGate: Вход в режим разработчика: isDev идёт по пути, оплаченный видит тост, остальные — openDevModal.
 function devGate(go) {
   if (isDev()) { adminNote = ""; go(); return; }
   if (isPaid()) { yardToast("Эта функция предназначена для разработчика."); paint(); return; }
   openDevModal();
 }
+// tryUnlock: Ключ: сначала dev через unlockDeveloper, иначе PAID_KEY. Ложный ключ — false.
 function tryUnlock(v) {
   var s = String(v == null ? "" : v).replace(/^\s+|\s+$/g, "");
   if (window.YurecGate && window.YurecGate.dev(s)) return unlockDeveloper(s);
@@ -566,6 +644,7 @@ function tryUnlock(v) {
   try { noteAchRedo("relic"); } catch (e2) {}
   return true;
 }
+// unlockDeveloper: Пишет DEV_KEY и PAID_KEY, если YurecGate.dev узнал ключ. Зовут модалки.
 function unlockDeveloper(v) {
   var s = String(v == null ? "" : v).replace(/^\s+|\s+$/g, "");
   if (!(window.YurecGate && window.YurecGate.dev(s))) return false;
@@ -578,6 +657,7 @@ function unlockDeveloper(v) {
   try { window.dispatchEvent(new Event("yurec-matrix")); } catch (e3) {}
   return true;
 }
+// lockPaid: Снимает PAID_KEY, yurec-celebrate и DEV_KEY, затем syncNotesDev. Доступ закрыт.
 function lockPaid() {
   try {
     localStorage.removeItem(PAID_KEY);
@@ -586,9 +666,11 @@ function lockPaid() {
   } catch (e) {}
   syncNotesDev();
 }
+// readAppIcon: Иконка лаунчера из ICON_KEY: horror или comedy.
 function readAppIcon() {
   try { return localStorage.getItem(ICON_KEY) === "horror" ? "horror" : "comedy"; } catch (e) { return "comedy"; }
 }
+// readAppName: Имя из NAME_KEY: saga, arthouse или короткое по умолчанию.
 function readAppName() {
   try {
     var n = localStorage.getItem(NAME_KEY);
@@ -596,11 +678,13 @@ function readAppName() {
   } catch (e) {}
   return "short";
 }
+// appNameLabel: Человеческая подпись имени: сага, артхаус или просто «Жизнь Юрца».
 function appNameLabel(id) {
   if (id === "saga") return "Жизнь Юрца: Комедийная сага";
   if (id === "arthouse") return "Жизнь Юрца: Артхаусный хоррор";
   return "Жизнь Юрца";
 }
+// pushLauncher: Ставит document.title и зовёт YurecNative.setLauncher. Иконку и имя берёт как есть.
 function pushLauncher(icon, name) {
   try { document.title = appNameLabel(name); } catch (e) {}
   try {
@@ -611,6 +695,7 @@ function pushLauncher(icon, name) {
     }
   } catch (e) {}
 }
+// setAppIcon: Пишет ICON_KEY и сразу pushLauncher. Потом достижения.
 function setAppIcon(id) {
   var v = id === "horror" ? "horror" : "comedy";
   try { localStorage.setItem(ICON_KEY, v); } catch (e) {}
@@ -618,11 +703,13 @@ function setAppIcon(id) {
   try { evaluateAchievements(); } catch (e2) {}
   if (v === "horror") { try { noteAchRedo("rehorror"); } catch (e3) {} }
 }
+// setAppName: Пишет NAME_KEY (short, saga, arthouse) и pushLauncher.
 function setAppName(id) {
   var v = (id === "saga" || id === "arthouse") ? id : "short";
   try { localStorage.setItem(NAME_KEY, v); } catch (e) {}
   pushLauncher(readAppIcon(), v);
 }
+// applyStoredIcon: При старте отдаёт нативу иконку, имя, интервалы виджетов и карточку цитаты.
 function applyStoredIcon() {
   pushLauncher(readAppIcon(), readAppName());
   try {
@@ -638,6 +725,7 @@ function applyStoredIcon() {
     syncNotesDev();
   } catch (e) {}
 }
+// readWidgetHours: Интервал виджета цитат из WIDGET_KEY: 1, 6, 12 или 24 часа.
 function readWidgetHours() {
   try {
     var n = Number(localStorage.getItem(WIDGET_KEY) || "24");
@@ -645,6 +733,7 @@ function readWidgetHours() {
   } catch (e) {}
   return 24;
 }
+// setWidgetHours: Пишет WIDGET_KEY и YurecNative.setWidgetInterval.
 function setWidgetHours(h) {
   if (h !== 1 && h !== 6 && h !== 12) h = 24;
   try { localStorage.setItem(WIDGET_KEY, String(h)); } catch (e) {}
@@ -654,9 +743,11 @@ function setWidgetHours(h) {
     }
   } catch (e2) {}
 }
+// widgetCardOn: Карточка цитаты на виджете: yurec-widget-card равен 1.
 function widgetCardOn() {
   try { return localStorage.getItem("yurec-widget-card") === "1"; } catch (e) { return false; }
 }
+// setWidgetCard: Пишет yurec-widget-card и зовёт setWidgetCard у натива.
 function setWidgetCard(on) {
   try { localStorage.setItem("yurec-widget-card", on ? "1" : "0"); } catch (e) {}
   try {
@@ -665,6 +756,7 @@ function setWidgetCard(on) {
     }
   } catch (e2) {}
 }
+// pinQuoteWidget: Просит натив закрепить виджет цитаты. need и old — отказ системы.
 function pinQuoteWidget() {
   try {
     if (window.YurecNative && typeof window.YurecNative.pinQuoteWidget === "function") {
@@ -675,6 +767,7 @@ function pinQuoteWidget() {
   } catch (e) {}
   return "web";
 }
+// readHeroHours: Интервал виджета героя из HERO_KEY: 1, 6, 12 или 24.
 function readHeroHours() {
   try {
     var n = Number(localStorage.getItem(HERO_KEY) || "24");
@@ -682,6 +775,7 @@ function readHeroHours() {
   } catch (e) {}
   return 24;
 }
+// setHeroHours: Пишет HERO_KEY и YurecNative.setHeroInterval.
 function setHeroHours(h) {
   if (h !== 1 && h !== 6 && h !== 12) h = 24;
   try { localStorage.setItem(HERO_KEY, String(h)); } catch (e) {}
@@ -691,10 +785,12 @@ function setHeroHours(h) {
     }
   } catch (e2) {}
 }
+// heroHourBtn: Кнопка частоты героя. Класс on, если часы совпали с readHeroHours.
 function heroHourBtn(h, label) {
   var on = readHeroHours() === h;
   return '<button type="button" class="freq-btn' + (on ? " on" : "") + '" data-hero-h="' + h + '">' + label + "</button>";
 }
+// pinHeroWidget: Просит натив закрепить виджет героя. Ответы need и old не считает успехом.
 function pinHeroWidget() {
   try {
     if (window.YurecNative && typeof window.YurecNative.pinHeroWidget === "function") {
@@ -705,6 +801,7 @@ function pinHeroWidget() {
   } catch (e) {}
   return "web";
 }
+// pinVoiceWidget: Просит натив закрепить голосовой виджет. Та же тройка ответов, что у цитаты.
 function pinVoiceWidget() {
   try {
     if (window.YurecNative && typeof window.YurecNative.pinVoiceWidget === "function") {
@@ -715,49 +812,64 @@ function pinVoiceWidget() {
   } catch (e) {}
   return "web";
 }
+// brandMeta: Картинка и кикер шапки: хоррор или комедия, по readAppIcon.
 function brandMeta() {
   if (readAppIcon() === "horror") return { src: "icons/horror.jpg", kicker: "Артхаусный хоррор" };
   return { src: "icons/comedy.jpg", kicker: "Комедийная сага" };
 }
+// showBookNav: Пункт «Закладки» в доке: BOOK_NAV_KEY равен 1. По умолчанию спрятан.
 function showBookNav() {
   try { return localStorage.getItem(BOOK_NAV_KEY) === "1"; } catch (e) { return false; }
 }
+// setBookNav: Пишет BOOK_NAV_KEY. 1 показывает закладки в нижней панели.
 function setBookNav(on) {
   try { localStorage.setItem(BOOK_NAV_KEY, on ? "1" : "0"); } catch (e) {}
 }
+// showCitatsNav: Пункт цитатника: CITATS_NAV_KEY равен 1. По умолчанию выключен.
 function showCitatsNav() {
   try { return localStorage.getItem(CITATS_NAV_KEY) === "1"; } catch (e) { return false; }
 }
+// setCitatsNav: Пишет CITATS_NAV_KEY.
 function setCitatsNav(on) {
   try { localStorage.setItem(CITATS_NAV_KEY, on ? "1" : "0"); } catch (e) {}
 }
+// showInfoNav: Пункт «Инфо»: INFO_NAV_KEY не равен 0. По умолчанию виден.
 function showInfoNav() {
   try { return localStorage.getItem(INFO_NAV_KEY) !== "0"; } catch (e) { return true; }
 }
+// setInfoNav: Пишет INFO_NAV_KEY. 0 прячет «Инфо» из дока.
 function setInfoNav(on) {
   try { localStorage.setItem(INFO_NAV_KEY, on ? "1" : "0"); } catch (e) {}
 }
+// showZashNav: Пункт зашкваров: ZASH_NAV_KEY не равен 0. По умолчанию виден.
 function showZashNav() {
   try { return localStorage.getItem(ZASH_NAV_KEY) !== "0"; } catch (e) { return true; }
 }
+// setZashNav: Пишет ZASH_NAV_KEY.
 function setZashNav(on) {
   try { localStorage.setItem(ZASH_NAV_KEY, on ? "1" : "0"); } catch (e) {}
 }
+// showAiNav: Пункт чата: AI_NAV_KEY не равен 0. По умолчанию виден.
 function showAiNav() {
   try { return localStorage.getItem(AI_NAV_KEY) !== "0"; } catch (e) { return true; }
 }
+// setAiNav: Пишет AI_NAV_KEY.
 function setAiNav(on) {
   try { localStorage.setItem(AI_NAV_KEY, on ? "1" : "0"); } catch (e) {}
 }
+// showAiTop: Чат липнет сверху: AI_TOP_KEY не равен 0.
 function showAiTop() {
   try { return localStorage.getItem(AI_TOP_KEY) !== "0"; } catch (e) { return true; }
 }
+// setAiTop: Пишет AI_TOP_KEY.
 function setAiTop(on) {
   try { localStorage.setItem(AI_TOP_KEY, on ? "1" : "0"); } catch (e) {}
 }
+// showAiKeep: Хранить переписку после выхода: AI_KEEP_KEY равен 1. Иначе только sessionStorage.
 function showAiKeep() {
   try { return localStorage.getItem(AI_KEEP_KEY) === "1"; } catch (e) { return false; }
 }
+// setAiKeep: Включая, копирует yurec-ai-log из сессии в localStorage, если там ещё пусто. Пишет AI_KEEP_KEY.
 function setAiKeep(on) {
   try {
     if (on) {
@@ -767,36 +879,46 @@ function setAiKeep(on) {
     localStorage.setItem(AI_KEEP_KEY, on ? "1" : "0");
   } catch (e) {}
 }
+// chatStore: Куда писать лог чата: localStorage при showAiKeep, иначе sessionStorage.
 function chatStore() {
   try { return showAiKeep() ? localStorage : sessionStorage; } catch (e) { return sessionStorage; }
 }
+// showScrub: Ползунок читалки: SCRUB_KEY равен 1. По умолчанию выключен.
 function showScrub() {
   try { return localStorage.getItem(SCRUB_KEY) === "1"; } catch (e) { return false; }
 }
+// setScrub: Пишет SCRUB_KEY.
 function setScrub(on) {
   try { localStorage.setItem(SCRUB_KEY, on ? "1" : "0"); } catch (e) {}
 }
+// showVibrate: Вибро: VIBRATE_KEY не равен 0. По умолчанию включено.
 function showVibrate() {
   try { return localStorage.getItem(VIBRATE_KEY) !== "0"; } catch (e) { return true; }
 }
+// setVibrate: Пишет VIBRATE_KEY.
 function setVibrate(on) {
   try { localStorage.setItem(VIBRATE_KEY, on ? "1" : "0"); } catch (e) {}
 }
+// showSound: Звук: SOUND_KEY не равен 0. По умолчанию включён.
 function showSound() {
   try { return localStorage.getItem(SOUND_KEY) !== "0"; } catch (e) { return true; }
 }
+// setSound: Пишет SOUND_KEY. Выключение отмечает достижение requiet на повтор.
 function setSound(on) {
   try { localStorage.setItem(SOUND_KEY, on ? "1" : "0"); } catch (e) {}
   try { evaluateAchievements(); } catch (e2) {}
   if (!on) { try { noteAchRedo("requiet"); } catch (e3) {} }
 }
+// showKeepAwake: Не гасить экран: AWAKE_KEY не равен 0. По умолчанию включено.
 function showKeepAwake() {
   try { return localStorage.getItem(AWAKE_KEY) !== "0"; } catch (e) { return true; }
 }
+// setKeepAwake: Пишет AWAKE_KEY и сразу applyKeepAwake.
 function setKeepAwake(on) {
   try { localStorage.setItem(AWAKE_KEY, on ? "1" : "0"); } catch (e) {}
   applyKeepAwake();
 }
+// applyKeepAwake: Просит натив или Wake Lock, чтобы экран не гас. Снимает, если выключено.
 function applyKeepAwake() {
   var on = showKeepAwake();
   try {
@@ -827,6 +949,7 @@ function applyKeepAwake() {
   } catch (e) {}
 }
 var GAME_FACTORY = ["quest", "crosswords", "av", "ark", "svoya", "yt", "sto"];
+// readGameOrder: Порядок плиток игр из GAME_ORDER_KEY. Не массив — пусто, значит заводской порядок.
 function readGameOrder() {
   try {
     var raw = localStorage.getItem(GAME_ORDER_KEY);
@@ -835,6 +958,7 @@ function readGameOrder() {
   } catch (e) {}
   return [];
 }
+// orderedGameIds: Список id игр: сохранённый порядок, затем недостающие из GAME_FACTORY.
 function orderedGameIds() {
   var saved = readGameOrder();
   var seen = {};
@@ -850,6 +974,7 @@ function orderedGameIds() {
   }
   return out;
 }
+// setGameOrder: Пишет новый порядок в GAME_ORDER_KEY. Пустой или заводской ключ стирает.
 function setGameOrder(ids) {
   var next = orderedGameIds();
   if (ids && ids.length) {
@@ -872,14 +997,17 @@ function setGameOrder(ids) {
     else localStorage.setItem(GAME_ORDER_KEY, JSON.stringify(next));
   } catch (e) {}
 }
+// resetGameOrder: Удаляет GAME_ORDER_KEY. Плитки возвращаются к GAME_FACTORY.
 function resetGameOrder() {
   try { localStorage.removeItem(GAME_ORDER_KEY); } catch (e) {}
 }
+// hasCustomGameOrder: Правда, если текущий порядок хоть в одном месте не совпал с GAME_FACTORY.
 function hasCustomGameOrder() {
   var ids = orderedGameIds();
   for (var i = 0; i < GAME_FACTORY.length; i++) if (ids[i] !== GAME_FACTORY[i]) return true;
   return false;
 }
+// readTheme: Тема из THEME_KEY. Старый PAPER_KEY = 1 читается как light. Иначе dark.
 function readTheme() {
   try {
     var v = localStorage.getItem(THEME_KEY);
@@ -888,6 +1016,7 @@ function readTheme() {
   } catch (e) {}
   return "dark";
 }
+// resolveTheme: system смотрит prefers-color-scheme. Остальные имена отдаёт как есть.
 function resolveTheme(choice) {
   choice = choice || readTheme();
   if (choice === "system") {
@@ -897,6 +1026,7 @@ function resolveTheme(choice) {
   }
   return choice;
 }
+// applyTheme: Ставит html[data-theme] и colorScheme. Светлая, негатив и eink — светлая схема.
 function applyTheme(choice) {
   var resolved = resolveTheme(choice);
   var root = document.documentElement;
@@ -908,18 +1038,22 @@ function applyTheme(choice) {
     meta.setAttribute("content", color);
   }
 }
+// setTheme: Пишет THEME_KEY, красит экран и отмечает достижение. Чёрная тема ещё и reblack.
 function setTheme(next) {
   try { localStorage.setItem(THEME_KEY, next); } catch (e) {}
   applyTheme(next);
   try { noteAchFlag("theme"); } catch (e2) {}
   if (next === "black") { try { noteAchRedo("reblack"); } catch (e3) {} }
 }
+// cycleTheme: Короткий переключатель: светлая становится тёмной и наоборот. Зовут шапку.
 function cycleTheme() {
   setTheme(resolveTheme() === "light" ? "dark" : "light");
 }
+// deviceInfoLine: Первая строка паспорта устройства. Если натива нет — «браузер».
 function deviceInfoLine() {
   return (deviceInfoBlock().split("\n")[0] || "браузер");
 }
+// deviceInfoBlock: Многострочный паспорт для бага: натив, экран, тема, лицензия yurec-license и yurec-dev.
 function deviceInfoBlock() {
   var lines = [];
   try {
@@ -977,6 +1111,7 @@ function deviceInfoBlock() {
   }
   return out.join("\n");
 }
+// buildBugBody: Текст письма о баге: жалоба, версия APP и deviceInfoBlock. Ссылку не открывает.
 function buildBugBody(text) {
   var ver = (APP && APP.version) ? APP.version : "1.50.4";
   return "Баг в «Жизнь Юрца»\n\n" + String(text || "").replace(/^\s+|\s+$/g, "") +
@@ -985,24 +1120,29 @@ function buildBugBody(text) {
     deviceInfoBlock() +
     "\n\n(Если есть скриншот или запись экрана — прикрепите к письму или пришлите следом в Telegram.)";
 }
+// readSlugs: Прочитанные slug из READ_KEY. Битый JSON — пустой список.
 function readSlugs() {
   try {
     var raw = JSON.parse(localStorage.getItem(READ_KEY) || "[]");
     return Array.isArray(raw) ? raw : [];
   } catch (e) { return []; }
 }
+// readSkip: Slug, которые нельзя пометить сами собой: READ_SKIP.
 function readSkip() {
   try {
     var raw = JSON.parse(localStorage.getItem(READ_SKIP) || "[]");
     return Array.isArray(raw) ? raw : [];
   } catch (e) { return []; }
 }
+// isRead: Рассказ уже в READ_KEY. Зовут плашка «прочитано».
 function isRead(slug) {
   return readSlugs().indexOf(slug) !== -1;
 }
+// canAutoMark: Автопометка разрешена, если slug нет в READ_SKIP.
 function canAutoMark(slug) {
   return readSkip().indexOf(slug) === -1;
 }
+// markRead: Кладёт slug в начало READ_KEY и убирает из READ_SKIP. Без force уважает canAutoMark.
 function markRead(slug, force) {
   if (!slug) return;
   if (!force && !canAutoMark(slug)) return;
@@ -1015,6 +1155,7 @@ function markRead(slug, force) {
   } catch (e) {}
   try { noteAchSeen(slug); } catch (eSeen) {}
 }
+// unmarkRead: Убирает slug из READ_KEY и запрещает автопометку через READ_SKIP.
 function unmarkRead(slug) {
   if (!slug) return;
   var list = readSlugs().filter(function (s) { return s !== slug; });
@@ -1025,19 +1166,23 @@ function unmarkRead(slug) {
     localStorage.setItem(READ_SKIP, JSON.stringify(skip));
   } catch (e) {}
 }
+// toggleRead: isRead решает: снять или поставить отметку. Зовут плашка и читалка.
 function toggleRead(slug) {
   if (isRead(slug)) unmarkRead(slug);
   else markRead(slug, true);
 }
+// clearAllRead: Обнуляет READ_KEY и READ_SKIP. Кнопка «забыть прочитанное» в настройках.
 function clearAllRead() {
   try {
     localStorage.setItem(READ_KEY, "[]");
     localStorage.setItem(READ_SKIP, "[]");
   } catch (e) {}
 }
+// readCount: Сколько slug в READ_KEY. Для счётчика в настройках.
 function readCount() {
   return readSlugs().length;
 }
+// formatSpan: Миллисекунды в «N сек» или «M мин S сек». Зовут вкус кроссворда и квеста.
 function formatSpan(ms) {
   var sec = Math.max(0, Math.round(ms / 1000));
   if (sec < 60) return sec + " сек";
@@ -1046,6 +1191,7 @@ function formatSpan(ms) {
   if (s === 0) return m + " мин";
   return m + " мин " + s + " сек";
 }
+// rankByMs: Звание по минутам: пороги 1, 3, 5 и дальше. Имена передают снаружи.
 function rankByMs(ms, names) {
   var min = ms / 60000;
   if (min < 1) return names[0];
@@ -1054,6 +1200,7 @@ function rankByMs(ms, names) {
   if (min < 7) return names[3];
   return names[4];
 }
+// crosswordFlavor: Фраза после кроссворда: звание и хвост. Время берёт из таймера.
 function crosswordFlavor(ms) {
   var rank = rankByMs(ms, ["читер", "читатель", "задрот", "зануда", "алкаш"]);
   var tail = {
@@ -1065,6 +1212,7 @@ function crosswordFlavor(ms) {
   };
   return "На этот раз вы потратили " + formatSpan(ms) + " на разгадывание кроссворда! Звание: " + rank + ". " + tail[rank];
 }
+// questFlavor: Фраза после квеста. Пороги те же, звания другие: от ясновидца до вытрезвителя.
 function questFlavor(ms) {
   var rank = rankByMs(ms, ["ясновидец", "гуляка", "сменщик", "вахтёр", "пациент вытрезвителя"]);
   var tail = {
@@ -1076,25 +1224,34 @@ function questFlavor(ms) {
   };
   return "Этот заход занял " + formatSpan(ms) + ". Звание: " + rank + ". " + tail[rank];
 }
+// cwStartKey: Ключ старта таймера кроссворда: yurec-cw-t: плюс id.
 function cwStartKey(id) { return "yurec-cw-t:" + id; }
+// cwLastKey: Ключ лучшего или последнего времени кроссворда: yurec-cw-last: плюс id.
 function cwLastKey(id) { return "yurec-cw-last:" + id; }
+// qStartKey: Ключ старта таймера квеста: yurec-quest-t: плюс id.
 function qStartKey(id) { return "yurec-quest-t:" + id; }
+// qLastKey: Ключ времени квеста: yurec-quest-last: плюс id.
 function qLastKey(id) { return "yurec-quest-last:" + id; }
+// readTimer: Число из localStorage по ключу. Пустое и нечисло — null.
 function readTimer(key) {
   try {
     var n = Number(localStorage.getItem(key) || "");
     return isFinite(n) && n > 0 ? n : null;
   } catch (e) { return null; }
 }
+// writeTimer: Пишет число таймера строкой. Ключ передают снаружи.
 function writeTimer(key, n) {
   try { localStorage.setItem(key, String(n)); } catch (e) {}
 }
+// dropTimer: Удаляет ключ таймера. Зовут сброс кроссворда и квеста.
 function dropTimer(key) {
   try { localStorage.removeItem(key); } catch (e) {}
 }
+// startCwTimer: Ставит старт, если его ещё нет или просят restart. Ключ cwStartKey.
 function startCwTimer(id, restart) {
   if (restart || readTimer(cwStartKey(id)) == null) writeTimer(cwStartKey(id), Date.now());
 }
+// finishCwTimer: Считает миллисекунды, пишет cwLastKey и снимает старт. Нет старта — берёт прошлое.
 function finishCwTimer(id) {
   var start = readTimer(cwStartKey(id));
   var ms = start ? Math.max(0, Date.now() - start) : readTimer(cwLastKey(id));
@@ -1103,11 +1260,15 @@ function finishCwTimer(id) {
   dropTimer(cwStartKey(id));
   return ms;
 }
+// readCwLast: Последнее время кроссворда через readTimer(cwLastKey).
 function readCwLast(id) { return readTimer(cwLastKey(id)); }
+// clearCwTimer: Стирает старт и финиш таймера кроссворда.
 function clearCwTimer(id) { dropTimer(cwStartKey(id)); dropTimer(cwLastKey(id)); }
+// startQuestTimer: Ставит старт квеста в qStartKey. Повтор без restart не затирает.
 function startQuestTimer(id, restart) {
   if (restart || readTimer(qStartKey(id)) == null) writeTimer(qStartKey(id), Date.now());
 }
+// finishQuestTimer: Фиксирует время квеста в qLastKey и снимает старт.
 function finishQuestTimer(id) {
   var start = readTimer(qStartKey(id));
   var ms = start ? Math.max(0, Date.now() - start) : readTimer(qLastKey(id));
@@ -1116,13 +1277,17 @@ function finishQuestTimer(id) {
   dropTimer(qStartKey(id));
   return ms;
 }
+// readQuestLast: Последнее время квеста через qLastKey.
 function readQuestLast(id) { return readTimer(qLastKey(id)); }
+// clearQuestTimer: Стирает оба ключа таймера квеста. Зовут doWipeLevel.
 function clearQuestTimer(id) { dropTimer(qStartKey(id)); dropTimer(qLastKey(id)); }
+// licenseLabel: Подпись лицензии: разработчик, приобретена или отсутствует.
 function licenseLabel() {
   if (isDev()) return "Разработчик";
   if (isPaid()) return "Приобретена";
   return "Отсутствует";
 }
+// parseEpisodeCode: Достаёт сезон, серию, букву и тизер из кода или заголовка. Нет S/E — null.
 function parseEpisodeCode(code, title) {
   var src = String(code || "") + " " + String(title || "");
   var m = src.match(/s\s*(\d+)\s*e\s*(\d+)([a-z])?/i);
@@ -1131,6 +1296,7 @@ function parseEpisodeCode(code, title) {
   var suffix = m[3] ? m[3].toLowerCase().charCodeAt(0) - 96 : 0;
   return { season: Number(m[1]), episode: Number(m[2]), suffix: suffix, teaser: teaser };
 }
+// displayEpisodeCode: Красивый код серии вроде s01e02a. Без разбора возвращает исходный code.
 function displayEpisodeCode(code, title) {
   var k = parseEpisodeCode(code, title);
   if (!k) return code || "";
@@ -1141,18 +1307,22 @@ function displayEpisodeCode(code, title) {
   if (e.length < 2) e = "0" + e;
   return "s" + s + "e" + e + letter;
 }
+// episodeRank: Число для сортировки серий: сезон, серия, суффикс, тизер. Не серия — null.
 function episodeRank(code, title) {
   var k = parseEpisodeCode(code, title);
   if (!k) return null;
   return k.season * 1000000 + k.episode * 1000 + k.suffix * 10 + k.teaser;
 }
+// isEpisodeItem: Это серия, если kind не чужой и episodeRank разобрал код.
 function isEpisodeItem(item) {
   if (item.kind && item.kind !== "episode") return false;
   return episodeRank(item.code, item.title) != null;
 }
+// alphaTitle: Заголовок без префикса SxEy, для алфавитной сортировки.
 function alphaTitle(item) {
   return String(item.title || "").replace(/s\s*\d+\s*e\s*\d+[a-z]?\s*[—\-:.]?\s*/i, "").replace(/^\s+|\s+$/g, "");
 }
+// applyOrder: Сортирует ленту: az, za, новые или старые. Серии идут своим рангом, остальное по дате.
 function applyOrder(list, mode) {
   var copy = list.slice();
   var i, d;
@@ -1170,6 +1340,7 @@ function applyOrder(list, mode) {
     if (isEpisodeItem(copy[i])) episodes.push(copy[i]);
     else others.push(copy[i]);
   }
+  // byDateTitle: Внутри applyOrder: сначала дата, потом заголовок по-русски. rev переворачивает дату.
   function byDateTitle(a, b, rev) {
     d = String(a.date || "").localeCompare(String(b.date || ""));
     if (d) return rev ? -d : d;
@@ -1207,17 +1378,21 @@ function applyOrder(list, mode) {
   }
   return newest ? result.reverse() : result;
 }
+// channelForCat: Куда вести «на канал»: видео на YouTube, шорты и песни на Shorts, прочее в Telegram.
 function channelForCat(id) {
   if (id === "video") return { href: YT, kind: "yt" };
   if (id === "shorts" || id === "songs") return { href: YT_SHORTS, kind: "yt" };
   return { href: TG, kind: "tg" };
 }
+// formatCode: Бейдж карточки: код серии или KIND_LABEL.
 function formatCode(s) {
   return s.kind === "episode" ? displayEpisodeCode(s.code, s.title) : (KIND_LABEL[s.kind] || s.kind);
 }
+// bySlug: Рассказ из stories по slug. Нет — undefined.
 function bySlug(slug) {
   return stories.find(function (s) { return s.slug === slug; });
 }
+// filtered: Лента дома: фильтр kind и поиск через fold, затем applyOrder по state.sort.
 function filtered() {
   var q = fold(state.q).replace(/^\s+|\s+$/g, "");
   var list = stories.filter(function (s) {
@@ -1231,6 +1406,7 @@ function filtered() {
   return applyOrder(list, state.sort);
 }
 
+// videoCover: Путь обложки ролика: thumb, кадр серии или пусто у фото.
 function videoCover(v) {
   if (v.thumb) return String(v.thumb).replace(/^\//, "").replace(/\?.*$/, "");
   if (v.mediaType === "image") return "";
@@ -1242,13 +1418,16 @@ function videoCover(v) {
   if (v.storySlug) return "thumbs/" + v.storySlug + ".jpg";
   return "";
 }
+// ytRemoteThumb: Запасной кадр YouTube: i.ytimg.com hqdefault.
 function ytRemoteThumb(id) {
   return "https://i.ytimg.com/vi/" + id + "/hqdefault.jpg";
 }
+// coverLast: Последний запас обложки: баннер песни или серии из BANNER.
 function coverLast(kind) {
   if (kind === "song") return BANNER.song;
   return BANNER.episode;
 }
+// yurecCoverErr: Если картинка не встала, шагает на data-fb, потом на data-last. Дальше сдаётся.
 function yurecCoverErr(img) {
   if (!img) return;
   var step = img.getAttribute("data-cover-step") || "0";
@@ -1269,6 +1448,7 @@ function yurecCoverErr(img) {
     img.setAttribute("data-zoom", last);
   }
 }
+// coverImgHtml: Тег img с цепочкой запасных src. Ошибку ловит yurecCoverErr.
 function coverImgHtml(v, cls) {
   var src = videoCover(v);
   if (!src) return "";
@@ -1281,21 +1461,25 @@ function coverImgHtml(v, cls) {
   return html;
 }
 
+// formatRuDate: ISO-дата в ДД.ММ.ГГГГ. Кривой строке отдаёт как есть.
 function formatRuDate(iso) {
   var p = String(iso || "").split("-");
   if (p.length < 3) return iso || "";
   return p[2] + "." + p[1] + "." + p[0];
 }
+// pressTitle: «Выпуск №N от даты» и заголовок, если он есть.
 function pressTitle(issue) {
   var base = "Выпуск №" + issue.number + " от " + formatRuDate(issue.date);
   return issue.headline ? base + " — " + issue.headline : base;
 }
+// sortLabel: Подпись кнопки сортировки: новые, А-Я, Я-А или старые.
 function sortLabel() {
   if (state.sort === "new") return "↑ Новые";
   if (state.sort === "az") return "А↓Я";
   if (state.sort === "za") return "Я↑А";
   return "↓ Старые";
 }
+// cycleSort: Крутит state.sort old→new→az→za и пишет SORT_KEY.
 function cycleSort() {
   var order = ["old", "new", "az", "za"];
   var i = order.indexOf(state.sort);
@@ -1303,33 +1487,41 @@ function cycleSort() {
   try { localStorage.setItem(SORT_KEY, state.sort); } catch (e) {}
 }
 
+// iconSun: SVG солнца для светлой темы в шапке.
 function iconSun() {
   return '<svg class="i" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg>';
 }
+// iconMoon: SVG луны для тёмной темы.
 function iconMoon() {
   return '<svg class="i" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M21 14.5A8.5 8.5 0 1 1 9.5 3 7 7 0 0 0 21 14.5z"/></svg>';
 }
+// iconGear: SVG шестерёнки. Идёт в шапку настроек.
 function iconGear() {
   return '<svg class="i" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06A1.65 1.65 0 0 0 4.68 15a1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06A1.65 1.65 0 0 0 9 4.68a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06A1.65 1.65 0 0 0 19.4 9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>';
 }
+// iconSpark: SVG искры. Мелкий знак в оболочке.
 function iconSpark() {
   return '<svg class="i" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M11.017 2.814a1 1 0 0 1 1.966 0l1.051 5.558a2 2 0 0 0 1.594 1.594l5.558 1.051a1 1 0 0 1 0 1.966l-5.558 1.051a2 2 0 0 0-1.594 1.594l-1.051 5.558a1 1 0 0 1-1.966 0l-1.051-5.558a2 2 0 0 0-1.594-1.594l-5.558-1.051a1 1 0 0 1 0-1.966l5.558-1.051a2 2 0 0 0 1.594-1.594z"/><path d="M20 2v4"/><path d="M22 4h-4"/><circle cx="4" cy="20" r="2"/></svg>';
 }
+// iconBook: SVG закладки: залитая, если on, иначе контур.
 function iconBook(on) {
   if (on) {
     return '<svg class="i" viewBox="0 0 24 24" fill="currentColor" stroke="currentColor" stroke-width="1.5"><path d="M6 3h12a1 1 0 0 1 1 1v17l-7-4-7 4V4a1 1 0 0 1 1-1z"/></svg>';
   }
   return '<svg class="i" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 3h12a1 1 0 0 1 1 1v17l-7-4-7 4V4a1 1 0 0 1 1-1z"/></svg>';
 }
+// navIco: Обёртка svg для иконки дока. path передают снаружи.
 function navIco(inner) {
   return '<span class="navico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">' + inner + "</svg></span>";
 }
 
+// readPillHtml: Кнопка «прочитано» или «не прочитано» с data-read-toggle.
 function readPillHtml(slug) {
   var read = isRead(slug);
   return '<button type="button" class="read-pill' + (read ? "" : " off") + '" data-read-toggle="' + esc(slug) + '">' +
     (read ? "прочитано" : "не прочитано") + "</button>";
 }
+// card: Карточка рассказа: бейдж, плашка прочтения, дата. Ссылка на #/story/.
 function card(s) {
   return '<a class="card" href="#/story/' + esc(s.slug) + '">' +
     '<div class="meta"><span class="meta-left"><span class="badge' + (s.kind === "episode" ? " ep" : "") + '">' + esc(formatCode(s)) + "</span>" +
@@ -1342,9 +1534,12 @@ function card(s) {
     "</a>";
 }
 
+// shell: Каркас экрана: шапка, низ и вкладки. Что видно в доке, решают show*Nav.
 function shell(inner, active, mediaCat, flags) {
   flags = flags || {};
+  // onNav: Внутри shell: класс on у пункта дока, если id совпал с active.
   function onNav(id) { return active === id ? "on" : ""; }
+  // onMedia: Внутри shell: класс on у подвкладки медиа, если id совпал с mediaCat.
   function onMedia(id) { return mediaCat === id ? "on" : ""; }
   var isMedia = active === "videos";
   var sub = "";
@@ -1421,6 +1616,7 @@ function shell(inner, active, mediaCat, flags) {
     '<button type="button" class="totop" id="totop" aria-label="Наверх">↑</button></div>';
 }
 
+// citatOfDay: Цитата на сессию. Не повторяет yurec-citat-last и тут же его переписывает.
 function citatOfDay() {
   if (!CITATS || !CITATS.length) return null;
   if (window._yurecSessionCitat) return window._yurecSessionCitat;
@@ -1441,6 +1637,7 @@ var WALK = [
   { layer: "yard", pin: "pomoyka", title: "Помойка", text: "Три бака слева. Казна двора. Гоша уже смотрит, кто что выбросил. Отсюда холодильник не закрывается.", voice: "quotes/gosha-revel.mp3" },
   { layer: "flat", pin: "fridge", title: "Трёшка", text: "Подъезд пройден. Холодильник нараспашку: капуста, кефир, империя. Можно разуваться. Можно не разуваться.", voice: "quotes/yurec-dlya-svetki.mp3" }
 ];
+// yardHoliday: Правда в новогодние, 23 февраля и весь июль. Для приветствия двора.
 function yardHoliday(d) {
   var m = d.getMonth(), day = d.getDate();
   if (m === 0 && day === 1) return true;
@@ -1448,6 +1645,7 @@ function yardHoliday(d) {
   if (m === 6) return true;
   return false;
 }
+// yardMorning: Короткая фраза дня по календарю. Обычный день зависит от дня недели.
 function yardMorning(d) {
   d = d || new Date();
   var m = d.getMonth(), day = d.getDate();
@@ -1458,6 +1656,7 @@ function yardMorning(d) {
   var week = ["Воскресенье. Двор выходной, Юрец нет.","Понедельник. Сосед уже стучит. Рано.","Вторник. Обычное утро, необычный ор.","Среда. Середина. Рюмка считает себя завтраком.","Четверг. До выходных как до Искровского.","Пятница. Киоск ставит кроссворд посвежее.","Суббота. Помойка богаче, чем в будни."];
   return months[m] + " " + week[d.getDay()];
 }
+// wwwEndings: Концовки игры из yurec-game-endings:id. У crossword ещё читает старый ключ без суффикса.
 function wwwEndings(id) {
   try {
     var raw = localStorage.getItem("yurec-game-endings:" + id);
@@ -1466,21 +1665,25 @@ function wwwEndings(id) {
     return Array.isArray(arr) && arr.length > 0;
   } catch (e) { return false; }
 }
+// wwwWins: Объект побед из JSON по ключу. Битый — пустой объект.
 function wwwWins(key) {
   try {
     var raw = JSON.parse(localStorage.getItem(key) || "{}");
     return raw && typeof raw === "object" ? raw : {};
   } catch (e) { return {}; }
 }
+// readWall: Записки стены из yurec-wall. Не массив — пусто.
 function readWall() {
   try {
     var raw = JSON.parse(localStorage.getItem("yurec-wall") || "[]");
     return Array.isArray(raw) ? raw : [];
   } catch (e) { return []; }
 }
+// writeWall: Пишет yurec-wall, не длиннее 40 записей.
 function writeWall(list) {
   try { localStorage.setItem("yurec-wall", JSON.stringify(list.slice(0, 40))); } catch (e) {}
 }
+// takeShout: Один выкрик за сессию, если тур уже был. Смотрит чтения, достижения, лицензию и игры.
 function takeShout() {
   try {
     if (sessionStorage.getItem("yurec-shout-seen") === "1") return "";
@@ -1549,6 +1752,7 @@ function takeShout() {
   } catch (e8) {}
   return pick.text;
 }
+// maybeShout: Показывает плашку выкрика, кроме экранов матча. Повторно не ставит, если #shout-pop уже есть.
 function maybeShout() {
   var r = route();
   if (r.indexOf("/game/av") === 0 || r.indexOf("/game/ark") === 0 || r.indexOf("/game/yt") === 0 || r.indexOf("/game/sto") === 0) return;
@@ -1566,6 +1770,7 @@ function maybeShout() {
   var timer = setTimeout(function () { if (b.parentNode) b.parentNode.removeChild(b); }, 10000);
   document.body.appendChild(b);
 }
+// readPostcard: Настройки открытки из yurec-postcard: шрифт, текст, фото, формат, путь. Дыры заполняет сама.
 function readPostcard() {
   var d = { on: true, font: "random", textMode: "day", customText: "", image: "speaker", customImage: "", format: "jpg", path: "Yurec_Xuec", paper: "random", pattern: "random", roll: 1, quote: 100, author: 100, caption: 100, stamp: 100, photo: 100, plate: 100, frame: 100 };
   try {
@@ -1593,6 +1798,7 @@ function readPostcard() {
   } catch (e) {}
   return d;
 }
+// postNum: Число открытки в границах min и max. Мусор становится 100.
 function postNum(v, min, max) {
   var n = Number(v);
   if (!n || isNaN(n)) return 100;
@@ -1601,12 +1807,14 @@ function postNum(v, min, max) {
   if (n > max) return max;
   return n;
 }
+// cleanPostPath: Чистит папку открытки: без .. и чужих знаков, не длиннее 80. Пусто — Yurec_Xuec.
 function cleanPostPath(raw) {
   var s = String(raw || "").replace(/\\/g, "/").trim().replace(/^\/+/, "").replace(/\.\./g, "");
   s = s.replace(/[^0-9A-Za-zА-Яа-яЁё _./-]/g, "").replace(/\/+/g, "/").replace(/\/$/, "");
   s = s.slice(0, 80).trim();
   return s || "Yurec_Xuec";
 }
+// writePostcard: Накладывает patch на yurec-postcard. Путь прогоняет через cleanPostPath.
 function writePostcard(patch) {
   var d = readPostcard();
   var k;
@@ -1621,9 +1829,11 @@ function writePostcard(patch) {
   }
   return d;
 }
+// postFolder: Папка Pictures/ плюс путь открытки. Для подписи в настройках и шаринга.
 function postFolder(prefs) {
   return "Pictures/" + cleanPostPath((prefs || readPostcard()).path);
 }
+// postRng: Генератор 0..1 от зерна. Один и тот же seed даёт ту же открытку.
 function postRng(seed) {
   var s = seed >>> 0 || 1;
   return function () {
@@ -1631,7 +1841,9 @@ function postRng(seed) {
     return s / 4294967296;
   };
 }
+// postOne: Случайный элемент списка от rng. Зовут сборку открытки.
 function postOne(list, rng) { return list[Math.floor(rng() * list.length)]; }
+// postRound: Скруглённый прямоугольник на canvas. Общая обводка карточки.
 function postRound(ctx, x, y, w, h, r) {
   var rr = Math.min(r, w / 2, h / 2);
   ctx.beginPath();
@@ -1642,9 +1854,11 @@ function postRound(ctx, x, y, w, h, r) {
   ctx.arcTo(x, y, x + w, y, rr);
   ctx.closePath();
 }
+// postWrap: Режет текст на строки по ширине. Длинное слово дробит pushChunks.
 function postWrap(ctx, text, max) {
   var words = String(text || "").split(/\s+/);
   var lines = [], line = "", i, w, tryLine, cur, ch, next;
+  // pushChunks: Внутри postWrap: слово шире колонки режется по буквам.
   function pushChunks(word) {
     if (ctx.measureText(word).width <= max) { lines.push(word); return; }
     cur = "";
@@ -1668,6 +1882,7 @@ function postWrap(ctx, text, max) {
   if (line) lines.push(line);
   return lines.length ? lines : [String(text || "")];
 }
+// postPattern: Узор фона открытки по имени: звёзды и остальные заливки. Рисует в текущий ctx.
 function postPattern(ctx, name, ink, rng) {
   var i, x, y;
   ctx.save();
@@ -1721,11 +1936,13 @@ function postPattern(ctx, name, ink, rng) {
   }
   ctx.restore();
 }
+// postCover: Фото на всю рамку с обрезкой по центру, без полей.
 function postCover(ctx, img, x, y, w, h) {
   var s = Math.max(w / img.width, h / img.height);
   var dw = img.width * s, dh = img.height * s;
   ctx.drawImage(img, x + (w - dw) / 2, y + (h - dh) / 2, dw, dh);
 }
+// postContainFrame: Вписывает фото в пределы, сохраняя пропорции. photoK меняет масштаб.
 function postContainFrame(img, photoK) {
   var maxW = Math.min(980, Math.round(920 * Math.max(0.55, photoK)));
   var maxH = Math.min(760, Math.round(700 * Math.max(0.55, photoK)));
@@ -1736,12 +1953,14 @@ function postContainFrame(img, photoK) {
   if (h < 120) h = 120;
   return { w: w, h: h };
 }
+// postHits: Точка близко к прямоугольнику. Нужно, чтобы штамп не сел на лицо.
 function postHits(x, y, rect, r, pad) {
   var nx = Math.max(rect.x - pad, Math.min(x, rect.x + rect.w + pad));
   var ny = Math.max(rect.y - pad, Math.min(y, rect.y + rect.h + pad));
   var dx = x - nx, dy = y - ny;
   return dx * dx + dy * dy < (r + 4) * (r + 4);
 }
+// postStampSpot: Ищет место для штампа вокруг фото, где postHits ещё молчит.
 function postStampSpot(rng, plate, photo, r, inset) {
   var cands = [];
   if (photo) {
@@ -1766,6 +1985,7 @@ function postStampSpot(rng, plate, photo, r, inset) {
   }
   return [Math.max(r + 16, inset + 24), Math.max(r + 16, inset + 24)];
 }
+// paintPostcard: Рисует всю открытку: бумага, узор, фото, текст, штамп. Зерно держит вид.
 function paintPostcard(ctx, img, text, speaker, prefs, seed, scene) {
   var papers = [
     { id: "night", a: "#14110c", b: "#3a2a16", ink: "#f6f0e4", mute: "#e8c547", stamp: "#c43b6e" },
@@ -1889,6 +2109,7 @@ function paintPostcard(ctx, img, text, speaker, prefs, seed, scene) {
   ctx.textAlign = "right";
   ctx.fillText("Жизнь Юрца", 1080 - inset - 28, 1440 - inset - Math.round(capPx * 0.32));
 }
+// charPhotoSrc: Путь фото героя из CHARACTERS. Нет фото — пустая строка.
 function charPhotoSrc(id) {
   var i;
   for (i = 0; i < CHARACTERS.length; i++) {
@@ -1896,23 +2117,29 @@ function charPhotoSrc(id) {
   }
   return "";
 }
+// yurecFaceSrc: Лицо Юрца: roll 0 — карточка героя, иначе postcards/face-N.
 function yurecFaceSrc(roll) {
   var n = Math.abs(Number(roll) || 1) % 7;
   if (n === 0) return charPhotoSrc("yurec");
   return "postcards/face-" + n + ".jpg";
 }
+// postSceneSrc: Фон сцены postcards/scene-1..4 от зерна.
 function postSceneSrc(seed) {
   return "postcards/scene-" + ((Math.abs(seed) % 4) + 1) + ".jpg";
 }
+// postImageSrc: Какое фото ляжет на открытку: ничьё, своё, Юрец или герой реплики.
 function postImageSrc(prefs, speakerId) {
   if (prefs.image === "none") return "";
   if (prefs.image === "custom") return prefs.customImage || "";
   if (prefs.image === "yurec" || speakerId === "yurec") return yurecFaceSrc(prefs.roll);
   return charPhotoSrc(speakerId) || yurecFaceSrc(prefs.roll);
 }
+// loadPostPair: Грузит две картинки и зовёт done. Битый src не роняет вторую.
 function loadPostPair(a, b, done) {
   var left = 2, ia = null, ib = null;
+  // fin: Внутри loadPostPair: когда обе попытки кончились, зовёт done.
   function fin() { if (--left <= 0) done(ia, ib); }
+  // one: Внутри loadPostPair: одна картинка. Ошибка всё равно зовёт fin.
   function one(src, set) {
     if (!src) { fin(); return; }
     var im = new Image();
@@ -1923,10 +2150,12 @@ function loadPostPair(a, b, done) {
   one(a, function (im) { ia = im; });
   one(b, function (im) { ib = im; });
 }
+// postBody: Текст открытки: свой, если режим custom и строка не пустая, иначе цитата дня.
 function postBody(prefs, dayText) {
   if (prefs.textMode === "custom" && String(prefs.customText || "").trim()) return String(prefs.customText).trim();
   return dayText;
 }
+// shrinkPostFile: Ужимает выбранный файл в jpeg через canvas и отдаёт data-url в done.
 function shrinkPostFile(file, done) {
   var reader = new FileReader();
   reader.onload = function () {
@@ -1948,6 +2177,7 @@ function shrinkPostFile(file, done) {
   reader.onerror = function () { done(""); };
   reader.readAsDataURL(file);
 }
+// drawPostPreview: Рисует превью #post-preview из текущих настроек. Зовут bindPostcard.
 function drawPostPreview() {
   var canvas = document.getElementById("post-preview");
   if (!canvas || !canvas.getContext) return;
@@ -1962,13 +2192,16 @@ function drawPostPreview() {
     paintPostcard(ctx, img, body, "Юрец", prefs, seed, scene);
   });
 }
+// postChip: Кнопка-чип открытки. Класс on, если значение уже выбрано.
 function postChip(key, val, label, cur) {
   return '<button type="button" class="post-chip' + (cur === val ? " on" : "") + '" data-post="' + key + '" data-val="' + val + '">' + label + "</button>";
 }
+// postScaleRow: Ползунок масштаба с подписью процентов.
 function postScaleRow(key, label, min, max, val) {
   return '<label class="post-scale"><span>' + label + ' <b data-scale-lab="' + key + '">' + val + '%</b></span>' +
     '<input type="range" min="' + min + '" max="' + max + '" value="' + val + '" data-scale="' + key + '" /></label>';
 }
+// postcardSettingsHtml: Карточка «Открытка» в настройках: чипы, путь, ползунки.
 function postcardSettingsHtml() {
   var p = readPostcard();
   var html = '<section class="set-card" data-tour="set-post">' +
@@ -2046,6 +2279,7 @@ function postcardSettingsHtml() {
   "</section>";
   return html;
 }
+// bindPostcard: Клики чипов, ползунки и файл фото пишут yurec-postcard и зовут drawPostPreview.
 function bindPostcard() {
   var nodes = document.querySelectorAll("[data-post]");
   var i;
@@ -2109,6 +2343,7 @@ function bindPostcard() {
   }
   drawPostPreview();
 }
+// sharePostcard: Собирает jpg или png и отдаёт нативу либо скачивает. forceRandom мешает зерно.
 function sharePostcard(text, speaker, speakerId, done, forceRandom) {
   var prefs = readPostcard();
   if (forceRandom) {
@@ -2136,6 +2371,7 @@ function sharePostcard(text, speaker, speakerId, done, forceRandom) {
   var body = postBody(prefs, text);
   var ext = prefs.format === "png" ? "png" : "jpg";
   var mime = ext === "png" ? "image/png" : "image/jpeg";
+  // finish: Внутри sharePostcard: blob в файл или savePostcard. Пустой blob — fail.
   function finish(blob) {
     if (!blob) { if (done) done("fail"); return; }
     var reader = new FileReader();
@@ -2174,6 +2410,7 @@ function sharePostcard(text, speaker, speakerId, done, forceRandom) {
     };
     reader.readAsDataURL(blob);
   }
+  // paint: Внутри sharePostcard: рисует открытку и кладёт её в blob. Это не роутер paint.
   function paint(img, scene) {
     paintPostcard(ctx, img, body, speaker, prefs, seed, scene);
     canvas.toBlob(finish, mime, ext === "png" ? undefined : 0.92);
@@ -2182,6 +2419,7 @@ function sharePostcard(text, speaker, speakerId, done, forceRandom) {
   var src = postImageSrc(prefs, speakerId);
   loadPostPair(src, postSceneSrc(seed), paint);
 }
+// widgetPostcard: Открытка для виджета: цитата дня или свой текст, затем sharePostcard.
 function widgetPostcard(text, speaker) {
   var day = citatOfDay();
   var line = String(text || (day && day.text) || "").replace(/^\s+|\s+$/g, "");
@@ -2196,6 +2434,7 @@ function widgetPostcard(text, speaker) {
     }
   }, true);
 }
+// lockCopy: Снимает выделение вне полей ввода. Копировать можно только текст рассказа и input.
 function lockCopy() {
   document.addEventListener("selectionchange", function () {
     var sel = window.getSelection();
@@ -2212,6 +2451,7 @@ function lockCopy() {
     e.preventDefault();
   });
 }
+// playWalkVoice: Голос прогулки, если SOUND не выключен. Один Audio на всё окно.
 function playWalkVoice(src) {
   try { if (localStorage.getItem("yurec-sound") === "0") return; } catch (e) {}
   if (!src) return;
@@ -2221,6 +2461,7 @@ function playWalkVoice(src) {
     window._walkAudio.play().catch(function () {});
   } catch (e2) {}
 }
+// renderWall: Экран стены подъезда из yurec-wall. Назад ведёт к героям.
 function renderWall() {
   var notes = readWall();
   var html = '<a class="back" href="#/characters">← К героям</a>';
@@ -2234,6 +2475,7 @@ function renderWall() {
   html += '</ul><form id="wall-form"><input id="wall-in" maxlength="120" placeholder="Написать мелом…" /><button type="submit">Мел</button></form></section>';
   return shell(html, "chars");
 }
+// bindWall: Форма стены: режет пробелы, пишет yurec-wall и перерисовывает.
 function bindWall() {
   var form = document.getElementById("wall-form");
   if (form) form.addEventListener("submit", function (e) {
@@ -2252,10 +2494,12 @@ function bindWall() {
     paint();
   });
 }
+// renderParadnaya: Полноэкранный iframe game/paradnaya. Назад — на стену.
 function renderParadnaya() {
   var v = (APP && APP.version) ? APP.version : "";
   return '<div class="paradnaya-page"><a class="paradnaya-back" href="#/wall">← К стене</a><iframe class="paradnaya-frame" src="game/paradnaya.html' + (v ? ("?v=" + v) : "") + '" title="Парадная из нулевых"></iframe></div>';
 }
+// renderHome: Главная: продолжить LAST_KEY, приветствие, цитата дня и открытка.
 function renderHome() {
   var list = filtered();
   var last = null;
@@ -2304,6 +2548,7 @@ function renderHome() {
   return shell(html, "home");
 }
 
+// parseSms: Режет текст SMS на вступление и реплики. Формат строки смотрит по началу.
 function parseSms(body) {
   var lines = String(body || "").split("\n");
   var intro = [];
@@ -2332,6 +2577,7 @@ function parseSms(body) {
 
 var storyFind = { slug: "", q: "", i: 0, n: 0 };
 
+// markEsc: Подсветка поиска в куске текста через fold. Нет запроса — просто esc.
 function markEsc(text, q, acc) {
   var raw = String(text || "");
   if (!q) return esc(raw);
@@ -2411,10 +2657,12 @@ var STORY_PLACES = [
   "Ленты"
 ].slice().sort(function (a, b) { return b.length - a.length; });
 
+// isStoryLetter: Буква или цифра, включая ё. Граница слова для мест в тексте.
 function isStoryLetter(ch) {
   return /[A-Za-zА-Яа-яЁё0-9]/.test(ch || "");
 }
 
+// collectPlaceRanges: Диапазоны имён мест из STORY_PLACES, не задевая середину слова.
 function collectPlaceRanges(text) {
   var used = [];
   var i;
@@ -2442,6 +2690,7 @@ function collectPlaceRanges(text) {
   return out;
 }
 
+// collectQuoteRanges: Диапазоны «ёлочек» и прямых кавычек. Их потом рисуют курсивом.
 function collectQuoteRanges(text) {
   var out = [];
   var re = /«[^»]{1,500}»|"[^"]{1,500}"/g;
@@ -2452,6 +2701,7 @@ function collectQuoteRanges(text) {
   return out;
 }
 
+// isSceneHead: Абзац-шапка сцены: короткий, без тире и без глаголов речи.
 function isSceneHead(p) {
   var s = String(p || "").replace(/^\s+|\s+$/g, "");
   if (!s || s.indexOf("\n") >= 0 || s.length > 92 || s.length < 4 || s.charAt(0) === "—") return false;
@@ -2462,6 +2712,7 @@ function isSceneHead(p) {
   return false;
 }
 
+// inRange: Индекс диапазона, куда целиком попал кусок. Мимо — минус один.
 function inRange(ranges, a, b) {
   var i;
   for (i = 0; i < ranges.length; i++) {
@@ -2470,6 +2721,7 @@ function inRange(ranges, a, b) {
   return -1;
 }
 
+// formatEsc: HTML абзаца: поиск, курсив цитат и жирные места. Счёт попаданий копит acc.
 function formatEsc(raw, q, acc) {
   var text = String(raw || "");
   var marks = [];
@@ -2490,6 +2742,7 @@ function formatEsc(raw, q, acc) {
   var places = collectPlaceRanges(text);
   var bounds = { 0: 1 };
   bounds[text.length] = 1;
+  // addB: Внутри formatEsc: ставит границы разреза текста в словарь bounds.
   function addB(a, b) { bounds[a] = 1; bounds[b] = 1; }
   var r;
   for (r = 0; r < marks.length; r++) addB(marks[r][0], marks[r][1]);
@@ -2520,6 +2773,7 @@ function formatEsc(raw, q, acc) {
   return html;
 }
 
+// storyBodyHtml: Тело рассказа: SMS отдельно, сцены и абзацы через formatEsc.
 function storyBodyHtml(s, q, cur) {
   var acc = { n: 0, cur: cur || 0 };
   var html = "";
@@ -2557,6 +2811,7 @@ function storyBodyHtml(s, q, cur) {
   return html;
 }
 
+// jumpToFind: Прокручивает читалку к текущей mark.find-cur.
 function jumpToFind() {
   var el = document.querySelector("mark.find-cur");
   if (!el) el = document.querySelector('mark[data-find="' + storyFind.i + '"]');
@@ -2569,6 +2824,7 @@ function jumpToFind() {
   if (next > max) next = max;
   reader.scrollTop = next;
 }
+// applyStoryFind: Пересобирает тело с подсветкой и прыгает к совпадению. Номер крутится по кругу.
 function applyStoryFind() {
   var body = $("#body");
   var s = bySlug(storyFind.slug);
@@ -2592,6 +2848,7 @@ function applyStoryFind() {
   }
 }
 
+// readFontSize: Кегль из FONT_KEY, от 8 до 32. Мусор становится 19.
 function readFontSize() {
   var n = 19;
   try { n = Number(localStorage.getItem(FONT_KEY) || 19); } catch (e) {}
@@ -2599,6 +2856,7 @@ function readFontSize() {
   return Math.round(n);
 }
 
+// readFontSource: Откуда кегль: slider, keys или reset. Ключ yurec-font-src.
 function readFontSource() {
   var s = "reset";
   try { s = localStorage.getItem("yurec-font-src") || "reset"; } catch (e) {}
@@ -2606,6 +2864,7 @@ function readFontSource() {
   return s;
 }
 
+// readFontFace: Гарнитура из yurec-font-face. Нет в списке — default.
 function readFontFace() {
   var id = "default";
   try { id = localStorage.getItem("yurec-font-face") || "default"; } catch (e) {}
@@ -2614,6 +2873,7 @@ function readFontFace() {
   for (i = 0; i < faces.length; i++) if (faces[i].id === id) return faces[i];
   return faces[0];
 }
+// fontFaces: Список гарнитур читалки: id, подпись и stack. Сюда добавлять новый шрифт.
 function fontFaces() {
   return [
     { id: "default", label: "Стандартный", stack: '"Noto Serif", Georgia, serif' },
@@ -2630,6 +2890,7 @@ function fontFaces() {
     { id: "comic", label: "Comic", stack: '"Comic Sans MS", "Yurec Comic", "Comic Sans", cursive' }
   ];
 }
+// writeFontFace: Пишет yurec-font-face, только если id есть в fontFaces.
 function writeFontFace(id) {
   var face = readFontFace();
   var faces = fontFaces(), i;
@@ -2637,6 +2898,7 @@ function writeFontFace(id) {
   try { localStorage.setItem("yurec-font-face", face.id); } catch (e) {}
   return face;
 }
+// writeFontSize: Пишет FONT_KEY и yurec-font-src. reset всегда ставит 19.
 function writeFontSize(n, src) {
   var next = src === "reset" ? 19 : Math.max(8, Math.min(32, Math.round(Number(n) || 19)));
   try {
@@ -2646,6 +2908,7 @@ function writeFontSize(n, src) {
   return next;
 }
 
+// renderStory: Экран рассказа: шапка, тело, закладка, шрифт и оффлайн. Нет slug — пустая заглушка.
 function renderStory(slug) {
   var s = bySlug(slug);
   if (!s) return shell('<p class="empty">Этого рассказа нет. <a href="#/">Назад</a></p>', "home");
@@ -2723,6 +2986,7 @@ function renderStory(slug) {
     '<button type="button" class="totop" id="totop" aria-label="Наверх">↑</button></div>';
 }
 
+// mediaCats: Плитки архива: видео, шорты, песни, газета и остальные. Картинки лежат в media/.
 function mediaCats() {
   return [
     { id: "video", kind: "episode", label: "Видео", kicker: "Радуга", image: "media/tile-video.jpg", hint: "серии" },
@@ -2733,6 +2997,7 @@ function mediaCats() {
     { id: "other", kind: "other", label: "Другое", kicker: "Альбом", image: "media/tile-other.jpg", hint: "приколы" }
   ];
 }
+// mediaByCat: Ролики videos, чей kind совпал с плиткой. Чужой id — пустой список.
 function mediaByCat(id) {
   var cat = null, i, list = [];
   var cats = mediaCats();
@@ -2742,6 +3007,7 @@ function mediaByCat(id) {
   for (i = 0; i < videos.length; i++) if (videos[i].kind === cat.kind) list.push(videos[i]);
   return list;
 }
+// ruMediaCount: Склонение счётчика плитки: серии, шорты, песни, выпуски.
 function ruMediaCount(n, id) {
   if (id === "video") return n === 1 ? "1 серия" : (n < 5 ? n + " серии" : n + " серий");
   if (id === "shorts") return n === 1 ? "1 шортс" : n + " шортсов";
@@ -2750,13 +3016,16 @@ function ruMediaCount(n, id) {
   if (id === "call") return n === 1 ? "1 звонок" : (n < 5 ? n + " звонка" : n + " звонков");
   return n === 1 ? "1 прикол" : (n < 5 ? n + " прикола" : n + " приколов");
 }
+// applyMediaOrder: Тот же applyOrder, что у ленты, для роликов.
 function applyMediaOrder(list) {
   return applyOrder(list, state.sort);
 }
+// matchTitle: Поиск по заголовку, коду и kicker через fold.
 function matchTitle(item, q) {
   if (!q) return true;
   return fold((item.title || "") + " " + (item.code || "") + " " + (item.kicker || "")).indexOf(q) !== -1;
 }
+// searchMediaList: Фильтрует список медиа строкой state.mq. Пустой запрос отдаёт всё.
 function searchMediaList(list) {
   var q = fold(state.mq || "").replace(/^\s+|\s+$/g, "");
   if (!q) return list;
@@ -2764,14 +3033,17 @@ function searchMediaList(list) {
   for (var i = 0; i < list.length; i++) if (matchTitle(list[i], q)) out.push(list[i]);
   return out;
 }
+// ytUrl: Ссылка YouTube: shorts или watch, по kind.
 function ytUrl(v) {
   if (v.kind === "short") return "https://www.youtube.com/shorts/" + v.id;
   return "https://www.youtube.com/watch?v=" + v.id;
 }
+// isPhoto: Ролик на самом деле фото: mediaType image.
 function isPhoto(v) {
   return v.mediaType === "image";
 }
 
+// renderMediaHub: Хаб #/videos: поиск и плитки разделов.
 function renderMediaHub() {
   var q = fold(state.mq || "").replace(/^\s+|\s+$/g, "");
   var html = '<p class="kicker">Архив Шотмана</p><h2 style="font-size:28px;margin-top:6px">Медиа</h2>' +
@@ -2804,6 +3076,7 @@ function renderMediaHub() {
   return shell(html, "videos");
 }
 
+// renderMediaCard: Карточка ролика, фото или выпуска газеты. У выпуска своя ссылка на #/press/.
 function renderMediaCard(v, i) {
   if (v.pages) {
     return '<a class="vcard issue-card' + (i % 2 ? " zebra" : "") + '" href="#/press/' + esc(v.id) + '">' +
@@ -2840,6 +3113,7 @@ function renderMediaCard(v, i) {
   return html;
 }
 
+// renderVideos: Раздел медиа по catId. Без id зовёт хаб. Сортировка и канал сверху.
 function renderVideos(catId) {
   if (!catId) return renderMediaHub();
   var cats = mediaCats();
@@ -2870,6 +3144,7 @@ function renderVideos(catId) {
   return shell(html, "videos", catId);
 }
 
+// renderPressIssue: Один выпуск: страницы и подписи. Нет id — заглушка и ссылка к газете.
 function renderPressIssue(id) {
   var issue = null, i;
   for (i = 0; i < PRESS.length; i++) if (String(PRESS[i].id) === String(id)) issue = PRESS[i];
@@ -2895,6 +3170,7 @@ function renderPressIssue(id) {
   return shell(html, "videos", "press");
 }
 
+// bindPress: Листание выпуска: кнопки и свайп. Внутри show, applyPage и указатели.
 function bindPress() {
   var id = decodeURIComponent((route().split("/")[2] || "").split("?")[0]);
   var issue = null, i;
@@ -2903,6 +3179,7 @@ function bindPress() {
   var n = issue.pages.length;
   var page = 0;
   var x0 = 0, y0 = 0, dx = 0, dy = 0, dragging = false, swiped = false, flipping = false;
+  // show: Внутри bindPress: смена страницы с анимацией переворота. Без dir листает сразу.
   function show(idx, dir) {
     if (idx < 0 || idx >= n) return;
     var img = $("#pager-img");
@@ -2923,6 +3200,7 @@ function bindPress() {
     page = idx;
     applyPage();
   }
+  // applyPage: Внутри bindPress: подставляет src, номер и подпись текущей полосы.
   function applyPage() {
     var p = issue.pages[page];
     var src = String(p.src || "").replace(/^\//, "");
@@ -2960,8 +3238,11 @@ function bindPress() {
   var pager = $("#pager");
   var img = $("#pager-img");
   if (img) img.removeAttribute("data-zoom");
+  // ptrStart: Внутри bindPress: начало жеста, запоминает точку.
   function ptrStart(x, y) { dragging = true; swiped = false; x0 = x; y0 = y; dx = 0; dy = 0; }
+  // ptrMove: Внутри bindPress: копит сдвиг, пока палец на полосе.
   function ptrMove(x, y) { if (!dragging) return; dx = x - x0; dy = y - y0; }
+  // ptrEnd: Внутри bindPress: горизонтальный сдвиг больше 40 листает полосу.
   function ptrEnd() {
     if (!dragging) return;
     dragging = false;
@@ -2997,6 +3278,7 @@ function bindPress() {
   });
 }
 
+// burstFireworks: Салют поверх экрана. Слушает событие после оплаты. Старый слой снимает.
 function burstFireworks() {
   try {
     var root = document.getElementById("fw-dom");
@@ -3033,6 +3315,7 @@ function burstFireworks() {
   } catch (e) {}
 }
 
+// burstRain: Дождь поверх экрана. Его шлёт hideAdmin и сбросы.
 function burstRain() {
   try {
     var root = document.getElementById("rain-dom");
@@ -3060,6 +3343,7 @@ function burstRain() {
   } catch (e) {}
 }
 
+// burstMatrix: Матрица поверх экрана. Её включает открытие админки.
 function burstMatrix() {
   try {
     var old = document.getElementById("matrix-dom");
@@ -3116,7 +3400,9 @@ var achShowing = false;
 
 var ACH_META_KEY = "yurec-ach-meta";
 var ACH_BASE_KEY = "yurec-ach-base";
+// emptyAchMeta: Пустые мета-достижения: флаги, счёт цитат, герои, увиденное и повторы.
 function emptyAchMeta() { return { f: {}, quotes: 0, chars: {}, seen: [], replay: {} }; }
+// readAchMeta: Мета из ACH_META_KEY. Дыры заменяет пустыми полями, не падает.
 function readAchMeta() {
   try {
     var raw = JSON.parse(localStorage.getItem(ACH_META_KEY) || "{}");
@@ -3129,9 +3415,11 @@ function readAchMeta() {
     };
   } catch (e) { return emptyAchMeta(); }
 }
+// writeAchMeta: Пишет ACH_META_KEY целиком.
 function writeAchMeta(m) {
   try { localStorage.setItem(ACH_META_KEY, JSON.stringify(m)); } catch (e) {}
 }
+// noteAchFlag: Ставит время флага, если его ещё не было, и пересчитывает достижения.
 function noteAchFlag(id) {
   var m = readAchMeta();
   if (!m.f[id]) {
@@ -3140,12 +3428,14 @@ function noteAchFlag(id) {
   }
   evaluateAchievements();
 }
+// noteAchQuote: Плюс один к счётчику прослушанных цитат и пересчёт.
 function noteAchQuote() {
   var m = readAchMeta();
   m.quotes = (m.quotes || 0) + 1;
   writeAchMeta(m);
   evaluateAchievements();
 }
+// noteAchChar: Первый заход к герою пишет время в мета и пересчитывает.
 function noteAchChar(id) {
   if (!id) return;
   var m = readAchMeta();
@@ -3155,6 +3445,7 @@ function noteAchChar(id) {
   }
   evaluateAchievements();
 }
+// noteAchVisit: Визит маршрута: флаги экранов и первый заход в карточку героя. Удерживает yurec-ach-hold.
 function noteAchVisit(path) {
   var p = String(path || "").split("?")[0];
   if (p.length > 1 && p.charAt(p.length - 1) === "/") p = p.slice(0, -1);
@@ -3185,39 +3476,47 @@ function noteAchVisit(path) {
   }
 }
 
+// achSrc: Путь картинки достижения с ?v= версии, чтобы WebView не держал старый кэш.
 function achSrc(id) {
   var v = (APP && APP.version) ? APP.version : "";
   var p = (id === "cover" || id === "locked") ? ("achievements/" + id + ".jpg") : ("achievements/" + id + ".jpg");
   return p + (v ? ("?v=" + v) : "");
 }
+// readAchStore: Открытые достижения из ACH_KEY. Битый JSON — пустой объект.
 function readAchStore() {
   try {
     var raw = JSON.parse(localStorage.getItem(ACH_KEY) || "{}");
     return raw && typeof raw === "object" ? raw : {};
   } catch (e) { return {}; }
 }
+// writeAchStore: Пишет ACH_KEY.
 function writeAchStore(s) {
   try { localStorage.setItem(ACH_KEY, JSON.stringify(s)); } catch (e) {}
 }
+// isAchPeek: Режим «все открыты» на сессию: PEEK_KEY в sessionStorage.
 function isAchPeek() {
   try { return sessionStorage.getItem(PEEK_KEY) === "1"; } catch (e) { return false; }
 }
+// setAchPeek: Включает или снимает PEEK_KEY. Это подгляд, не настоящая запись.
 function setAchPeek(on) {
   try {
     if (on) sessionStorage.setItem(PEEK_KEY, "1");
     else sessionStorage.removeItem(PEEK_KEY);
   } catch (e) {}
 }
+// isAchieved: Достижение открыто в сторе или включён подгляд.
 function isAchieved(id) {
   if (isAchPeek()) return true;
   return !!readAchStore()[id];
 }
+// achCount: Сколько пунктов ACH_ITEMS уже открыто. Подгляд считает все.
 function achCount() {
   if (isAchPeek()) return ACH_ITEMS.length;
   var s = readAchStore(), n = 0, i;
   for (i = 0; i < ACH_ITEMS.length; i++) if (s[ACH_ITEMS[i].id]) n++;
   return n;
 }
+// wipeAchievements: Стирает прогресс зашкваров и связанные ключи, но помнит базу для «с нуля».
 function wipeAchievements() {
   var ends = {};
   var buckets = ["day", "olimpik", "tsar", "mirage", "dinner", "crossword"];
@@ -3263,6 +3562,7 @@ function wipeAchievements() {
     sessionStorage.removeItem(PEEK_KEY);
   } catch (e4) {}
 }
+// endingsRaw: Сырые концовки yurec-game-endings:id. Для day ещё переносит старый ключ.
 function endingsRaw(id) {
   try {
     if (id === "day" && !localStorage.getItem("yurec-game-endings:day")) {
@@ -3273,6 +3573,7 @@ function endingsRaw(id) {
     return Array.isArray(raw) ? raw : [];
   } catch (e) { return []; }
 }
+// achBase: Снимок базы ACH_BASE_KEY версии 1. Нет или чужая версия — null.
 function achBase() {
   try {
     var raw = JSON.parse(localStorage.getItem(ACH_BASE_KEY) || "null");
@@ -3280,6 +3581,7 @@ function achBase() {
     return raw;
   } catch (e) { return null; }
 }
+// endingsOf: Концовки с учётом базы: старые плюс новые после сброса. Для условий достижений.
 function endingsOf(id) {
   var cur = endingsRaw(id);
   var b = achBase();
@@ -3294,6 +3596,7 @@ function endingsOf(id) {
   for (i = 0; i < extra; i++) fresh.push("~" + i);
   return fresh;
 }
+// noteAchReplay: Плюс повтор прохождения корзины, только если база уже есть.
 function noteAchReplay(bucket) {
   if (!bucket || !achBase()) return;
   var m = readAchMeta();
@@ -3302,6 +3605,7 @@ function noteAchReplay(bucket) {
   writeAchMeta(m);
   evaluateAchievements();
 }
+// noteAchSeen: Помечает рассказ увиденным после базы. Повтор того же slug не считает.
 function noteAchSeen(slug) {
   if (!slug || !achBase()) return;
   var m = readAchMeta();
@@ -3311,10 +3615,12 @@ function noteAchSeen(slug) {
   writeAchMeta(m);
   evaluateAchievements();
 }
+// noteAchRedo: Повтор флага после базы. Без базы молчит, чтобы не выдать старое за новое.
 function noteAchRedo(id) {
   if (!id || !achBase()) return;
   noteAchFlag(id);
 }
+// achLossCount: Сумма поражений из yurec-av-stats и yurec-ark-stats.
 function achLossCount() {
   var n = 0, k;
   try {
@@ -3325,6 +3631,7 @@ function achLossCount() {
   } catch (e) {}
   return n;
 }
+// liveWins: Победы минус то, что уже было в базе. Для достижений «после сброса».
 function liveWins(key, prev) {
   var cur = winsOf(key);
   if (!prev) return cur;
@@ -3335,21 +3642,25 @@ function liveWins(key, prev) {
   }
   return out;
 }
+// winsOf: Объект побед по ключу. Пустой или битый — {}.
 function winsOf(key) {
   try {
     var raw = JSON.parse(localStorage.getItem(key) || "{}");
     return raw && typeof raw === "object" ? raw : {};
   } catch (e) { return {}; }
 }
+// achLs: Строка localStorage или пусто. Мелочь для условий достижений.
 function achLs(key) {
   try { return localStorage.getItem(key) || ""; } catch (e) { return ""; }
 }
+// achArr: JSON-массив по ключу. Не массив — пусто.
 function achArr(key) {
   try {
     var raw = JSON.parse(localStorage.getItem(key) || "[]");
     return Array.isArray(raw) ? raw : [];
   } catch (e) { return []; }
 }
+// achMax: Максимум поля в массиве объектов. Нет чисел — 0.
 function achMax(key, field) {
   var arr = achArr(key), i, n, best = 0;
   for (i = 0; i < arr.length; i++) {
@@ -3359,23 +3670,27 @@ function achMax(key, field) {
   }
   return best;
 }
+// achLoss: Сумма поля l в объекте статистики. Битый JSON — 0.
 function achLoss(key) {
   var n = 0, k, raw;
   try { raw = JSON.parse(localStorage.getItem(key) || "{}"); } catch (e) { return 0; }
   for (k in raw) if (raw[k] && typeof raw[k] === "object") n += Number(raw[k].l) || 0;
   return n;
 }
+// achParaChalk: Правда, если в yurec_paradnaya_final_chalk_v1 уже есть мел.
 function achParaChalk() {
   try {
     var raw = JSON.parse(localStorage.getItem("yurec_paradnaya_final_chalk_v1") || "{}");
     return raw && typeof raw === "object" && Object.keys(raw).length > 0;
   } catch (e) { return false; }
 }
+// achPinPrefix: Была ли булавка мира с таким префиксом в yurec-world-visited.
 function achPinPrefix(prefix) {
   var arr = achArr("yurec-world-visited"), i;
   for (i = 0; i < arr.length; i++) if (String(arr[i]).indexOf(prefix) === 0) return true;
   return false;
 }
+// achWorldNum: Число из ключа мира: голое или JSON. Мусор — 0.
 function achWorldNum(key) {
   var raw = achLs(key).replace(/^\s+|\s+$/g, "");
   if (!raw) return 0;
@@ -3386,9 +3701,11 @@ function achWorldNum(key) {
     return typeof v === "number" ? v : Number(v) || 0;
   } catch (e) { return 0; }
 }
+// achHasPrize: Приз Ящера уже в yurec-yt-prizes.
 function achHasPrize(pid) {
   return achArr("yurec-yt-prizes").indexOf(pid) !== -1;
 }
+// achExtra: Особые условия зашкваров, которым мало общего счётчика. Смотрит перья, зал, кроссворды.
 function achExtra(id, readSize, chars) {
   var feathers, hall, i, top = 0, cws, solved, quests, bestEnds, ends, ch;
   chars = chars || {};
@@ -3480,6 +3797,7 @@ function achExtra(id, readSize, chars) {
   if (id === "raduga") return !!chars.raduga;
   return null;
 }
+// achQualified: Считает, закрыто ли условие достижения сейчас. База отделяет старый прогресс от нового.
 function achQualified(id) {
   var b = achBase();
   var metaEarly = readAchMeta();
@@ -3677,11 +3995,13 @@ function achQualified(id) {
   }
   return false;
 }
+// getAch: Пункт ACH_ITEMS по id. Нет — null.
 function getAch(id) {
   var i;
   for (i = 0; i < ACH_ITEMS.length; i++) if (ACH_ITEMS[i].id === id) return ACH_ITEMS[i];
   return null;
 }
+// evaluateAchievements: Сверяет условия, пишет новые в ACH_KEY и показывает звёздный дождь.
 function evaluateAchievements() {
   var store = readAchStore();
   var fresh = [];
@@ -3703,9 +4023,11 @@ function evaluateAchievements() {
 window.yurecPingAch = function () {
   try { evaluateAchievements(); } catch (ePing) {}
 };
+// inAvArk: Правда, если на body висит av-nodock: матч, своя игра или мир.
 function inAvArk() {
   return document.body.classList.contains("av-nodock");
 }
+// presentAch: Показывает пачку достижений. Если дождь уже идёт, кладёт в очередь.
 function presentAch(items) {
   if (!items || !items.length) return;
   if (achShowing) {
@@ -3714,12 +4036,14 @@ function presentAch(items) {
   }
   burstStarfall(items);
 }
+// flushAchWait: Достаёт очередь достижений, когда прошлый дождь закрылся.
 function flushAchWait() {
   if (!achWait.length || achShowing) return;
   var batch = achWait.slice();
   achWait = [];
   burstStarfall(batch);
 }
+// achFanfare: Короткий звук открытия, если SOUND_KEY не выключен.
 function achFanfare() {
   try {
     if (localStorage.getItem(SOUND_KEY) === "0") return;
@@ -3744,6 +4068,7 @@ function achFanfare() {
     window.setTimeout(function () { try { ctx.close(); } catch (e) {} }, 1400);
   } catch (e) {}
 }
+// burstStarfall: Звёздный дождь с карточками. Вибро смотрит VIBRATE_KEY. Закрытие внутри closeFall.
 function burstStarfall(items) {
   try {
     var old = document.getElementById("starfall-dom");
@@ -3803,6 +4128,7 @@ function burstStarfall(items) {
     try {
       if (localStorage.getItem(VIBRATE_KEY) !== "0" && navigator.vibrate) navigator.vibrate([24, 30, 40, 30, 55]);
     } catch (e2) {}
+    // closeFall: Внутри burstStarfall: снимает слой и зовёт flushAchWait.
     function closeFall() {
       var el = document.getElementById("starfall-dom");
       if (el && el.parentNode) el.parentNode.removeChild(el);
@@ -3821,6 +4147,7 @@ function burstStarfall(items) {
   }
 }
 
+// afterUnlock: После верного ключа: paint и салют с небольшой задержкой.
 function afterUnlock() {
   window.setTimeout(function () {
     try { paint(); } catch (e) {}
@@ -3830,6 +4157,7 @@ function afterUnlock() {
   }, 0);
 }
 
+// renderSaved: Экран закладок: slug из books через bySlug и card.
 function renderSaved() {
   var slugs = books();
   var list = [];
@@ -3843,6 +4171,7 @@ function renderSaved() {
   return shell(html, "saved");
 }
 
+// citatTone: CSS-класс цитаты по id говорящего. Чужой id — пустая строка.
 function citatTone(id) {
   if (id === "yurec") return " yurec";
   if (id === "svetlana") return " svetlana";
@@ -3858,6 +4187,7 @@ function citatTone(id) {
 }
 
 var citatOrder = null;
+// freshCitatOrder: Перемешивает индексы CITATS. Новый заход на цитатник начинает сначала.
 function freshCitatOrder() {
   var ids = [];
   var i, j, t;
@@ -3870,6 +4200,7 @@ function freshCitatOrder() {
   }
   citatOrder = ids;
 }
+// renderCitats: Экран цитатника: обложка и карточки в текущем порядке.
 function renderCitats() {
   if (!citatOrder || citatOrder.length !== CITATS.length) freshCitatOrder();
   var html = '<button type="button" class="citat-cover" data-zoom="covers/citats.jpg" aria-label="Открыть обложку: Зашквары Юрца">' +
@@ -3896,6 +4227,7 @@ function renderCitats() {
   return shell(html, "citats");
 }
 
+// chatWelcome: Первая реплика: YurecBrain.welcomeLine или запасной текст режима.
 function chatWelcome(mode) {
   try {
     if (window.YurecBrain && window.YurecBrain.welcomeLine) return window.YurecBrain.welcomeLine(mode);
@@ -3904,12 +4236,15 @@ function chatWelcome(mode) {
     ? "прив это юрец пиши чо хош я тута локально кароч"
     : "Алё. Юрец на проводе. Локально, без вышки. Говори — я импровизирую.";
 }
+// readChatMode: Режим чата из yurec-ai-mode: sms или yurec.
 function readChatMode() {
   try { return localStorage.getItem("yurec-ai-mode") === "sms" ? "sms" : "yurec"; } catch (e) { return "yurec"; }
 }
+// writeChatMode: Пишет yurec-ai-mode.
 function writeChatMode(mode) {
   try { localStorage.setItem("yurec-ai-mode", mode); } catch (e) {}
 }
+// loadChatLog: Лог из chatStore по yurec-ai-log. Пустой лог получает приветствие.
 function loadChatLog() {
   if (chatLog) return chatLog;
   try {
@@ -3923,6 +4258,7 @@ function loadChatLog() {
   chatLog = [{ role: "yurec", text: chatWelcome(readChatMode()) }];
   return chatLog;
 }
+// saveChatLog: Пишет последние 80 реплик. Если есть реплика пользователя, отмечает флаг достижения.
 function saveChatLog() {
   try { chatStore().setItem("yurec-ai-log", JSON.stringify((chatLog || []).slice(-80))); } catch (e) {}
   try {
@@ -3931,11 +4267,13 @@ function saveChatLog() {
     if (has) noteAchFlag("chat");
   } catch (e2) {}
 }
+// clearChatLog: Забывает лог в памяти, localStorage и sessionStorage. Ключ yurec-ai-log.
 function clearChatLog() {
   chatLog = null;
   try { localStorage.removeItem("yurec-ai-log"); } catch (e) {}
   try { sessionStorage.removeItem("yurec-ai-log"); } catch (e2) {}
 }
+// formatChatText: Текст выбранных или всех реплик для копирования и файла.
 function formatChatText(list, indexes) {
   var src = list || [];
   if (indexes && indexes.length) {
@@ -3948,6 +4286,7 @@ function formatChatText(list, indexes) {
   for (i = 0; i < src.length; i++) lines.push((src[i].role === "user" ? "Я: " : "Юрец: ") + src[i].text);
   return (head + lines.join("\n\n")).replace(/^\s+|\s+$/g, "");
 }
+// copyChatText: Кладёт текст в буфер. Нет clipboard — через временный textarea.
 function copyChatText(text) {
   if (!text) return "empty";
   try {
@@ -3971,6 +4310,7 @@ function copyChatText(text) {
     return "empty";
   }
 }
+// saveChatFile: Дописывает лог через натив appendChatLog или скачивает файл.
 function saveChatFile(text) {
   if (!text) return "empty";
   try {
@@ -3995,9 +4335,11 @@ function saveChatFile(text) {
     return "empty";
   }
 }
+// shareChatText: Делится текстом чата тем же путём, что copyChatText.
 function shareChatText(text) {
   return copyChatText(text);
 }
+// flyBeep: Короткий писк, если звук включён. Для полёта реплики.
 function flyBeep() {
   if (!showSound()) return;
   try {
@@ -4015,6 +4357,7 @@ function flyBeep() {
     o.stop(ctx.currentTime + 0.055);
   } catch (e) {}
 }
+// pinChatShortcut: Просит натив закрепить ярлык чата. need — система не дала.
 function pinChatShortcut() {
   try {
     if (window.YurecNative && typeof window.YurecNative.pinChatShortcut === "function") {
@@ -4024,6 +4367,7 @@ function pinChatShortcut() {
   } catch (e) {}
   return "web";
 }
+// localChatReply: Ответ без сети: YurecBrain.localYurecReply. Нет мозга — короткая заглушка.
 function localChatReply(mode, userText, history) {
   try {
     if (window.YurecBrain && window.YurecBrain.localYurecReply) {
@@ -4032,6 +4376,7 @@ function localChatReply(mode, userText, history) {
   } catch (e) {}
   return mode === "sms" ? "флай залагал повтори кароч" : "Fly залагал. Повтори, царь на проводе.";
 }
+// renderChat: Экран чата: режим, лог, черновик и выбор реплик. Лог берёт loadChatLog.
 function renderChat() {
   chatMode = readChatMode();
   var log = loadChatLog();
@@ -4105,6 +4450,7 @@ function renderChat() {
   html += "</div>";
   return shell(html, "chat");
 }
+// bindChat: Клики чата: режим, отправка, выбор, копирование, стирание. Шлёт sendChat.
 function bindChat() {
   var i, modes = document.querySelectorAll("[data-chat-mode]");
   for (i = 0; i < modes.length; i++) {
@@ -4209,6 +4555,7 @@ function bindChat() {
   var logEl = $("#chat-log");
   if (logEl) logEl.scrollTop = logEl.scrollHeight;
 }
+// sendChat: Кладёт реплику пользователя, сохраняет лог и просит ответ. Пока chatBusy — молчит.
 function sendChat() {
   if (chatBusy) return;
   if (chatWipeTimer) clearTimeout(chatWipeTimer);
@@ -4235,6 +4582,7 @@ function sendChat() {
   }, 420 + Math.floor(Math.random() * 280));
 }
 
+// renderChannel: Экран «о саге»: счёт серий, песен и роликов, ссылки YouTube и Telegram.
 function renderChannel() {
   var episodes = 0, songs = 0;
   for (var i = 0; i < stories.length; i++) {
@@ -4259,6 +4607,7 @@ function renderChannel() {
 }
 
 
+// themeBtnHtml: Кнопка темы с иконкой. Класс on у текущей readTheme.
 function themeBtnHtml(id, label) {
   var on = readTheme() === id;
   var ico = id === "light" ? iconSun() : id === "sepia"
@@ -4272,6 +4621,7 @@ function themeBtnHtml(id, label) {
     ico + "<span>" + label + "</span></button>";
 }
 
+// fontCardHtml: Карточка кегля и гарнитуры в настройках. Живые цифры ставит bindFontCard.
 function fontCardHtml() {
   var n = readFontSize();
   var src = readFontSource();
@@ -4296,6 +4646,7 @@ function fontCardHtml() {
   "</section>";
 }
 
+// nameBtnHtml: Кнопки имени лаунчера. Текущее readAppName получает класс on.
 function nameBtnHtml() {
   var cur = readAppName();
   var ids = [
@@ -4311,14 +4662,17 @@ function nameBtnHtml() {
   html += "</div>";
   return html;
 }
+// widgetHourBtn: Кнопка интервала виджета цитат. Сверка с readWidgetHours.
 function widgetHourBtn(h, label) {
   var on = readWidgetHours() === h;
   return '<button type="button" class="freq-btn' + (on ? " on" : "") + '" data-widget-h="' + h + '">' + label + "</button>";
 }
+// setIco: Маленькая svg-иконка заголовка карточки настроек.
 function setIco(inner) {
   return '<svg class="set-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">' + inner + "</svg>";
 }
 
+// makeBackup: Снимок всех ключей yurec-* из localStorage. Формат yurec-spravka версии 1.
 function makeBackup() {
   var keys = {}, i, k, v;
   try {
@@ -4331,6 +4685,7 @@ function makeBackup() {
   } catch (e) {}
   return { kind: "yurec-spravka", version: 1, at: new Date().toISOString(), keys: keys };
 }
+// exportBackup: Отдаёт снимок нативу или скачивает JSON. Отмечает флаг backup.
 function exportBackup() {
   try { noteAchFlag("backup"); } catch (e0) {}
   var pack = makeBackup();
@@ -4356,6 +4711,7 @@ function exportBackup() {
     return "";
   }
 }
+// parseBackup: Проверяет файл снимка. Нет объекта keys — ошибка, ничего не пишет.
 function parseBackup(text) {
   var raw = JSON.parse(text);
   if (!raw || typeof raw !== "object") throw new Error("Пустой файл");
@@ -4370,6 +4726,7 @@ function parseBackup(text) {
   if (!n) throw new Error("В справке пусто");
   return { kind: "yurec-spravka", version: raw.version || 1, at: raw.at || "", keys: clean };
 }
+// applyBackup: Стирает старые yurec-* и кладёт ключи из снимка. Чужие ключи не трогает.
 function applyBackup(pack) {
   var old = [], i, k;
   try {
@@ -4384,6 +4741,7 @@ function applyBackup(pack) {
   } catch (e) {}
 }
 
+// notesPermNow: Статус разрешения уведомлений у натива. Нет моста — строка «нет».
 function notesPermNow() {
   var native = window.YurecNative;
   try {
@@ -4392,21 +4750,26 @@ function notesPermNow() {
   if (typeof Notification === "undefined") return "нет";
   return Notification.permission || "нет";
 }
+// notesPermText: Человеческая фраза: система пускает или нет.
 function notesPermText(how) {
   return how === "granted" ? "Сейчас разрешены. Система пускает." : "Сейчас нет. Система не пускает.";
 }
+// notesMasterOn: Главный рубильник уведомлений: yurec-notes-master не равен 0.
 function notesMasterOn() {
   try { return localStorage.getItem("yurec-notes-master") !== "0"; } catch (e) { return true; }
 }
+// notesBootOn: Проверка обновления при запуске: yurec-upd-boot не равен 0.
 function notesBootOn() {
   try { return localStorage.getItem("yurec-upd-boot") !== "0"; } catch (e) { return true; }
 }
+// syncNotesFlags: Отдаёт нативу рубильник и проверку при запуске. Зовут boot и настройки.
 function syncNotesFlags() {
   try {
     if (window.YurecNative && typeof window.YurecNative.notesBootCheck === "function") window.YurecNative.notesBootCheck(notesBootOn());
     if (window.YurecNative && typeof window.YurecNative.notesMaster === "function") window.YurecNative.notesMaster(notesMasterOn());
   } catch (e) {}
 }
+// cmpVer: Сравнивает номера по числам, не как строки: 1.10 новее 1.9. Больше нуля — первый номер новее.
 function cmpVer(a, b) {
   var as = String(a || "").split(".");
   var bs = String(b || "").split(".");
@@ -4419,6 +4782,7 @@ function cmpVer(a, b) {
   }
   return 0;
 }
+// peekNotesUpdate: Разовая проверка обновления в браузере, если натив сам не ведёт план. Ключи yurec-notes-peek и yurec-notes-told.
 function peekNotesUpdate() {
   if (!notesMasterOn() || !notesBootOn()) return;
   var native = window.YurecNative;
@@ -4448,6 +4812,7 @@ function peekNotesUpdate() {
       .catch(function () {});
   } catch (e5) {}
 }
+// notesHint: Текст под кнопкой проверки: ушло, спросили доступ или канал молчит. Разработчик видит больше каналов.
 function notesHint(how) {
   if (how === "ok") return isDev()
     ? "Ушло. Можно проверить каждый канал отдельно: двор, обновления, Grok, Gemini."
@@ -4460,8 +4825,10 @@ function notesHint(how) {
   if (how === "locked") return "Каналы разработки закрыты. Нужен лицензионный код разработчика.";
   return "Не вышло. На телефоне это системный запрос.";
 }
+// notesWeb: Проверка уведомлений без натива, через Notification. Внутри fire собирает каналы.
 function notesWeb(kind) {
   if (typeof Notification === "undefined") return "нет";
+  // fire: Внутри notesWeb: шлёт пробные уведомления. Это диагностика, не настоящий релиз.
   function fire() {
     if (!kind) return "ok";
     var lines = [];
@@ -4498,6 +4865,7 @@ function notesWeb(kind) {
   } catch (e) { return "fail"; }
   return "ask";
 }
+// notesRun: Запуск проверки: натив notesTest или notesWeb. Каналы dev и gem без isDev заперты.
 function notesRun(kind) {
   syncNotesDev();
   if ((kind === "dev" || kind === "gem") && !isDev()) return "locked";
@@ -4512,11 +4880,13 @@ function notesRun(kind) {
 }
 var NOTES_PLAN_KEY = "yurec-notes-plan";
 var NOTES_CLOCK_KEY = "yurec-notes-clock";
+// notesHHMM: Минуты от полуночи в ЧЧ:ММ. Кривое число становится 08:00.
 function notesHHMM(min) {
   if (min < 0 || min > 1439) return "08:00";
   var h = Math.floor(min / 60), m = min % 60;
   return (h < 10 ? "0" : "") + h + ":" + (m < 10 ? "0" : "") + m;
 }
+// notesClockMinutes: ЧЧ:ММ в минуты. Кривая строка — минус один, это режим «не по часам».
 function notesClockMinutes(hhmm) {
   var m = /^(\d{2}):(\d{2})$/.exec(hhmm || "");
   if (!m) return -1;
@@ -4524,6 +4894,7 @@ function notesClockMinutes(hhmm) {
   if (h > 23 || min > 59) return -1;
   return h * 60 + min;
 }
+// notesBlank: Пустой план уведомлений. Часы двора подхватывает из NOTES_CLOCK_KEY, если они валидны.
 function notesBlank() {
   var clock = "";
   try { clock = localStorage.getItem(NOTES_CLOCK_KEY) || ""; } catch (e) {}
@@ -4535,6 +4906,7 @@ function notesBlank() {
     upd: { on: true, mode: "clock", min: 480 }
   };
 }
+// notesChan: Нормализует один канал плана: mode, минуты и дата. Мусор заменяет заготовкой.
 function notesChan(raw, fb) {
   if (!raw || typeof raw !== "object") return fb;
   var mode = raw.mode === "span" || raw.mode === "clock" || raw.mode === "random" ? raw.mode : fb.mode;
@@ -4544,6 +4916,7 @@ function notesChan(raw, fb) {
   if (date) out.date = date;
   return out;
 }
+// readNotesPlan: План из NOTES_PLAN_KEY. Пусто — notesBlank, кривые каналы чинит и записывает обратно.
 function readNotesPlan() {
   var fb = notesBlank();
   try {
@@ -4565,6 +4938,7 @@ function readNotesPlan() {
     return { day: notesChan(raw.day, fb.day), dev: dev, gem: gem, upd: upd };
   } catch (e) { return fb; }
 }
+// writeNotesPlan: Пишет NOTES_PLAN_KEY. Часы двора зеркалит в NOTES_CLOCK_KEY или стирает его.
 function writeNotesPlan(plan) {
   try { localStorage.setItem(NOTES_PLAN_KEY, JSON.stringify(plan)); } catch (e) {}
   try {
@@ -4572,6 +4946,7 @@ function writeNotesPlan(plan) {
     else localStorage.removeItem(NOTES_CLOCK_KEY);
   } catch (e2) {}
 }
+// pushNotesPlan: Сохраняет план и отдаёт его нативу notesPlan. Ответ натива может поправить каналы.
 function pushNotesPlan(plan) {
   syncNotesDev();
   writeNotesPlan(plan);
@@ -4591,17 +4966,20 @@ function pushNotesPlan(plan) {
   } catch (e) {}
   return plan;
 }
+// readNotesClock: Строка часов двора, только если канал day включён и это не интервал.
 function readNotesClock() {
   var day = readNotesPlan().day;
   if (!day.on || day.mode === "span" || day.min < 0) return "";
   return notesHHMM(day.min);
 }
+// setNotesClock: Ставит двору часы или режим span, если строка пустая. Пишет через pushNotesPlan.
 function setNotesClock(hhmm) {
   var plan = readNotesPlan();
   var mins = notesClockMinutes(hhmm);
   plan.day = mins < 0 ? { on: true, mode: "span", min: -1 } : { on: true, mode: "clock", min: mins };
   pushNotesPlan(plan);
 }
+// syncNotesDev: Говорит нативу, разработчик ли это и какой devChatUrl. Без моста молчит.
 function syncNotesDev() {
   try {
     if (window.YurecNative && typeof window.YurecNative.notesDev === "function") {
@@ -4609,6 +4987,7 @@ function syncNotesDev() {
     }
   } catch (e) {}
 }
+// notesLane: HTML одной дорожки уведомлений. Каналы dev и gem пустые, пока нет лицензии разработчика.
 function notesLane(id, title, text, allowSpan, allowDate) {
   if ((id === "dev" || id === "gem") && !isDev()) return "";
   var plan = readNotesPlan();
@@ -4646,6 +5025,7 @@ function notesLane(id, title, text, allowSpan, allowDate) {
   html += '<button type="button" class="btn wide off" data-note-test="' + id + '" style="margin-top:8px">Проверить «' + title + "»</button></div>";
   return html;
 }
+// renderSettings: Весь экран настроек: тема, док, шрифт, звук, виджеты, открытка, бэкап, уведомления.
 function renderSettings() {
   var choice = readTheme();
   var booksOn = showBookNav();
@@ -4899,6 +5279,7 @@ function renderSettings() {
     '<button type="button" class="btn wide rain" id="admin-close" style="margin-top:16px">Закрыть админку</button>' : "");
   return shell(html, "about");
 }
+// openGemini: Открывает Gemini через натив или openUrl. Для канала разработчика.
 function openGemini() {
   try {
     if (window.YurecNative && typeof window.YurecNative.openGemini === "function") {
@@ -4908,10 +5289,12 @@ function openGemini() {
   } catch (e) {}
   openUrl("https://gemini.google.com");
 }
+// openUrl: window.open, а если не вышло — переход в этом же окне.
 function openUrl(url) {
   try { window.open(url, "_blank"); } catch (e) { window.location.href = url; }
 }
 var KING_TEL = "962";
+// openKingDial: Звонок на KING_TEL через натив. Нет моста — tel: ссылка.
 function openKingDial() {
   try {
     if (window.YurecNative && typeof window.YurecNative.openDial === "function") {
@@ -4922,6 +5305,7 @@ function openKingDial() {
   try { window.location.href = "tel:" + KING_TEL; } catch (e2) {}
 }
 var modalLockY = 0;
+// lockModal: Запирает прокрутку под модалкой и возвращает место. Повторный on не дёргает страницу.
 function lockModal(on) {
   var html = document.documentElement;
   var body = document.body;
@@ -4949,6 +5333,7 @@ function lockModal(on) {
     try { window.scrollTo(0, modalLockY); } catch (e) {}
   }
 }
+// openBugModal: Модалка бага. Ссылки собирает buildBugBody. Закрытие внутри closeBug.
 function openBugModal() {
   var el = document.getElementById("bug-modal");
   if (!el) {
@@ -4964,9 +5349,11 @@ function openBugModal() {
       '<a class="btn wide purple" id="bug-mail" href="#">На почту</a>' +
       '<button type="button" class="btn danger wide" id="bug-cancel">Отмена</button></form>';
     document.body.appendChild(el);
+    // closeBug: Внутри openBugModal: прячет модалку и снимает lockModal.
     function closeBug() { el.style.display = "none"; lockModal(false); }
     el.addEventListener("click", function (e) { if (e.target === el) closeBug(); });
     document.getElementById("bug-cancel").addEventListener("click", closeBug);
+    // refreshLinks: Внутри openBugModal: пересобирает ссылки Telegram и почты от текущего текста.
     function refreshLinks() {
       var body = buildBugBody((document.getElementById("bug-text") || {}).value || "Опишите, что случилось.");
       var tg = document.getElementById("bug-tg");
@@ -4997,6 +5384,7 @@ function openBugModal() {
   el.style.display = "flex";
   lockModal(true);
 }
+// openDevModal: Ввод ключа разработчика. Верный ключ идёт в unlockDeveloper.
 function openDevModal() {
   var el = document.getElementById("dev-modal");
   if (!el) {
@@ -5054,6 +5442,7 @@ var CHEAT_BOOK = [
   ["РЕВЭЛ", "Шутка. Ворон на весь экран и запись «Гоша — РЕВЭЛ». Больше ничего."]
 ];
 var adminRavenOk = false;
+// unlockAllPlay: Чит: открывает концовки и флаги АВ, Арка и квестов. Пишет пачку ключей yurec-*.
 function unlockAllPlay() {
   try {
     localStorage.setItem("yurec-av-all", "1");
@@ -5072,6 +5461,7 @@ function unlockAllPlay() {
 }
 var ravenTimer = 0;
 var ravenAudio = null;
+// hideRaven: Снимает шутку ворона, глушит звук и отпускает lockModal.
 function hideRaven() {
   var el = document.getElementById("raven-joke");
   if (el && el.parentNode) el.parentNode.removeChild(el);
@@ -5082,6 +5472,7 @@ function hideRaven() {
   }
   try { lockModal(false); } catch (e2) {}
 }
+// burstRaven: Полноэкранный ворон на несколько секунд. Звук только если SOUND_KEY не выключен.
 function burstRaven() {
   hideRaven();
   var el = document.createElement("div");
@@ -5106,6 +5497,7 @@ function burstRaven() {
   } catch (e) {}
   ravenTimer = window.setTimeout(hideRaven, 5000);
 }
+// applyAdminCheat: Разбирает код админки: шутка, подгляд зашкваров, чит игр или отказ. PAID_KEY не продаёт.
 function applyAdminCheat(raw) {
   if (window.YurecGate && window.YurecGate.joke(raw)) { burstRaven(); return "joke"; }
   if (window.YurecGate && window.YurecGate.raven(raw)) { setAchPeek(true); return "raven"; }
@@ -5121,6 +5513,7 @@ function applyAdminCheat(raw) {
   }
   return false;
 }
+// closeAdminCheat: Прячет модалку админ-чита и снимает замок прокрутки.
 function closeAdminCheat(keepLock) {
   var el = document.getElementById("admin-cheat-modal");
   if (el) el.style.display = "none";
@@ -5129,6 +5522,7 @@ function closeAdminCheat(keepLock) {
   if (btn) btn.textContent = "Открыть";
   if (!keepLock) lockModal(false);
 }
+// openAdminCheatModal: Модалка чита. Без isDev сразу выходит.
 function openAdminCheatModal() {
   if (!isDev()) return;
   var el = document.getElementById("admin-cheat-modal");
@@ -5186,6 +5580,7 @@ function openAdminCheatModal() {
   lockModal(true);
   window.setTimeout(function () { if (inp) inp.focus(); }, 50);
 }
+// openCheatBook: Книга кодов. Без лицензии разработчика зовёт openLegendLock.
 function openCheatBook() {
   if (!isDev()) {
     openLegendLock();
@@ -5217,6 +5612,7 @@ function openCheatBook() {
   el.style.display = "flex";
   lockModal(true);
 }
+// openLegendLock: Замок перед книгой кодов. Верный ключ — unlockDeveloper.
 function openLegendLock() {
   var el = document.getElementById("legend-lock-modal");
   if (!el) {
@@ -5259,12 +5655,14 @@ function openLegendLock() {
   lockModal(true);
   window.setTimeout(function () { if (inp) inp.focus(); }, 50);
 }
+// bindFontCard: Живой кегль в настройках: слайдер, число и гарнитура. Превью внутри paintLive.
 function bindFontCard() {
   var num = $("#font-num");
   var range = $("#font-range");
   var sample = $("#font-sample");
   var who = $("#font-who");
   if (!num || !range) return;
+  // paintLive: Внутри bindFontCard: сразу показывает кегль и гарнитуру, не дожидаясь paint.
   function paintLive(n, src) {
     var face = readFontFace();
     if (sample) {
@@ -5306,9 +5704,11 @@ function bindFontCard() {
   }
 }
 
+// foldSet: Поиск по настройкам: нижний регистр, ё в е, лишние пробелы сняты.
 function foldSet(s) {
   return String(s || "").toLowerCase().replace(/ё/g, "е").replace(/\s+/g, " ").replace(/^\s+|\s+$/g, "");
 }
+// settingsHit: Карточка подходит под запрос, если каждое слово нашлось в её тексте.
 function settingsHit(hay, q) {
   var n = foldSet(hay);
   var parts = foldSet(q).split(" ");
@@ -5319,6 +5719,7 @@ function settingsHit(hay, q) {
   }
   return true;
 }
+// applySettingsFilter: Прячет .set-card, где settingsHit не сошёлся. Пустой запрос показывает всё.
 function applySettingsFilter() {
   var q = foldSet(settingsQuery);
   var cards = document.querySelectorAll(".set-card");
@@ -5337,6 +5738,7 @@ function applySettingsFilter() {
     else extras[i].removeAttribute("hidden");
   }
 }
+// bindSettingsSearch: Поле #set-q пишет settingsQuery и фильтрует карточки на каждом вводе.
 function bindSettingsSearch() {
   var setQ = document.getElementById("set-q");
   if (!setQ) return;
@@ -5346,6 +5748,7 @@ function bindSettingsSearch() {
   });
   applySettingsFilter();
 }
+// bindSettings: Все клики настроек: тема, тумблеры, виджеты, бэкап, уведомления. План правит patchNote.
 function bindSettings() {
   var i, btns = document.querySelectorAll("[data-theme-set]");
   for (i = 0; i < btns.length; i++) {
@@ -5403,10 +5806,12 @@ function bindSettings() {
     notesNote = notesHint(notesRun("all"));
     paint();
   });
+  // noteKeep: Внутри bindSettings: переносит дату канала, чтобы переключатель её не стёр.
   function noteKeep(c, next) {
     if (c && c.date) next.date = c.date;
     return next;
   }
+  // patchNote: Внутри bindSettings: меняет один канал плана, пушит его и перерисовывает.
   function patchNote(id, fn) {
     var plan = readNotesPlan();
     if (!plan[id]) return;
@@ -5609,6 +6014,7 @@ function bindSettings() {
   on($("#cheat-book"), "click", function () { openCheatBook(); });
 }
 
+// collectPassport: Сводка двора: чтения, концовки, победы, мир, лицензия. Для экрана паспорта.
 function collectPassport() {
   var read = readSlugs();
   var set = {};
@@ -5701,6 +6107,7 @@ function collectPassport() {
   if (!lines.length) lines.push("Двор ещё ничего не запомнил. Читай, бей, разгадывай.");
   return { rows: rows, lines: lines };
 }
+// renderPassport: Экран паспорта из collectPassport. Назад — кнопка, не ссылка.
 function renderPassport() {
   var data = collectPassport();
   var cover = "covers/passport.jpg";
@@ -5723,6 +6130,7 @@ function renderPassport() {
   html += "</section>";
   return shell(html, "about");
 }
+// bindPassport: Назад у паспорта и зум обложки.
 function bindPassport() {
   on($("#pass-back"), "click", function () {
     if (window.history.length > 1) window.history.back();
@@ -5735,6 +6143,7 @@ function bindPassport() {
   }
 }
 
+// renderAbout: Экран «Инфо»: версия, лицензия, ссылки. Пять тапов по заголовку включают пасхалку.
 function renderAbout() {
   var ver = (APP && APP.version) ? APP.version : "1.50.4";
   var built = (APP && APP.buildAt) ? APP.buildAt : "";
@@ -5774,6 +6183,7 @@ function renderAbout() {
   return shell(html, "about");
 }
 
+// renderIdeas: Короткий экран идей. Назад в Инфо.
 function renderIdeas() {
   var ideas = [
     "Дальнейшее развитие проекта."
@@ -5789,6 +6199,7 @@ function renderIdeas() {
   return shell(html, "about");
 }
 
+// renderApk: Как поставить сборку: ссылки APK, IPA, EXE, DEB и сайт. Версию берёт из APP, не хардкодит релиз.
 function renderApk() {
   var ver = (APP && APP.version) || "1.65.16";
   var html = '<a class="back" href="#/settings">← Назад в Настройки</a>' +
@@ -5824,6 +6235,7 @@ function renderApk() {
   return shell(html, "about");
 }
 
+// renderZashkvary: Сетка зашкваров: открытые и закрытые. Подгляд isAchPeek показывает все лица.
 function renderZashkvary() {
   var store = readAchStore();
   var html = '<a class="back" href="#/about">← Назад в Инфо</a>' +
@@ -5851,6 +6263,7 @@ function renderZashkvary() {
   return shell(html, showZashNav() ? "zash" : "about");
 }
 
+// openAchWipe: Спрашивает, стереть ли зашквары. Подтверждение зовёт wipeAchievements.
 function openAchWipe() {
   var old = document.getElementById("ach-wipe-modal");
   if (old && old.parentNode) old.parentNode.removeChild(old);
@@ -5865,6 +6278,7 @@ function openAchWipe() {
     '<p class="hint err" id="ach-wipe-err" style="display:none">Не то слово. Нужно ровно: обнулиться.</p>' +
     '<div class="row" style="margin-top:14px"><button type="button" class="btn" id="ach-wipe-no">Отмена</button>' +
     '<button type="submit" class="btn gold">Обнулить</button></div></form>';
+  // close: Внутри openAchWipe: снимает замок и удаляет оверлей вопроса.
   function close() {
     lockModal(false);
     if (overlay.parentNode) overlay.parentNode.removeChild(overlay);
@@ -5889,6 +6303,7 @@ function openAchWipe() {
   try { document.getElementById("ach-wipe-in").focus(); } catch (e2) {}
 }
 
+// bindZashkvary: Клики сетки: зум, карточка достижения и сброс. Смотрит readAchStore.
 function bindZashkvary() {
   var zooms = document.querySelectorAll("[data-zoom]");
   var i;
@@ -5936,6 +6351,7 @@ function bindZashkvary() {
   }
 }
 
+// renderChangelog: История сборок из APP.history. Текст не выдумывает, только печатает массив.
 function renderChangelog() {
   var html = '<a class="back" href="#/about">← Назад в Инфо</a>' +
     '<p class="kicker" style="margin-top:16px">О приложении</p>' +
@@ -5956,6 +6372,7 @@ function renderChangelog() {
   return shell(html, "about");
 }
 
+// renderDonate: Экран пожертвования. Оплаченный видит благодарность и оффлайн, пока не нажмёт «ещё раз».
 function renderDonate() {
   var html = '<a class="back" href="#/settings">← Назад в Настройки</a>';
   if (isPaid() && !donateAgain) {
@@ -5999,6 +6416,7 @@ function renderDonate() {
   return shell(html, "about");
 }
 
+// copyText: Копирует строку в буфер. Запасной путь — textarea и execCommand.
 function copyText(t) {
   if (navigator.clipboard && navigator.clipboard.writeText) {
     navigator.clipboard.writeText(t);
@@ -6012,6 +6430,7 @@ function copyText(t) {
   document.body.removeChild(i);
 }
 
+// openLockModal: Подтверждение, что доступ снимается. Да зовёт lockPaid и paint.
 function openLockModal() {
   var el = document.getElementById("lock-modal");
   if (!el) {
@@ -6037,6 +6456,7 @@ function openLockModal() {
   el.style.display = "flex";
 }
 
+// bindDonate: Ключ оплаты, копирование карты и снятие доступа. Верный ключ — tryUnlock и afterUnlock.
 function bindDonate() {
   on($("#donate-again"), "click", function () {
     donateAgain = true;
@@ -6049,6 +6469,7 @@ function bindDonate() {
     if (h) h.style.display = "block";
   });
   var inp = $("#donate-input");
+  // applyKey: Внутри bindDonate: пробует ключ из поля. Успех закрывает повторный показ оплаты.
   function applyKey() {
     var v = (inp && inp.value) || "";
     if (tryUnlock(v)) {
@@ -6076,6 +6497,7 @@ function bindDonate() {
   bindOfflinePage();
 }
 
+// bindOfflinePage: Кнопки оффлайна: скачать всё и переключить плеер. Кнопки файлов вешает bindOfflineBtns.
 function bindOfflinePage() {
   on($("#off-all"), "click", function () { openOffAllModal(); });
   on($("#off-player-mode"), "click", function () {
@@ -6101,6 +6523,7 @@ function bindOfflinePage() {
   }
 }
 
+// openOffAllModal: Спрашивает, качать ли весь пакет, и показывает объём через packBytes.
 function openOffAllModal() {
   var el = document.getElementById("off-all-modal");
   if (!el) {
@@ -6124,6 +6547,7 @@ function openOffAllModal() {
   el.style.display = "flex";
 }
 
+// downloadAllOffline: Качает всё ещё не скачанное. Без лицензии зовёт openPaidModal.
 function downloadAllOffline() {
   if (!isPaid()) { openPaidModal(); return; }
   var items = OFFLINE.items || [];
@@ -6139,8 +6563,11 @@ function downloadAllOffline() {
   paint();
 }
 
+// saveKey: Ключ сейва квеста: yurec-game-save: плюс id уровня.
 function saveKey(id) { return "yurec-game-save:" + id; }
+// endKey: Ключ концовок: yurec-game-endings: плюс id.
 function endKey(id) { return "yurec-game-endings:" + id; }
+// migrateDay: Переносит старые GSAVE_LEGACY и GEND_LEGACY в ключи уровня day, если новых ещё нет.
 function migrateDay() {
   try {
     if (!localStorage.getItem(saveKey("day"))) {
@@ -6153,10 +6580,12 @@ function migrateDay() {
     }
   } catch (e) {}
 }
+// getLevel: Уровень из LEVELS по id. Нет — null.
 function getLevel(id) {
   for (var i = 0; i < LEVELS.length; i++) if (LEVELS[i].id === id) return LEVELS[i];
   return null;
 }
+// setLevel: Делает уровень текущим. Смена id сбрасывает фазу и зовёт gFresh.
 function setLevel(id) {
   var lvl = getLevel(id);
   var changed = gLevelId !== id;
@@ -6169,6 +6598,7 @@ function setLevel(id) {
     gStats = lvl ? gFresh() : {};
   }
 }
+// gReadSaveId: Сейв уровня из saveKey. Для day сначала migrateDay. Нет узла или статов — null.
 function gReadSaveId(id) {
   if (id === "day") migrateDay();
   try {
@@ -6177,9 +6607,11 @@ function gReadSaveId(id) {
   } catch (e) {}
   return null;
 }
+// gReadSave: Сейв текущего уровня. Тонкая обёртка над gReadSaveId.
 function gReadSave() {
   return gReadSaveId(gLevelId || "day");
 }
+// gWriteSave: Пишет или стирает сейв текущего уровня. null удаляет ключ.
 function gWriteSave(save) {
   var id = gLevelId || "day";
   try {
@@ -6187,6 +6619,7 @@ function gWriteSave(save) {
     else localStorage.removeItem(saveKey(id));
   } catch (e) {}
 }
+// gEndingsId: Список id концовок уровня. Битый JSON — пустой массив.
 function gEndingsId(id) {
   if (id === "day") migrateDay();
   try {
@@ -6194,9 +6627,11 @@ function gEndingsId(id) {
     return Array.isArray(raw) ? raw : [];
   } catch (e) { return []; }
 }
+// gEndings: Концовки текущего уровня.
 function gEndings() {
   return gEndingsId(gLevelId || "day");
 }
+// gRecord: Записывает новую концовку. Повтор той же зовёт noteAchReplay и не дублирует id.
 function gRecord(id) {
   var lid = gLevelId || "day";
   var cur = gEndingsId(lid);
@@ -6204,18 +6639,21 @@ function gRecord(id) {
   cur.push(id);
   try { localStorage.setItem(endKey(lid), JSON.stringify(cur)); } catch (e) {}
 }
+// gUnlockAll: Кладёт все концовки уровня в endKey. Чит, не обычная игра.
 function gUnlockAll() {
   if (!GAME) return;
   var ids = [], i, ends = GAME.endings || [];
   for (i = 0; i < ends.length; i++) ids.push(ends[i].id);
   try { localStorage.setItem(endKey(gLevelId || "day"), JSON.stringify(ids)); } catch (e) {}
 }
+// gClamp: Стат в диапазон 0..100, целое.
 function gClamp(n) {
   n = Math.round(n);
   if (n < 0) return 0;
   if (n > 100) return 100;
   return n;
 }
+// gFresh: Стартовые статы уровня, каждый уже через gClamp.
 function gFresh() {
   var out = {};
   var keys = GAME.stats || [];
@@ -6225,6 +6663,7 @@ function gFresh() {
   }
   return out;
 }
+// gApply: Прибавляет дельту к статам и снова жмёт gClamp.
 function gApply(stats, delta) {
   var next = {};
   var k;
@@ -6235,6 +6674,7 @@ function gApply(stats, delta) {
   }
   return next;
 }
+// gHud: Полоски статов сверху сцены квеста.
 function gHud(stats) {
   var html = '<ul class="hud">';
   var list = GAME.stats || [];
@@ -6246,11 +6686,13 @@ function gHud(stats) {
   }
   return html + "</ul>";
 }
+// gMeta: Карточка концовки по id. Нет в списке — заглушка с тем же id.
 function gMeta(id) {
   var ends = GAME.endings || [];
   for (var i = 0; i < ends.length; i++) if (ends[i].id === id) return ends[i];
   return { id: id, title: id, rank: "" };
 }
+// gRankClass: CSS-класс ранга финала: триумф, канон, позор, тишина и остальные.
 function gRankClass(rank) {
   if (rank === "триумф") return " r-win";
   if (rank === "канон") return " r-canon";
@@ -6261,6 +6703,7 @@ function gRankClass(rank) {
   if (rank === "триумф мелкий") return " r-small";
   return "";
 }
+// gMeets: Все пороги need выполнены текущими статами. Пустой need — правда.
 function gMeets(stats, need) {
   if (!need) return true;
   var k;
@@ -6269,6 +6712,7 @@ function gMeets(stats, need) {
   }
   return true;
 }
+// gNeedHint: Текст, каких статов ещё не хватает до порога.
 function gNeedHint(need) {
   if (!need) return "";
   var list = GAME.stats || [];
@@ -6278,6 +6722,7 @@ function gNeedHint(need) {
   }
   return out.join(" · ");
 }
+// gVerdict: Абзац вердикта по статам. У миража и других уровней свои ветки.
 function gVerdict(stats) {
   var parts = [];
   if (GAME && GAME.id === "mirage") {
@@ -6340,19 +6785,25 @@ var cwDir = "across";
 var cwPhase = "title";
 var CW_KB = ["ЙЦУКЕНГШЩЗХ", "ФЫВАПРОЛДЖЭ", "ЯЧСМИТЬБЮЁ"];
 
+// getCrossword: Кроссворд из CWS по id. Нет — null.
 function getCrossword(id) {
   var i;
   for (i = 0; i < CWS.length; i++) if (CWS[i].id === id) return CWS[i];
   return null;
 }
+// cwKey: Ключ клетки: строка «r,c».
 function cwKey(r, c) { return r + "," + c; }
+// cwFillKey: Ключ заполнения: yurec-cw:v2:id:fill.
 function cwFillKey(id) { return "yurec-cw:v2:" + id + ":fill"; }
+// cwSecretKey: Ключ секретного слова: yurec-cw:id:secret.
 function cwSecretKey(id) { return "yurec-cw:" + id + ":secret"; }
+// cwEmptySecret: Пустой массив секрета нужной длины.
 function cwEmptySecret(data) {
   var n = (data && data.secret ? data.secret.length : 5), a = [], i;
   for (i = 0; i < n; i++) a.push("");
   return a;
 }
+// cwMigrate: Старые yurec-crossword:fill и secret переезжают в ключи v2, только для id crossword.
 function cwMigrate(id) {
   if (id !== "crossword") return;
   try {
@@ -6366,6 +6817,7 @@ function cwMigrate(id) {
     }
   } catch (e) {}
 }
+// setCrossword: Делает кроссворд текущим и грузит сейв. Решённый сразу в фазе win.
 function setCrossword(id) {
   var data = getCrossword(id);
   if (!data) { CW = null; cwId = ""; return false; }
@@ -6380,6 +6832,7 @@ function setCrossword(id) {
   if (changed) cwPhase = cwIsSolved() ? "win" : "title";
   return true;
 }
+// cwLoad: Читает сетку и секрет из localStorage. Нет данных — пустые клетки.
 function cwLoad() {
   if (!CWS.length) {
     if (window.YUREC_CROSSWORDS && window.YUREC_CROSSWORDS.length) CWS = window.YUREC_CROSSWORDS;
@@ -6391,12 +6844,15 @@ function cwLoad() {
   try { cwSecret = JSON.parse(localStorage.getItem(cwSecretKey(CW.id)) || "[]"); } catch (e) { cwSecret = []; }
   if (!cwSecret || cwSecret.length !== (CW.secret || "").length) cwSecret = cwEmptySecret(CW);
 }
+// cwSave: Пишет заполнение и секрет текущего кроссворда.
 function cwSave() {
   if (!CW) return;
   try { localStorage.setItem(cwFillKey(CW.id), JSON.stringify(cwFill)); } catch (e) {}
   try { localStorage.setItem(cwSecretKey(CW.id), JSON.stringify(cwSecret)); } catch (e) {}
 }
+// cwHintKey: Ключ мешка подсказок: yurec-cw-hint:id.
 function cwHintKey(id) { return "yurec-cw-hint:" + id; }
+// cwHintBag: Сколько подсказок выдано. Первый заход кидает случайный потолок от 5 до 7.
 function cwHintBag() {
   if (!CW) return { cap: 5, used: 0 };
   var raw = null;
@@ -6406,6 +6862,7 @@ function cwHintBag() {
   try { localStorage.setItem(cwHintKey(CW.id), JSON.stringify(raw)); } catch (e2) {}
   return raw;
 }
+// cwHintOpen: Сколько букв ещё можно открыть подсказкой. Считает пустые клетки.
 function cwHintOpen() {
   var g = cwGrid(), n = 0, r, c, cell;
   for (r = 0; r < g.length; r++) for (c = 0; c < g[r].length; c++) {
@@ -6415,6 +6872,7 @@ function cwHintOpen() {
   }
   return n;
 }
+// cwRevealHint: Открывает букву в выбранной клетке, если мешок не пуст, и сохраняет.
 function cwRevealHint() {
   var bag = cwHintBag();
   if (bag.used >= bag.cap || !CW) return;
@@ -6428,6 +6886,7 @@ function cwRevealHint() {
   try { localStorage.setItem(cwHintKey(CW.id), JSON.stringify(bag)); } catch (e) {}
   paint();
 }
+// cwWipeStorage: Стирает сетку, секрет, подсказки, концовку и таймер кроссворда.
 function cwWipeStorage(id) {
   try {
     localStorage.removeItem(cwFillKey(id));
@@ -6443,6 +6902,7 @@ function cwWipeStorage(id) {
   cwFill = {};
   cwSecret = cwEmptySecret(CW);
 }
+// cwGrid: Двумерная сетка из слов CW. Пустая клетка — null.
 function cwGrid() {
   if (!CW) return [];
   var g = [], r, c;
@@ -6461,6 +6921,7 @@ function cwGrid() {
   });
   return g;
 }
+// cwFilledOk: Все буквы совпали с ответом. Одна ошибка — ложь.
 function cwFilledOk() {
   var g = cwGrid(), r, c, cell;
   for (r = 0; r < g.length; r++) for (c = 0; c < g[r].length; c++) {
@@ -6469,6 +6930,7 @@ function cwFilledOk() {
   }
   return true;
 }
+// cwCount: Сколько клеток всего и сколько уже с буквой.
 function cwCount() {
   var g = cwGrid(), n = 0, f = 0, r, c;
   for (r = 0; r < g.length; r++) for (c = 0; c < g[r].length; c++) if (g[r][c]) {
@@ -6477,6 +6939,7 @@ function cwCount() {
   }
   return { n: n, f: f };
 }
+// cwSolvedMark: Пишет концовку кроссворда в endKey. Повтор зовёт noteAchReplay.
 function cwSolvedMark() {
   if (!CW) return;
   try {
@@ -6490,21 +6953,25 @@ function cwSolvedMark() {
     }
   } catch (e) {}
 }
+// cwIsSolved: Концовка кроссворда уже в списке. Смотрит endId или revel.
 function cwIsSolved() {
   if (!CW) return false;
   return gEndingsId(CW.id).indexOf(CW.endId || "revel") !== -1;
 }
+// cwGoldText: Секретные буквы по алфавиту через точку. Дыра — пустая строка.
 function cwGoldText() {
   var letters = (CW.keys || []).map(function (k) { return cwFill[cwKey(k.r, k.c)] || ""; });
   if (!letters.length || letters.some(function (ch) { return !ch; })) return "";
   return letters.slice().sort(function (a, b) { return a.localeCompare(b, "ru"); }).join(" · ");
 }
+// cwWordsAt: Слова, которые проходят через клетку.
 function cwWordsAt(r, c) {
   return (CW.words || []).filter(function (w) {
     if (w.dir === "across") return w.r === r && c >= w.c && c < w.c + w.answer.length;
     return w.c === c && r >= w.r && r < w.r + w.answer.length;
   });
 }
+// cwWordFilled: Слово заполнено ровно ответом, не просто буквами.
 function cwWordFilled(w) {
   var i, r, c;
   for (i = 0; i < w.answer.length; i++) {
@@ -6514,11 +6981,13 @@ function cwWordFilled(w) {
   }
   return true;
 }
+// cwCellDone: Клетка входит в уже угаданное слово.
 function cwCellDone(r, c) {
   var hits = cwWordsAt(r, c), i;
   for (i = 0; i < hits.length; i++) if (cwWordFilled(hits[i])) return true;
   return false;
 }
+// cwNextCell: Следующая клетка по направлению. Край слова — null.
 function cwNextCell(r, c, dir) {
   var g = cwGrid();
   if (dir === "across") {
@@ -6526,6 +6995,7 @@ function cwNextCell(r, c, dir) {
   } else if (g[r + 1] && g[r + 1][c]) return { r: r + 1, c: c };
   return { r: r, c: c };
 }
+// cwPrevCell: Предыдущая клетка по направлению.
 function cwPrevCell(r, c, dir) {
   var g = cwGrid();
   if (dir === "across") {
@@ -6533,6 +7003,7 @@ function cwPrevCell(r, c, dir) {
   } else if (g[r - 1] && g[r - 1][c]) return { r: r - 1, c: c };
   return { r: r, c: c };
 }
+// cwPickDir: Какое направление взять в клетке: предпочтение, начало слова или первое.
 function cwPickDir(r, c, prefer) {
   var hits = cwWordsAt(r, c);
   var i, starts = [], down;
@@ -6545,6 +7016,7 @@ function cwPickDir(r, c, prefer) {
   for (i = 0; i < hits.length; i++) if (hits[i].dir === cwDir) return cwDir;
   return (hits[0] && hits[0].dir) || "across";
 }
+// cwApplyCheat: Заполняет сетку ответом, сохраняет и включает матрицу. Это чит, не подсказка.
 function cwApplyCheat() {
   var g = cwGrid(), r, c;
   cwFill = {};
@@ -6555,6 +7027,7 @@ function cwApplyCheat() {
   try { burstMatrix(); } catch (e) {}
   paint();
 }
+// openCheatModal: Ввод чита для уровня или кроссворда. Верный код зовёт свой чит, не общий.
 function openCheatModal(kind) {
   var el = document.getElementById("cheat-modal");
   var isLevel = kind === "level";
@@ -6602,6 +7075,7 @@ function openCheatModal(kind) {
   el.style.display = "flex";
   window.setTimeout(function () { if (inp) inp.focus(); }, 50);
 }
+// renderCrossword: Экран кроссворда: титул, сетка, определения и победа. Сетку собирает clues.
 function renderCrossword() {
   cwLoad();
   if (!CW) return shell('<p class="empty">Кроссворд потерялся на Шотмана.</p><a class="btn wide" href="#/game">К играм</a>', "game");
@@ -6673,6 +7147,7 @@ function renderCrossword() {
     html += "</div>";
   });
   html += "</div>";
+  // clues: Внутри renderCrossword: список определений одного направления. Угаданное помечает ok.
   function clues(dir, title) {
     var out = '<p class="kicker" style="margin-top:16px">' + title + '</p><ul class="cw-clues">';
     (CW.words || []).forEach(function (w) {
@@ -6699,6 +7174,7 @@ function renderCrossword() {
     '<button type="button" class="btn danger wide" id="cw-wipe" style="margin-top:8px">Сбросить кроссворд</button>';
   return shell(html, "game");
 }
+// bindCrossword: Клавиатура, стрелки, подсказка, чит и сброс. Старт включает startCwTimer.
 function bindCrossword() {
   cwLoad();
   on($("#cw-start"), "click", function () { startCwTimer(CW.id, false); cwPhase = "play"; paint(); });
@@ -6827,6 +7303,7 @@ function bindCrossword() {
   });
 }
 
+// arkBeatenCount: Сколько соперников Арка уже в yurec-ark-wins. Список id зашит здесь.
 function arkBeatenCount() {
   try {
     var w = JSON.parse(localStorage.getItem("yurec-ark-wins") || "{}");
@@ -6837,30 +7314,38 @@ function arkBeatenCount() {
   } catch (e) { return 0; }
 }
 
+// svoyaPack: Пакет «Своей игры» из window.YUREC_SVOYA. Нет пакета — пустые массивы, чтобы не упасть.
 function svoyaPack() { return window.YUREC_SVOYA || { categories: [], roundValues: [[100,200,300,400,500],[200,400,600,800,1000],[300,600,900,1200,1500]], questions: [] }; }
+// svoyaRead: JSON по ключу своей игры. Ошибка парсера отдаёт запасное значение.
 function svoyaRead(key, fb) {
   try { var x = JSON.parse(localStorage.getItem(key) || "null"); return x == null ? fb : x; } catch (e) { return fb; }
 }
+// svoyaWrite: Пишет JSON или удаляет ключ, если значение null.
 function svoyaWrite(key, v) {
   try { if (v == null) localStorage.removeItem(key); else localStorage.setItem(key, JSON.stringify(v)); } catch (e) {}
 }
+// svoyaHall: Топ-10 зала славы yurec-svoya-hall, по очкам.
 function svoyaHall() {
   var list = svoyaRead("yurec-svoya-hall", []);
   if (!list || !list.length) return [];
   list.sort(function (a, b) { return (b.score - a.score) || (a.at - b.at); });
   return list.slice(0, 10);
 }
+// svoyaBest: Лучший счёт зала. Пустой зал — 0.
 function svoyaBest() {
   var h = svoyaHall();
   return h.length ? Number(h[0].score) || 0 : 0;
 }
+// svoyaPlays: Сколько партий сыграно: yurec-svoya-plays.
 function svoyaPlays() {
   try { return Number(localStorage.getItem("yurec-svoya-plays") || "0") || 0; } catch (e) { return 0; }
 }
+// svoyaFeatherN: Сколько перьев уже в yurec-svoya-feathers.
 function svoyaFeatherN() {
   var list = svoyaRead("yurec-svoya-feathers", []);
   return list && list.length ? list.length : 0;
 }
+// ruNoun: Склонение «N перо / пера / перьев». Отдельная от ruCount, свои формы.
 function ruNoun(n, one, few, many) {
   var a = Math.abs(n) % 100;
   var b = a % 10;
@@ -6869,6 +7354,7 @@ function ruNoun(n, one, few, many) {
   if (b >= 2 && b <= 4) return n + " " + few;
   return n + " " + many;
 }
+// worldNum: Число прогресса мира из ключа. Нет ключа — 0.
 function worldNum(key) {
   try {
     var raw = localStorage.getItem(key);
@@ -6877,6 +7363,7 @@ function worldNum(key) {
     return typeof n === "number" && isFinite(n) ? n : 0;
   } catch (e) { return 0; }
 }
+// worldPassport: Булавки yurec-world-visited и числа мира для паспорта.
 function worldPassport() {
   var pins = 0;
   try {
@@ -6891,6 +7378,7 @@ function worldPassport() {
   };
 }
 
+// avBeatenCount: Сколько соперников АВ уже в yurec-av-wins.
 function avBeatenCount() {
   try {
     var w = JSON.parse(localStorage.getItem("yurec-av-wins") || "{}");
@@ -6900,6 +7388,7 @@ function avBeatenCount() {
     return n;
   } catch (e) { return 0; }
 }
+// stoProgress: Прогресс «Сто к одному»: рекорды yurec_100to1_records_v6 и бар.
 function stoProgress() {
   var best = 0, n = 0;
   try {
@@ -6911,6 +7400,7 @@ function stoProgress() {
   } catch (e) {}
   return { n: n, best: best };
 }
+// ytProgress: Прогресс Ящера: прохождения yurec-yt-clears и очки.
 function ytProgress() {
   try {
     var c = JSON.parse(localStorage.getItem("yurec-yt-clears") || "{}");
@@ -6922,6 +7412,7 @@ function ytProgress() {
     return { n: n, best: best };
   } catch (e) { return { n: 0, best: 0 }; }
 }
+// renderGamesHub: Хаб игр: плитки в порядке orderedGameIds и полоски прогресса.
 function renderGamesHub() {
   var questOpen = 0, questTotal = LEVELS.length, i, lvl, ends;
   for (i = 0; i < LEVELS.length; i++) {
@@ -6964,6 +7455,7 @@ function renderGamesHub() {
 }
 
 var gameDrag = { hold: 0, x: 0, y: 0, id: null, swallowed: false, bound: false, el: null, downAt: 0 };
+// closestGcard: Карточка игры от точки клика вверх по data-gid.
 function closestGcard(el) {
   while (el && el !== document) {
     if (el.getAttribute && el.getAttribute("data-gid")) return el;
@@ -6971,9 +7463,11 @@ function closestGcard(el) {
   }
   return null;
 }
+// gameDragClearHold: Снимает таймер долгого нажатия на плитке игр.
 function gameDragClearHold() {
   if (gameDrag.hold) { window.clearTimeout(gameDrag.hold); gameDrag.hold = 0; }
 }
+// gameDragEnd: Конец перетаскивания игр: классы и сохранение, если порядок уехал.
 function gameDragEnd() {
   gameDragClearHold();
   if (!gameDrag.id) return;
@@ -6982,6 +7476,7 @@ function gameDragEnd() {
   gameDrag.id = null;
   gameDrag.el = null;
 }
+// gameDragSave: Читает data-gid слева направо и пишет setGameOrder.
 function gameDragSave() {
   var grid = document.querySelector(".game-board");
   if (!grid) return;
@@ -6990,11 +7485,13 @@ function gameDragSave() {
   for (var i = 0; i < kids.length; i++) ids.push(kids[i].getAttribute("data-gid"));
   setGameOrder(ids);
 }
+// gameDragPoint: Координата пальца или мыши для перетаскивания игр.
 function gameDragPoint(e) {
   if (e.touches && e.touches.length) return { x: e.touches[0].clientX, y: e.touches[0].clientY };
   if (e.changedTouches && e.changedTouches.length) return { x: e.changedTouches[0].clientX, y: e.changedTouches[0].clientY };
   return { x: e.clientX, y: e.clientY };
 }
+// gameDragHit: Карточка под пальцем. Таскаемую временно выключает, чтобы луч прошёл сквозь неё.
 function gameDragHit(x, y) {
   var skip = gameDrag.el;
   var prev = "";
@@ -7003,6 +7500,7 @@ function gameDragHit(x, y) {
   if (skip) skip.style.pointerEvents = prev;
   return closestGcard(hit);
 }
+// gameDragShift: Меняет плитки местами и сразу зовёт gameDragSave.
 function gameDragShift(card) {
   var grid = document.querySelector(".game-board");
   if (!grid || !gameDrag.id || !card) return;
@@ -7022,6 +7520,7 @@ function gameDragShift(card) {
   gameDrag.el = from;
   gameDragSave();
 }
+// gameDragMoveAt: Во время жеста ищет цель и сдвигает. До захвата только следит за уходом пальца.
 function gameDragMoveAt(x, y) {
   if (gameDrag.id) {
     var card = gameDragHit(x, y);
@@ -7032,9 +7531,11 @@ function gameDragMoveAt(x, y) {
   var dy = y - gameDrag.y;
   if (dx * dx + dy * dy > 144) gameDragClearHold();
 }
+// bindGameDragOnce: Один раз вешает жесты на плитки игр. Повторный вызов выходит сразу.
 function bindGameDragOnce() {
   if (gameDrag.bound) return;
   gameDrag.bound = true;
+  // onDown: Внутри bindGameDragOnce: долгое нажатие начинает перенос плитки игр.
   function onDown(e) {
     if (!document.querySelector(".game-board")) return;
     var el = closestGcard(e.target);
@@ -7059,6 +7560,7 @@ function bindGameDragOnce() {
       try { if (showVibrate() && navigator.vibrate) navigator.vibrate(18); } catch (err2) {}
     }, 400);
   }
+  // onPointerMove: Внутри bindGameDragOnce: мышь двигает плитку игр. Палец сюда не берёт.
   function onPointerMove(e) {
     if (!gameDrag.id && !gameDrag.hold) return;
     if (e.pointerType && e.pointerType !== "mouse") return;
@@ -7066,13 +7568,16 @@ function bindGameDragOnce() {
     var p = gameDragPoint(e);
     gameDragMoveAt(p.x, p.y);
   }
+  // onTouchMove: Внутри bindGameDragOnce: палец двигает плитку игр и гасит прокрутку.
   function onTouchMove(e) {
     if (!gameDrag.id && !gameDrag.hold) return;
     var p = gameDragPoint(e);
     if (gameDrag.id && e.cancelable) e.preventDefault();
     gameDragMoveAt(p.x, p.y);
   }
+  // onUp: Внутри bindGameDragOnce: отпускание завершает перенос игр.
   function onUp() { gameDragEnd(); }
+  // onCancel: Внутри bindGameDragOnce: система отменила жест игр — всё равно завершаем.
   function onCancel() { if (gameDrag.hold || gameDrag.id) return; gameDragEnd(); }
   document.addEventListener("pointerdown", onDown, true);
   window.addEventListener("pointermove", onPointerMove, { passive: false });
@@ -7093,6 +7598,7 @@ function bindGameDragOnce() {
     if (closestGcard(e.target)) e.preventDefault();
   }, true);
 }
+// bindGameHub: Жесты хаба и кнопка сброса порядка. Сброс зовёт resetGameOrder и paint.
 function bindGameHub() {
   bindGameDragOnce();
   on($("#games-reset-order"), "click", function () {
@@ -7102,17 +7608,20 @@ function bindGameHub() {
 }
 
 var avHandle = null;
+// stopAv: Уничтожает матч АВ, если он висел. Зовут, когда маршрут ушёл.
 function stopAv() {
   if (avHandle && avHandle.destroy) {
     try { avHandle.destroy(); } catch (e) {}
   }
   avHandle = null;
 }
+// renderAv: Оболочка экрана АВ: назад и пустой #av-root. Саму игру рисует game/.
 function renderAv() {
   var html = '<a class="back av-back" href="#/game">← Игры</a>' +
     '<div id="av-root" class="av-host"></div>';
   return shell(html, "game", null, { hideDock: true }).replace('<div class="page">', '<div class="page av-fill">');
 }
+// bindAv: Монтирует window.YurecAv в #av-root. Нет скрипта — молча выходит.
 function bindAv() {
   stopAv();
   var el = document.getElementById("av-root");
@@ -7129,17 +7638,20 @@ function bindAv() {
 }
 
 var arkHandle = null;
+// stopArk: Уничтожает матч Арка при уходе с маршрута.
 function stopArk() {
   if (arkHandle && arkHandle.destroy) {
     try { arkHandle.destroy(); } catch (e) {}
   }
   arkHandle = null;
 }
+// renderArk: Оболочка Арка с #ark-root. Логика в game/.
 function renderArk() {
   var html = '<a class="back av-back" href="#/game">← Игры</a>' +
     '<div id="ark-root" class="av-host"></div>';
   return shell(html, "game", null, { hideDock: true }).replace('<div class="page">', '<div class="page av-fill">');
 }
+// bindArk: Монтирует window.YurecArk. Нет скрипта — выходит.
 function bindArk() {
   stopArk();
   var el = document.getElementById("ark-root");
@@ -7161,17 +7673,20 @@ function bindArk() {
 }
 
 var ytHandle = null;
+// stopYt: Уничтожает Ящера при уходе с маршрута.
 function stopYt() {
   if (ytHandle && ytHandle.destroy) {
     try { ytHandle.destroy(); } catch (e) {}
   }
   ytHandle = null;
 }
+// renderYt: Оболочка Ящера с #yt-root.
 function renderYt() {
   var html = '<a class="back av-back" href="#/game">← Игры</a>' +
     '<div id="yt-root" class="av-host"></div>';
   return shell(html, "game", null, { hideDock: true }).replace('<div class="page">', '<div class="page av-fill">');
 }
+// bindYt: Монтирует window.YurecYt.
 function bindYt() {
   stopYt();
   var el = document.getElementById("yt-root");
@@ -7179,12 +7694,14 @@ function bindYt() {
   ytHandle = window.YurecYt.mount(el);
 }
 var stoHandle = null;
+// stopSto: Уничтожает «Сто к одному» при уходе.
 function stopSto() {
   if (stoHandle && stoHandle.destroy) {
     try { stoHandle.destroy(); } catch (e) {}
   }
   stoHandle = null;
 }
+// renderSto: Оболочка «Сто к одному»: верхняя панель и #sto-root.
 function renderSto() {
   var html = '<div class="sto-top">' +
       '<a class="back sto-back" href="#/game">← Игры</a>' +
@@ -7196,6 +7713,7 @@ function renderSto() {
     '<div id="sto-root" class="av-host"></div>';
   return shell(html, "game", null, { hideDock: true }).replace('<div class="page">', '<div class="page av-fill sto-fill">');
 }
+// bindSto: Монтирует window.YurecSto.
 function bindSto() {
   stopSto();
   var el = document.getElementById("sto-root");
@@ -7228,6 +7746,7 @@ var svoyaStoriesLose = [
   "Анжела в ларьке посчитала минус вслух. Юрец: «это не минус, это касса до зарплаты». Анжела налила как на похороны империи.",
   "НЛО забрало остаток «Путинки» и оставило квитанцию: «дегустация прошла, рейтинг сгорел». Юрец повесил её на сервант рядом с огурцом."
 ];
+// svoyaUnpack: Разворачивает компактные вопросы JSON в объекты. Уже объект не трогает.
 function svoyaUnpack(d) {
   var qs = (d.questions || []).map(function (r) {
     if (r && r.id) return r;
@@ -7239,6 +7758,7 @@ function svoyaUnpack(d) {
     questions: qs
   };
 }
+// svoyaEnsure: Если пакета нет, тянет game/svoya-q.json и только потом зовёт cb.
 function svoyaEnsure(cb) {
   if (window.YUREC_SVOYA && window.YUREC_SVOYA.questions && window.YUREC_SVOYA.questions.length) { cb(); return; }
   fetch("game/svoya-q.json").then(function (r) { return r.json(); }).then(function (d) {
@@ -7246,40 +7766,48 @@ function svoyaEnsure(cb) {
     cb();
   }).catch(function () { cb(); });
 }
+// svoyaQ: Вопрос пакета по id.
 function svoyaQ(id) {
   var pack = svoyaPack().questions || [], i;
   for (i = 0; i < pack.length; i++) if (pack[i].id === id) return pack[i];
   return null;
 }
+// svoyaPool: Вопросы одной темы и цены.
 function svoyaPool(cat, t) {
   var pack = svoyaPack().questions || [], out = [], i;
   for (i = 0; i < pack.length; i++) if (pack[i].cat === cat && pack[i].t === t) out.push(pack[i]);
   return out;
 }
+// svoyaRun: Текущая партия из yurec-svoya-run. Чужая версия — null.
 function svoyaRun() {
   var run = svoyaRead("yurec-svoya-run", null);
   if (!run || (run.v !== 3 && run.v !== 4) || !run.rounds) return null;
   return run;
 }
+// svoyaOpen: Партия есть и ещё не закончена.
 function svoyaOpen(run) {
   run = run || svoyaRun();
   return !!(run && !run.ended);
 }
+// svoyaDone: Партия есть и уже ended.
 function svoyaDone(run) {
   run = run || svoyaRun();
   return !!(run && run.ended);
 }
+// svoyaCur: Текущий раунд партии. Вне 1..3 берёт последний.
 function svoyaCur(run) {
   run = run || svoyaRun();
   if (!run) return null;
   if (run.round < 1 || run.round > 3) return run.rounds[run.rounds.length - 1] || null;
   return run.rounds[run.round - 1] || null;
 }
+// svoyaShuffle: Копия списка в случайном порядке. Исходный не портит.
 function svoyaShuffle(list) {
   var out = list.slice(), i, j, t;
   for (i = out.length - 1; i > 0; i--) { j = Math.floor(Math.random() * (i + 1)); t = out[i]; out[i] = out[j]; out[j] = t; }
   return out;
 }
+// svoyaPickQ: Выбирает вопрос темы, которого ещё не было. Пустой пул — запасной.
 function svoyaPickQ(cat, t, used, bag) {
   var pool = svoyaPool(cat, t), free = [], i, pos, ranked, pick;
   for (i = 0; i < pool.length; i++) if (!used[pool[i].id]) free.push(pool[i]);
@@ -7298,11 +7826,13 @@ function svoyaPickQ(cat, t, used, bag) {
   if (!pick) return cat + ":" + t + ":00";
   used[pick.id] = 1; bag.push(pick.id); return pick.id;
 }
+// svoyaOrd: Перемешанные индексы 0..3 для порядка ответов.
 function svoyaOrd() {
   var o = [0, 1, 2, 3], i, j, t;
   for (i = o.length - 1; i > 0; i--) { j = Math.floor(Math.random() * (i + 1)); t = o[i]; o[i] = o[j]; o[j] = t; }
   return o;
 }
+// svoyaDealRound: Собирает один раунд табло: темы, цены и вопросы.
 function svoyaDealRound(n, usedCats, used, bag) {
   var pack = svoyaPack();
   var values = (pack.roundValues && pack.roundValues[n - 1]) || [100, 200, 300, 400, 500];
@@ -7342,6 +7872,7 @@ function svoyaDealRound(n, usedCats, used, bag) {
   }
   return { n: n, cats: cats, cells: cells, values: values };
 }
+// svoyaDealShow: Короткое табло для показа, не для полной партии. Другой набор цен.
 function svoyaDealShow(n, usedCats, used, bag) {
   var spec = n === 1
     ? { cats: 4, tiers: [1, 3, 5], values: [100, 300, 500] }
@@ -7381,9 +7912,11 @@ function svoyaDealShow(n, usedCats, used, bag) {
   }
   return { n: n, cats: cats, cells: cells, values: spec.values };
 }
+// svoyaPrizeIds: Десять id перьев. Порядок здесь же — порядок витрины.
 function svoyaPrizeIds() {
   return ["yurec", "gosha", "tolik", "shotman", "nlo", "sveta", "zina", "lysy", "tsar", "batya"];
 }
+// svoyaShowOrder: Порядок показа перьев на экране. Внутри одного экрана не перетасовывает заново.
 function svoyaShowOrder(screen) {
   if (svoyaUi.orderFor === screen && svoyaUi.order && svoyaUi.order.length) return svoyaUi.order;
   var ids = svoyaPrizeIds().slice(), i, j, t;
@@ -7397,6 +7930,7 @@ function svoyaShowOrder(screen) {
   svoyaUi.orderFor = screen;
   return ids;
 }
+// svoyaPrizeMeta: Название, файл и реплика пера по id.
 function svoyaPrizeMeta(id) {
   var map = {
     yurec: { title: "Перо Юрца", file: "game/feather-yurec.jpg", line: "Своё, кривое, с кетчупом на золоте. Почему нет: царь линолеума тоже имеет право на перо." },
@@ -7412,6 +7946,7 @@ function svoyaPrizeMeta(id) {
   };
   return map[id] || map.shotman;
 }
+// svoyaFeatherIds: Какие перья из списка уже лежат в yurec-svoya-feathers, без чужих id.
 function svoyaFeatherIds() {
   var ids = svoyaPrizeIds();
   var raw = svoyaRead("yurec-svoya-feathers", []);
@@ -7420,7 +7955,9 @@ function svoyaFeatherIds() {
   for (i = 0; i < ids.length; i++) if (raw.indexOf(ids[i]) !== -1) out.push(ids[i]);
   return out;
 }
+// svoyaMaster: Все перья собраны: длина коллекции не меньше списка призов.
 function svoyaMaster() { return svoyaFeatherIds().length >= svoyaPrizeIds().length; }
+// svoyaRememberFeather: Кладёт новое перо в коллекцию и пересчитывает достижения. Повтор не пишет.
 function svoyaRememberFeather(id) {
   var ids = svoyaPrizeIds();
   if (ids.indexOf(id) < 0) return;
@@ -7430,10 +7967,12 @@ function svoyaRememberFeather(id) {
   svoyaWrite("yurec-svoya-feathers", cur);
   try { evaluateAchievements(); } catch (e) {}
 }
+// svoyaRollPrize: Случайный id пера из полного списка.
 function svoyaRollPrize() {
   var ids = svoyaPrizeIds();
   return ids[Math.floor(Math.random() * ids.length)];
 }
+// svoyaLesson: Текст урока раунда: порог 5000 и правила табло. Нет номера — пусто.
 function svoyaLesson(n) {
   var map = {
     1: {
@@ -7484,6 +8023,7 @@ function svoyaLesson(n) {
   };
   return map[n] || null;
 }
+// svoyaAckLesson: Помечает урок пройденным в yurec-svoya-lessons и старый yurec-svoya-lesson.
 function svoyaAckLesson(n) {
   var seen = {};
   try { seen = JSON.parse(localStorage.getItem("yurec-svoya-lessons") || "{}") || {}; } catch (e) { seen = {}; }
@@ -7499,12 +8039,14 @@ function svoyaAckLesson(n) {
     } catch (e3) {}
   }
 }
+// svoyaGrant: Выдаёт перо, если счёт от 5000 и не было штрафа. Иначе ничего не пишет.
 function svoyaGrant(run) {
   if (run.score < 5000 || run.forfeit || run.prize) return;
   var aim = run.aim && run.aim !== "random" ? run.aim : svoyaRollPrize();
   run.prize = aim;
   svoyaRememberFeather(aim);
 }
+// svoyaSpiceNoise: Короткий шум специи, если звук включён.
 function svoyaSpiceNoise(kind) {
   if (!showSound()) return;
   try {
@@ -7528,16 +8070,19 @@ function svoyaSpiceNoise(kind) {
     window.setTimeout(function () { try { ctx.close(); } catch (e) {} }, 1200);
   } catch (e2) {}
 }
+// svoyaLast: Номер последнего раунда партии. Версия 4 короче.
 function svoyaLast(run) {
   if (!run) return 3;
   return run.last || (run.v === 4 ? 2 : 3);
 }
+// svoyaCellById: Клетка текущего раунда по id вопроса.
 function svoyaCellById(run, qid) {
   var round = svoyaCur(run), i;
   if (!round || !qid) return null;
   for (i = 0; i < round.cells.length; i++) if (round.cells[i].qid === qid) return round.cells[i];
   return null;
 }
+// svoyaForfeit: Сдаться: партия ended и forfeit, без пера.
 function svoyaForfeit() {
   var run = svoyaRun();
   if (!run || run.ended) return run;
@@ -7551,6 +8096,7 @@ function svoyaForfeit() {
   svoyaUi.screen = "fin";
   return run;
 }
+// svoyaDeal: Новая партия: три раунда, учёт уже сыгранных вопросов в yurec-svoya-used.
 function svoyaDeal(aim) {
   var usedList = svoyaRead("yurec-svoya-used", []) || [];
   var used = {}, i;
@@ -7562,10 +8108,12 @@ function svoyaDeal(aim) {
   svoyaWrite("yurec-svoya-run", run);
   return run;
 }
+// svoyaStory: Реплика финала: из победных или проигрышных, по соли.
 function svoyaStory(score, salt) {
   var pack = score > 0 ? svoyaStoriesWin : svoyaStoriesLose;
   return pack[Math.abs(salt) % pack.length];
 }
+// svoyaAdvance: Закрывает раунд и открывает следующий. На последнем ставит финал и историю.
 function svoyaAdvance() {
   var run = svoyaRun();
   if (!run) return null;
@@ -7604,6 +8152,7 @@ function svoyaAdvance() {
   }
   return run;
 }
+// svoyaAnswer: Принимает ответ: очки, клетка, перо на финале. Кривой id — null.
 function svoyaAnswer(qid, pick) {
   var run = svoyaRun();
   var q = svoyaQ(qid);
@@ -7641,6 +8190,7 @@ function svoyaAnswer(qid, pick) {
   svoyaWrite("yurec-svoya-run", run);
   return { run: run, q: q, correct: ok };
 }
+// svoyaBeep: Писк верно или мимо, если звук включён.
 function svoyaBeep(ok) {
   if (!showSound()) return;
   try {
@@ -7655,17 +8205,20 @@ function svoyaBeep(ok) {
     window.setTimeout(function () { try { ctx.close(); } catch (e) {} }, 200);
   } catch (e2) {}
 }
+// svoyaCatTitle: Название темы по id. Нет в пакете — отдаёт сам id.
 function svoyaCatTitle(id) {
   var cats = svoyaPack().categories || [], i;
   for (i = 0; i < cats.length; i++) if (cats[i].id === id) return cats[i].title;
   return id;
 }
+// svoyaRoundOpen: В раунде ещё есть неотвеченная клетка.
 function svoyaRoundOpen(run) {
   var cur = svoyaCur(run), i;
   if (!cur) return false;
   for (i = 0; i < cur.cells.length; i++) if (!cur.cells[i].done) return true;
   return false;
 }
+// svoyaBeginIntro: Показывает заставку и сам переключает экран, когда таймер выйдет.
 function svoyaBeginIntro() {
   svoyaUi.screen = "intro";
   if (svoyaUi.introTimer) window.clearTimeout(svoyaUi.introTimer);
@@ -7680,6 +8233,7 @@ function svoyaBeginIntro() {
     paint();
   }, 4000);
 }
+// renderSvoya: Весь экран своей игры по svoyaUi.screen: хаб, табло, вопрос, финал, перья.
 function renderSvoya() {
   var pack = svoyaPack();
   var run = svoyaRun();
@@ -7895,10 +8449,12 @@ function renderSvoya() {
   html += "</div>";
   return shell(html, "game", null, { hideDock: true });
 }
+// svoyaBump: Плюс одна партия в yurec-svoya-plays и пересчёт достижений.
 function svoyaBump() {
   try { localStorage.setItem("yurec-svoya-plays", String(svoyaPlays() + 1)); } catch (e) {}
   try { evaluateAchievements(); } catch (e2) {}
 }
+// bindSvoya: Клики своей игры: старт, клетка, ответ, сдача, перья. Пакет догружает svoyaEnsure.
 function bindSvoya() {
   if (!svoyaPack().questions || !svoyaPack().questions.length) {
     svoyaEnsure(function () { paint(); });
@@ -8117,6 +8673,7 @@ function bindSvoya() {
   }
 }
 
+// learnDoneId: Урок игры пройден. Смотрит yurec-learn-done-id и старые ключи своей, Ящера, Арка и АВ.
 function learnDoneId(id) {
   try {
     if (localStorage.getItem("yurec-learn-done-" + id) === "1") return true;
@@ -8127,18 +8684,22 @@ function learnDoneId(id) {
   } catch (e) {}
   return false;
 }
+// learnOffId: Подсказки выключены, но только после пройденного урока. Ключ yurec-learn-off-.
 function learnOffId(id) {
   if (!learnDoneId(id)) return false;
   try { return localStorage.getItem("yurec-learn-off-" + id) === "1"; } catch (e) { return false; }
 }
+// learnMarkId: Ставит урок пройденным: yurec-learn-done-id = 1.
 function learnMarkId(id) {
   try { localStorage.setItem("yurec-learn-done-" + id, "1"); } catch (e) {}
 }
+// learnSetId: Включает или снимает скрытие подсказок. Пока урок не пройден — выходит.
 function learnSetId(id, off) {
   if (!learnDoneId(id)) return;
   try { localStorage.setItem("yurec-learn-off-" + id, off ? "1" : "0"); } catch (e) {}
 }
 var learnOpenMap = {};
+// learnBox: Блок «Обучение» на экране игры: открыть урок и тумблер подсказок.
 function learnBox(id, withMark) {
   var done = learnDoneId(id);
   var off = learnOffId(id);
@@ -8151,6 +8712,7 @@ function learnBox(id, withMark) {
   html += '<button type="button" class="btn wide" data-learn-back="' + id + '" style="margin-top:8px">Назад</button></div>';
   return html;
 }
+// bindLearn: Клики блока обучения: открыть, назад, «пройдено» и тумблер.
 function bindLearn(id) {
   on(document.querySelector("[data-learn-open='" + id + "']"), "click", function () { learnOpenMap[id] = true; paint(); });
   on(document.querySelector("[data-learn-back='" + id + "']"), "click", function () { learnOpenMap[id] = false; paint(); });
@@ -8158,6 +8720,7 @@ function bindLearn(id) {
   on(document.querySelector("[data-learn-toggle='" + id + "']"), "click", function () { learnSetId(id, !learnOffId(id)); paint(); });
 }
 
+// renderQuestHub: Список квестов: прогресс концовок и сейв. Картинки из данных уровня.
 function renderQuestHub() {
   var open = 0, total = LEVELS.length, i, lvl, save, ends;
   for (i = 0; i < LEVELS.length; i++) {
@@ -8190,6 +8753,7 @@ function renderQuestHub() {
   return shell(html, "game");
 }
 
+// renderCrosswordsHub: Список кроссвордов и сколько концовок уже есть.
 function renderCrosswordsHub() {
   var open = 0, i, cw;
   for (i = 0; i < CWS.length; i++) open += gEndingsId(CWS[i].id).length;
@@ -8217,10 +8781,12 @@ function renderCrosswordsHub() {
   return shell(html, "game");
 }
 
+// renderGameHub: Тонкая обёртка: хаб игр зовёт renderGamesHub.
 function renderGameHub() {
   return renderGamesHub();
 }
 
+// renderGame: Экран квеста по фазе: титул, финал или сцена. Нет GAME — заглушка.
 function renderGame() {
   if (!GAME) {
     return shell('<p class="empty">Такого уровня нет.</p><a class="btn wide" href="#/game" style="margin-top:16px">К играм</a>', "game");
@@ -8234,6 +8800,7 @@ function renderGame() {
   return shell(renderGamePlay(node), "game");
 }
 
+// renderGameTitle: Титул уровня: продолжить, концовки и ранги.
 function renderGameTitle() {
   var save = gReadSave();
   var found = gEndings();
@@ -8268,6 +8835,7 @@ function renderGameTitle() {
   return html;
 }
 
+// renderGamePlay: Текущая сцена: текст, статы и кнопки выбора, если порог пройден.
 function renderGamePlay(node) {
   var html = '<div class="game-play"><div>';
   html += '<div class="kicker">' + esc(GAME.kicker || "Игра") + "</div>" +
@@ -8291,6 +8859,7 @@ function renderGamePlay(node) {
   return html;
 }
 
+// renderGameEnd: Экран финала: ранг, вердикт и какие концовки уже открыты.
 function renderGameEnd(node) {
   var meta = gMeta(node.end);
   var found = gEndings().slice();
@@ -8316,10 +8885,12 @@ function renderGameEnd(node) {
   return html;
 }
 
+// photoSrc: Путь картинки без ведущего слэша и без query.
 function photoSrc(p) {
   return String(p || "").replace(/^\//, "").replace(/\?.*$/, "");
 }
 
+// qParse: Имя, говорящий и путь из строки цитаты «кто - файл».
 function qParse(item) {
   var file = String((item && item.file) || "");
   var base = file.replace(/\.mp3$/i, "");
@@ -8331,6 +8902,7 @@ function qParse(item) {
   };
 }
 
+// qShuffle: Перемешивает порядок QUOTES. Повтор не ставит тот же клип первым.
 function qShuffle(avoidFirst) {
   var ids = [];
   var i;
@@ -8350,11 +8922,13 @@ function qShuffle(avoidFirst) {
   qPos = 0;
 }
 
+// qClip: Текущий клип очереди или null.
 function qClip() {
   if (!qOrder.length || !QUOTES.length) return null;
   return qParse(QUOTES[qOrder[qPos]]);
 }
 
+// qFmt: Секунды в М:СС. Нет числа — 0:00.
 function qFmt(sec) {
   if (!(sec > 0)) return "0:00";
   var s = Math.floor(sec);
@@ -8363,6 +8937,7 @@ function qFmt(sec) {
   return m + ":" + (r < 10 ? "0" : "") + r;
 }
 
+// readQVol: Громкость цитат 0..100 из Q_VOL_KEY. Пусто — 100.
 function readQVol() {
   try {
     var raw = localStorage.getItem(Q_VOL_KEY);
@@ -8372,6 +8947,7 @@ function readQVol() {
   } catch (e) {}
   return 100;
 }
+// setQVol: Пишет Q_VOL_KEY и сразу ставит volume у живого аудио.
 function setQVol(n) {
   n = Math.max(0, Math.min(100, Math.round(Number(n) || 0)));
   try { localStorage.setItem(Q_VOL_KEY, String(n)); } catch (e) {}
@@ -8379,6 +8955,7 @@ function setQVol(n) {
   return n;
 }
 
+// qInit: Один Audio на цитаты, громкость из readQVol. Повторный вызов только обновляет громкость.
 function qInit() {
   if (qAudio) {
     qAudio.volume = readQVol() / 100;
@@ -8398,6 +8975,7 @@ function qInit() {
   });
 }
 
+// qIco: SVG кнопок плеера: назад, вперёд, игра и пауза.
 function qIco(kind) {
   if (kind === "prev") {
     return '<svg viewBox="0 0 24 24" fill="currentColor"><path d="M19 20L9 12l10-8v16z"/><rect x="5" y="4" width="2.4" height="16" rx="1"/></svg>';
@@ -8414,6 +8992,7 @@ function qIco(kind) {
   return '<svg viewBox="0 0 24 24" fill="currentColor"><path d="M8 5v14l11-7z"/></svg>';
 }
 
+// qReset: Останавливает цитату и снимает src. Зовут, когда ушли со списка героев.
 function qReset() {
   if (qAudio) {
     try {
@@ -8427,6 +9006,7 @@ function qReset() {
   qPos = 0;
 }
 
+// quotePlayerHtml: Вёрстка плеера цитат над списком героев. Нет QUOTES — пустая строка.
 function quotePlayerHtml() {
   if (!QUOTES.length) return "";
   var clip = qClip();
@@ -8458,6 +9038,7 @@ function quotePlayerHtml() {
     "</div></div></section>";
 }
 
+// qSyncUi: Подписи, время и иконка плеера по живому audio. Нет блока — выходит.
 function qSyncUi() {
   var root = document.querySelector(".qplayer");
   if (!root || !qAudio) return;
@@ -8496,6 +9077,7 @@ function qSyncUi() {
   if (volInp) volInp.setAttribute("aria-label", "Громкость " + vol + "%");
 }
 
+// qLoad: Ставит src текущего клипа и играет. Успех зовёт noteAchQuote.
 function qLoad(autoplay) {
   qInit();
   var clip = qClip();
@@ -8515,6 +9097,7 @@ function qLoad(autoplay) {
   qSyncUi();
 }
 
+// qPlayPause: Пауза или старт. Пустая очередь сначала мешается.
 function qPlayPause() {
   qInit();
   if (qAudio && !qAudio.paused && !qAudio.ended) {
@@ -8526,6 +9109,7 @@ function qPlayPause() {
   qLoad(true);
 }
 
+// qNext: Следующий клип. На конце без петли остаётся. С петлёй идёт по кругу.
 function qNext() {
   if (!QUOTES.length) return;
   var last = qOrder.length ? qOrder[qPos] : null;
@@ -8537,6 +9121,7 @@ function qNext() {
   qLoad(true);
 }
 
+// qPrev: Если уже больше двух секунд — в начало, иначе предыдущий клип.
 function qPrev() {
   qInit();
   if (qAudio && qAudio.currentTime > 2) {
@@ -8549,6 +9134,7 @@ function qPrev() {
   qLoad(true);
 }
 
+// bindQuotePlayer: Кнопки и ползунок громкости. Ползунок зовёт setQVol.
 function bindQuotePlayer() {
   var play = document.getElementById("q-play");
   if (!play) return;
@@ -8578,6 +9164,7 @@ function bindQuotePlayer() {
   qSyncUi();
 }
 
+// charactersForGroup: Герои группы. У бестиария и двора хвост карточек дописывается в своём порядке.
 function charactersForGroup(cur) {
   var list = CHARACTERS.filter(function (c) { return cur === "all" || c.group === cur; });
   var tailIds = null;
@@ -8597,6 +9184,7 @@ function charactersForGroup(cur) {
 }
 
 var CHAR_ORDER_KEY = "yurec-char-order";
+// readCharOrder: Порядок героев по группам из CHAR_ORDER_KEY. Не объект — пусто.
 function readCharOrder() {
   try {
     var raw = localStorage.getItem(CHAR_ORDER_KEY);
@@ -8614,6 +9202,7 @@ function readCharOrder() {
   } catch (e) {}
   return {};
 }
+// writeCharOrder: Пишет CHAR_ORDER_KEY. Пустая карта удаляет ключ.
 function writeCharOrder(map) {
   try {
     var n = 0;
@@ -8622,6 +9211,7 @@ function writeCharOrder(map) {
     else localStorage.setItem(CHAR_ORDER_KEY, JSON.stringify(map));
   } catch (e) {}
 }
+// mergeCharOrder: Склеивает сохранённый порядок с заводским: новые id не теряются, старые не висят.
 function mergeCharOrder(saved, factory) {
   var factorySet = {};
   var i, id, j, idx, insertAt;
@@ -8654,6 +9244,7 @@ function mergeCharOrder(saved, factory) {
   }
   return result;
 }
+// orderedCharacters: Герои группы в сохранённом порядке или как в данных.
 function orderedCharacters(cur) {
   var factory = charactersForGroup(cur);
   var saved = readCharOrder()[cur];
@@ -8671,29 +9262,35 @@ function orderedCharacters(cur) {
   }
   return out;
 }
+// setGroupOrder: Запоминает порядок одной группы и пишет всю карту.
 function setGroupOrder(group, ids) {
   var all = readCharOrder();
   all[group] = ids.slice();
   writeCharOrder(all);
 }
+// resetCharOrder: Стирает порядок героев: writeCharOrder от пустого объекта.
 function resetCharOrder() {
   writeCharOrder({});
 }
 
+// yardLayers: Слои карты из YUREC_YARD. Нет данных — пустой массив.
 function yardLayers() {
   return (window.YUREC_YARD && window.YUREC_YARD.layers) || [];
 }
+// getYardLayer: Слой по id. Нет — первый, обычно Петербург.
 function getYardLayer(id) {
   var layers = yardLayers();
   var i;
   for (i = 0; i < layers.length; i++) if (layers[i].id === id) return layers[i];
   return layers[0] || { id: "peter", pins: [], src: "maps/peter.jpg", title: "Петербург", kicker: "", hint: "", wide: false };
 }
+// setYardLayer: Меняет слой, закрывает булавку и пишет yurec-yard-layer в sessionStorage.
 function setYardLayer(id) {
   state.ylayer = id;
   state.ypin = null;
   try { sessionStorage.setItem("yurec-yard-layer", id); } catch (e) {}
 }
+// yardTeaserHtml: Тизер карты на списке героев. Ссылка на #/characters/map.
 function yardTeaserHtml() {
   return '<article class="lcard" data-tour="yard-map" style="margin-top:16px">' +
     '<a class="pic" href="#/characters/map" aria-label="Открыть карту двора">' +
@@ -8710,6 +9307,7 @@ function yardTeaserHtml() {
     '<p class="muted" style="font-family:var(--serif);font-size:15px;line-height:1.45;margin:0">Мел, почтовые ящики и то, что двор не сказал вслух. Пиши, пока не стёрли.</p>' +
     '<span class="go on wall-cta" style="display:grid;margin-top:8px;height:44px;place-items:center;border-radius:12px">Открыть стену</span></a></article>';
 }
+// yardSheetHtml: Карточка булавки: фото героя, текст и куда идти.
 function yardSheetHtml(pin) {
   var ch = pin.char ? CHARACTERS.find(function (x) { return x.id === pin.char; }) : null;
   var html = '<aside class="ymap-sheet">';
@@ -8729,6 +9327,7 @@ function yardSheetHtml(pin) {
   html += "</aside>";
   return html;
 }
+// renderYardMap: Экран карты: слой, булавки и открытая карточка. Слой помнит сессия.
 function renderYardMap() {
   try {
     var saved = sessionStorage.getItem("yurec-yard-layer");
@@ -8803,6 +9402,7 @@ function renderYardMap() {
   }
   return shell(html, "chars");
 }
+// bindYardMap: Клики булавок, слоёв и прогулки. Голос зовёт playWalkVoice.
 function bindYardMap() {
   var pins = document.querySelectorAll("[data-ypin]");
   var i;
@@ -8852,6 +9452,7 @@ function bindYardMap() {
   if (ywOpen) ywOpen.addEventListener("click", openYardWorld);
 }
 var ywHandle = null;
+// closeYardWorld: Закрывает мир. Если нет #yw-overlay и нет ywHandle — сразу выходит, иначе сорвётся погружение чужого экрана.
 function closeYardWorld() {
   var had = !!document.getElementById("yw-overlay");
   if (!had && !ywHandle) return;
@@ -8875,6 +9476,7 @@ function closeYardWorld() {
     if (window.YurecNative && window.YurecNative.setImmersive) window.YurecNative.setImmersive(false);
   } catch (e5) {}
 }
+// openYardWorld: Ставит оверлей, пишет yurec-world-open и монтирует YurecWorld. Сначала зовёт closeYardWorld.
 function openYardWorld() {
   closeYardWorld();
   try { localStorage.setItem("yurec-world-open", "1"); } catch (e0) {}
@@ -8889,6 +9491,7 @@ function openYardWorld() {
     document.documentElement.classList.add("av-nodock");
     document.body.classList.add("av-nodock");
   } catch (e) {}
+  // boot: Внутри openYardWorld: монтирует мир в #yw-root, когда скрипт уже на месте.
   function boot() {
     var host = document.getElementById("yw-root");
     if (!host || !window.YurecWorld) return;
@@ -8906,6 +9509,7 @@ function openYardWorld() {
   var fullBtn = document.getElementById("yw-full");
   var wantFull = false;
   try { wantFull = sessionStorage.getItem("yurec-world-full") === "1"; } catch (e4) {}
+  // applyWorldFull: Внутри openYardWorld: класс is-full, полноэкранный режим и setImmersive.
   function applyWorldFull(on) {
     ov.classList.toggle("is-full", !!on);
     if (fullBtn) {
@@ -8926,6 +9530,7 @@ function openYardWorld() {
   });
   if (wantFull) applyWorldFull(true);
 }
+// yardHardwareBack: Аппаратная «назад» на карте: мир, прогулка, булавка, затем слой выше.
 function yardHardwareBack() {
   if (document.getElementById("yw-overlay")) { closeYardWorld(); return true; }
   if (walkAt >= 0) { walkAt = -1; paint(); return true; }
@@ -8936,6 +9541,7 @@ function yardHardwareBack() {
   return false;
 }
 
+// renderCharacters: Список героев, плеер цитат и тизер карты. Группа берётся из state.
 function renderCharacters() {
   try { sessionStorage.removeItem("yurec-char-from"); } catch (e) {}
   var html = quotePlayerHtml();
@@ -8963,6 +9569,7 @@ function renderCharacters() {
   return shell(html, "chars");
 }
 
+// renderCharacter: Карточка героя: фото, цитаты по кругу и текст. Нет id — заглушка.
 function renderCharacter(id) {
   var c = CHARACTERS.find(function (x) { return x.id === id; });
   if (!c) return shell('<p class="empty">Этого героя нет. <a href="#/characters">Назад</a></p>', "chars");
@@ -8984,6 +9591,7 @@ function renderCharacter(id) {
   return shell(html, "chars");
 }
 
+// bindCharacters: Чипы групп, зум и плеер. Запоминает, откуда пришли.
 function bindCharacters() {
   var chips = document.querySelectorAll("[data-cg]");
   for (var i = 0; i < chips.length; i++) {
@@ -9009,6 +9617,7 @@ function bindCharacters() {
 
 var CHAR_HOLD_MS = 400;
 var charDrag = { hold: 0, x: 0, y: 0, id: null, swallowed: false, bound: false, el: null, downAt: 0 };
+// closestCcard: Карточка героя от точки жеста вверх по data-cid.
 function closestCcard(el) {
   while (el && el !== document) {
     if (el.getAttribute && el.getAttribute("data-cid") && (el.className || "").indexOf("ccard") !== -1) return el;
@@ -9016,12 +9625,14 @@ function closestCcard(el) {
   }
   return null;
 }
+// charDragClearHold: Снимает таймер долгого нажатия на герое.
 function charDragClearHold() {
   if (charDrag.hold) {
     window.clearTimeout(charDrag.hold);
     charDrag.hold = 0;
   }
 }
+// charDragEnd: Конец перетаскивания героев и снятие класса с body.
 function charDragEnd() {
   charDragClearHold();
   if (!charDrag.id) return;
@@ -9030,6 +9641,7 @@ function charDragEnd() {
   charDrag.id = null;
   charDrag.el = null;
 }
+// charDragSave: Читает порядок карточек и пишет setGroupOrder текущей группы.
 function charDragSave() {
   var grid = document.querySelector(".cgrid");
   if (!grid) return;
@@ -9038,11 +9650,13 @@ function charDragSave() {
   for (var i = 0; i < kids.length; i++) ids.push(kids[i].getAttribute("data-cid"));
   setGroupOrder(state.cgroup || "all", ids);
 }
+// charDragPoint: Координата пальца или мыши для героев.
 function charDragPoint(e) {
   if (e.touches && e.touches.length) return { x: e.touches[0].clientX, y: e.touches[0].clientY };
   if (e.changedTouches && e.changedTouches.length) return { x: e.changedTouches[0].clientX, y: e.changedTouches[0].clientY };
   return { x: e.clientX, y: e.clientY };
 }
+// charDragHit: Карточка под пальцем, сквозь таскаемую.
 function charDragHit(x, y) {
   var skip = charDrag.el;
   var prev = "";
@@ -9054,6 +9668,7 @@ function charDragHit(x, y) {
   if (skip) skip.style.pointerEvents = prev;
   return closestCcard(hit);
 }
+// charDragShift: Меняет героев местами и сохраняет порядок группы.
 function charDragShift(card) {
   var grid = document.querySelector(".cgrid");
   if (!grid || !charDrag.id || !card) return;
@@ -9075,6 +9690,7 @@ function charDragShift(card) {
   charDrag.el = from;
   charDragSave();
 }
+// charDragMoveAt: Двигает героя или отменяет долгое нажатие, если палец ушёл раньше.
 function charDragMoveAt(x, y) {
   if (charDrag.id) {
     var card = charDragHit(x, y);
@@ -9085,13 +9701,16 @@ function charDragMoveAt(x, y) {
   var dy = y - charDrag.y;
   if (dx * dx + dy * dy > 144) charDragClearHold();
 }
+// charDragIgnoreCancel: Правда, пока идёт долгое нажатие или уже тащим. Отмена жеста тогда не срывает.
 function charDragIgnoreCancel() {
   // Android: pointercancel/touchcancel на длинном тапе. Если уже зажали — не рвать перенос.
   return !!(charDrag.hold || charDrag.id);
 }
+// bindCharDragOnce: Один раз вешает жесты на карточки героев, включая скролл.
 function bindCharDragOnce() {
   if (charDrag.bound) return;
   charDrag.bound = true;
+  // onDown: Внутри bindCharDragOnce: долгое нажатие начинает перенос карточки героя.
   function onDown(e) {
     var el = closestCcard(e.target);
     if (!el) return;
@@ -9119,24 +9738,29 @@ function bindCharDragOnce() {
       try { if (showVibrate() && navigator.vibrate) navigator.vibrate(18); } catch (err2) {}
     }, CHAR_HOLD_MS);
   }
+  // onPointerMove: Внутри bindCharDragOnce: мышь двигает карточку героя.
   function onPointerMove(e) {
     if (e.pointerType && e.pointerType !== "mouse") return;
     if (charDrag.id && e.cancelable) e.preventDefault();
     var p = charDragPoint(e);
     charDragMoveAt(p.x, p.y);
   }
+  // onTouchMove: Внутри bindCharDragOnce: палец двигает карточку героя.
   function onTouchMove(e) {
     var p = charDragPoint(e);
     if (charDrag.id && e.cancelable) e.preventDefault();
     charDragMoveAt(p.x, p.y);
   }
+  // onUp: Внутри bindCharDragOnce: отпускание завершает перенос героя.
   function onUp() {
     charDragEnd();
   }
+  // onCancel: Внутри bindCharDragOnce: отмена жеста не срывает уже начатый перенос героя.
   function onCancel() {
     if (charDragIgnoreCancel()) return;
     charDragEnd();
   }
+  // onScroll: Внутри bindCharDragOnce: прокрутка списка снимает долгое нажатие, если перенос ещё не начался.
   function onScroll() {
     if (!charDrag.id) charDragClearHold();
   }
@@ -9166,6 +9790,7 @@ function bindCharDragOnce() {
   }, true);
 }
 
+// bindCharacter: Тап по цитате героя крутит state.cqi и перерисовывает.
 function bindCharacter() {
   on($("#cquote"), "click", function () {
     state.cqi = (state.cqi || 0) + 1;
@@ -9173,6 +9798,7 @@ function bindCharacter() {
   });
 }
 
+// gStart: Старт или продолжение квеста. Новый заход зовёт gFresh и startQuestTimer.
 function gStart(fromSave) {
   if (fromSave) {
     gNode = fromSave.node;
@@ -9192,6 +9818,7 @@ function gStart(fromSave) {
   paint();
 }
 
+// bindHome: Главная: открытка дня, поиск и счётчик. Поиск пишет state.q.
 function bindHome() {
   var post = document.getElementById("post-day");
   if (post) post.addEventListener("click", function () {
@@ -9280,6 +9907,7 @@ function bindHome() {
   bindReadToggles();
 }
 
+// bindSort: Кнопка сортировки: cycleSort и paint.
 function bindSort() {
   on($("#sort"), "click", function () {
     cycleSort();
@@ -9287,6 +9915,7 @@ function bindSort() {
   });
 }
 
+// bindMedia: Поиск медиа, сортировка и оффлайн-кнопки на экране роликов.
 function bindMedia() {
   bindSort();
   bindOfflineBtns();
@@ -9305,10 +9934,12 @@ function bindMedia() {
   }
 }
 
+// on: Вешает слушатель, если узел есть. Пустой узел не роняет экран.
 function on(el, ev, fn) {
   if (el) el.addEventListener(ev, fn);
 }
 
+// bindAbout: Тап версии и пасхалка заголовка. Пять быстрых тапов пишут EGG_KEY.
 function bindAbout() {
   on($("#about-ver"), "click", onVersionTap);
   on($("#egg-title"), "click", function () {
@@ -9330,6 +9961,7 @@ function bindAbout() {
   });
 }
 
+// bindReadToggles: Плашки «прочитано» на карточках зовут toggleRead.
 function bindReadToggles() {
   var btns = document.querySelectorAll("[data-read-toggle]");
   var i;
@@ -9343,12 +9975,14 @@ function bindReadToggles() {
   }
 }
 
+// bindReaderScrub: Ползунок читалки. Внутри layout, fromY и жесты start, move, end.
 function bindReaderScrub(reader) {
   var bar = document.getElementById("rscrub");
   var thumb = document.getElementById("rscrub-thumb");
   if (!reader || !bar || !thumb) return;
   var track = bar.querySelector(".rscrub-track") || bar;
   var drag = false;
+  // layout: Внутри bindReaderScrub: ставит бегунок по текущей прокрутке. Мало текста — прячет рельс.
   function layout() {
     var max = reader.scrollHeight - reader.clientHeight;
     if (max <= 48) { bar.style.display = "none"; return; }
@@ -9358,6 +9992,7 @@ function bindReaderScrub(reader) {
     var y = (reader.scrollTop / max) * Math.max(1, h - th);
     thumb.style.transform = "translateY(" + Math.max(0, Math.min(h - th, y)) + "px)";
   }
+  // fromY: Внутри bindReaderScrub: палец на рельсе превращается в scrollTop.
   function fromY(clientY) {
     var rect = track.getBoundingClientRect();
     var th = thumb.offsetHeight || 38;
@@ -9366,6 +10001,7 @@ function bindReaderScrub(reader) {
     if (max > 0 && rect.height > th) reader.scrollTop = (y / (rect.height - th)) * max;
     thumb.style.transform = "translateY(" + y + "px)";
   }
+  // start: Внутри bindReaderScrub: начало перетаскивания бегунка.
   function start(e) {
     drag = true;
     var t = e.touches ? e.touches[0] : e;
@@ -9376,12 +10012,14 @@ function bindReaderScrub(reader) {
     document.addEventListener("mousemove", move);
     document.addEventListener("mouseup", end);
   }
+  // move: Внутри bindReaderScrub: палец двигает бегунок читалки.
   function move(e) {
     if (!drag) return;
     var t = e.touches ? e.touches[0] : e;
     fromY(t.clientY);
     e.preventDefault();
   }
+  // end: Внутри bindReaderScrub: палец отпущен, бегунок больше не тащат.
   function end() {
     drag = false;
     document.removeEventListener("touchmove", move);
@@ -9396,6 +10034,7 @@ function bindReaderScrub(reader) {
   layout();
 }
 
+// bindStory: Читалка: закладка, шрифт, поиск, оффлайн и LAST_KEY. Уход помечает прочитанным, если можно.
 function bindStory(slug) {
   var s = bySlug(slug);
   if (!s) return;
@@ -9484,6 +10123,7 @@ function bindStory(slug) {
   });
 }
 
+// gEndNode: Узел сценария, у которого end совпал с id. Нет — null.
 function gEndNode(id) {
   var nodes = GAME && GAME.nodes ? GAME.nodes : {};
   var k;
@@ -9492,6 +10132,7 @@ function gEndNode(id) {
   }
   return null;
 }
+// openEndModal: Модалка уже открытой концовки: текст узла и ранг.
 function openEndModal(id) {
   var node = gEndNode(id);
   var meta = gMeta(id);
@@ -9519,6 +10160,7 @@ function openEndModal(id) {
   el.style.display = "flex";
 }
 
+// doWipeLevel: Стирает сейв, концовки и таймер уровня. Старый ключ day тоже снимает.
 function doWipeLevel() {
   var id = gLevelId || "day";
   gWriteSave(null);
@@ -9538,6 +10180,7 @@ function doWipeLevel() {
   paint();
 }
 
+// openWipeModal: Спрашивает сброс квеста или кроссворда. Да зовёт doWipeLevel или cwWipeStorage.
 function openWipeModal(kind) {
   var el = document.getElementById("wipe-modal");
   var isCw = kind === "crossword";
@@ -9581,6 +10224,7 @@ function openWipeModal(kind) {
   el.style.display = "flex";
 }
 
+// bindGame: Кнопки квеста: новая, продолжить, выбор, чит и сброс.
 function bindGame() {
   on($("#g-new"), "click", function () { gStart(null); });
   on($("#g-cont"), "click", function () { gStart(gReadSave()); });
@@ -9633,6 +10277,7 @@ var yxPrevHTML = "";
 var yxPrevRoute = "";
 var yxDragging = false;
 
+// yxStrip: Снимает id с клона, чтобы не было двух узлов с одним id, и глушит медиа.
 function yxStrip(node) {
   if (!node || !node.querySelectorAll) return;
   if (node.removeAttribute) node.removeAttribute("id");
@@ -9643,6 +10288,7 @@ function yxStrip(node) {
   for (i = 0; i < media.length; i++) { try { media[i].pause(); } catch (e) {} }
   node.setAttribute("aria-hidden", "true");
 }
+// yxFreeze: Заменяет живые canvas в клоне на картинки, иначе жест «назад» показывает пустоту.
 function yxFreeze(src, clone) {
   if (!src || !clone || !src.querySelectorAll) return;
   var live = src.querySelectorAll("canvas");
@@ -9659,6 +10305,7 @@ function yxFreeze(src, clone) {
     dead[i].parentNode.replaceChild(img, dead[i]);
   }
 }
+// yxClear: Убирает слои перехода yx-clip и yx-under и классы движения.
 function yxClear() {
   if (yxTimer) { clearTimeout(yxTimer); yxTimer = 0; }
   var i, node, nodes;
@@ -9679,15 +10326,18 @@ function yxClear() {
   }
   yxPage = null;
 }
+// yxHeavy: Игры и парадная без анимации перехода: слишком тяжёлые для сдвига.
 function yxHeavy(p) {
   p = yxNorm(p || "");
   return p === "/game" || p.indexOf("/game/") === 0 || p === "/paradnaya";
 }
+// yxNorm: Путь без query и без хвостового слэша. Пусто становится /.
 function yxNorm(p) {
   var s = String(p || "/").split("?")[0];
   if (s.length > 1 && s.charAt(s.length - 1) === "/") s = s.slice(0, -1);
   return s || "/";
 }
+// yxKind: Какой жест перехода: вкладка, push или pop. Уменьшение движения даёт none.
 function yxKind(from, to) {
   if (!from || !to || from === to) return "none";
   try {
@@ -9708,6 +10358,7 @@ function yxKind(from, to) {
   };
   if (sheets[b] && !sheets[a]) return "push";
   if (sheets[a] && !sheets[b] && yxNorm(parentPath(a)) === b) return "pop";
+  // childOf: Внутри yxKind: путь лежит строго внутри другого, не равен ему.
   function childOf(p, c) {
     if (!p || p === "/") return false;
     return c.indexOf(p + "/") === 0;
@@ -9716,6 +10367,7 @@ function yxKind(from, to) {
   if (yxNorm(parentPath(a)) === b || childOf(b, a)) return "pop";
   return "tab";
 }
+// yxMount: Ставит HTML экрана и, если надо, анимацию. Тяжёлые маршруты кладёт без жеста.
 function yxMount(root, html, motion, keep) {
   if (!keep && lastRoute) {
     yxPrevHTML = root.innerHTML;
@@ -9806,18 +10458,23 @@ function yxMount(root, html, motion, keep) {
   }
   yxTimer = window.setTimeout(yxClear, ms + 40);
 }
+// yxPut: Короткий вызов yxMount с текущим yxMotion.
 function yxPut(root, html, keep) {
   yxMount(root, html, yxMotion, keep);
 }
+// yxEdgeBind: Жест от левого края назад. Игры и корень запрещены. Внутри host, blocked и move.
 function yxEdgeBind() {
   var sx = 0, sy = 0, dx = 0, on = false, locked = false;
+  // host: Внутри yxEdgeBind: узел, который сдвигается. Сначала читалка, потом .app.
   function host() {
     return document.querySelector("#app > .reader") || document.querySelector("#app > .app") || document.getElementById("reader") || document.querySelector(".app");
   }
+  // blocked: Внутри yxEdgeBind: жест начался в поле, канве, чипах или модалке — не наш.
   function blocked(t) {
     if (!t || !t.closest) return false;
     return !!t.closest("input, textarea, select, canvas, .chips, .modal, .ach-modal, .zoom, .svoya-grid");
   }
+  // routeBlocked: Внутри yxEdgeBind: с корня, матчей и парадной край не ведёт назад.
   function routeBlocked() {
     var r = route();
     if (!r || r === "/") return true;
@@ -9829,11 +10486,13 @@ function yxEdgeBind() {
     if (zOpen) return true;
     return false;
   }
+  // wantUnder: Внутри yxEdgeBind: прошлый экран и есть родитель текущего, его можно подложить.
   function wantUnder() {
     if (!yxPrevHTML || !yxPrevRoute) return false;
     var back = yxNorm(parentPath(route()));
     return back === yxNorm(yxPrevRoute);
   }
+  // underlay: Внутри yxEdgeBind: кладёт прошлый HTML под текущий, один раз.
   function underlay() {
     if (!wantUnder() || document.getElementById("yx-under")) return;
     var wrap = document.createElement("div");
@@ -9842,10 +10501,12 @@ function yxEdgeBind() {
     yxStrip(wrap);
     document.body.appendChild(wrap);
   }
+  // dropUnder: Внутри yxEdgeBind: снимает подложку, если жест отпустили.
   function dropUnder() {
     var under = document.getElementById("yx-under");
     if (under && under.parentNode) under.parentNode.removeChild(under);
   }
+  // move: Внутри yxEdgeBind: сдвигает экран вслед за пальцем от левого края.
   function move(px, anim) {
     var el = host();
     if (!el) return;
@@ -9888,6 +10549,7 @@ function yxEdgeBind() {
     if (e.cancelable) e.preventDefault();
     move(dx, false);
   }, { passive: false });
+  // end: Внутри yxEdgeBind: довели жест — назад, иначе экран встаёт на место.
   function end() {
     if (!on && !locked) return;
     on = false;
@@ -9914,6 +10576,7 @@ function yxEdgeBind() {
   document.addEventListener("pointercancel", end, true);
 }
 
+// updateTotop: Кнопка «наверх»: видна, когда прокрутка ушла ниже порога. В играх прячется.
 function updateTotop() {
   var btn = document.getElementById("totop");
   if (!btn) return;
@@ -9930,6 +10593,7 @@ function updateTotop() {
   btn.style.display = allow && max > 80 && y > 160 ? "grid" : "none";
 }
 
+// tabKey: Вкладка дока по пути: дом, цитаты, чат, медиа, игры, герои, закладки или инфо.
 function tabKey(path) {
   if (!path || path === "/") return "home";
   if (path.indexOf("/citats") === 0) return "citats";
@@ -9941,6 +10605,7 @@ function tabKey(path) {
   return "about";
 }
 
+// paint: Роутер экрана: по hash собирает разметку, гасит чужие игры и вне карты двора зовёт closeYardWorld.
 function paint() {
   var r = route();
   if (r !== "/characters/map" && r !== "/characters/map/") closeYardWorld();
@@ -10137,15 +10802,18 @@ var zStartY = 0;
 var zBound = false;
 var zFlipping = false;
 
+// zLeaf: Узел листа зума. Нет #zoom — null.
 function zLeaf() {
   var el = document.getElementById("zoom");
   return el ? el.querySelector(".zoom-leaf") : null;
 }
+// zImg: Картинка внутри зума.
 function zImg() {
   var el = document.getElementById("zoom");
   return el ? el.querySelector("img") : null;
 }
 
+// openZoom: Открывает картинку, можно с галереей. Отмечает флаг zoom.
 function openZoom(src, gallery, index, syncFn) {
   try { noteAchFlag("zoom"); } catch (eZ) {}
   zEnsure();
@@ -10164,6 +10832,7 @@ function openZoom(src, gallery, index, syncFn) {
   el.className = "zoom on";
   zOpen = true;
 }
+// closeZoom: Закрывает зум и сбрасывает масштаб.
 function closeZoom() {
   zOpen = false;
   zGallery = null;
@@ -10177,6 +10846,7 @@ function closeZoom() {
   }
 }
 
+// zReset: Масштаб 1 и сдвиг в ноль, затем zApply.
 function zReset() {
   zScale = 1;
   zX = 0;
@@ -10185,6 +10855,7 @@ function zReset() {
   zSwiped = false;
   zApply();
 }
+// zApply: Пишет transform картинки из масштаба и сдвига.
 function zApply() {
   var el = document.getElementById("zoom");
   if (!el) return;
@@ -10192,6 +10863,7 @@ function zApply() {
   if (!img) return;
   img.style.transform = "translate(" + zX + "px," + zY + "px) scale(" + zScale + ")";
 }
+// zShow: Ставит src текущей картинки галереи и сбрасывает жест.
 function zShow(dir) {
   if (zGallery && zGallery.length) {
     if (zIndex < 0) zIndex = 0;
@@ -10203,6 +10875,7 @@ function zShow(dir) {
   zReset();
   if (zSync) zSync(zIndex);
 }
+// zFlip: Листает галерею с анимацией. Край или повтор того же кадра выходит.
 function zFlip(dir, nextIndex) {
   if (zFlipping) return;
   if (!zGallery || nextIndex < 0 || nextIndex > zGallery.length - 1) return;
@@ -10228,14 +10901,17 @@ function zFlip(dir, nextIndex) {
     zFlipping = false;
   }, 480);
 }
+// zTouches: Список пальцев события. Нет touches — пустой массив.
 function zTouches(e) {
   return e.touches || [];
 }
+// zDist: Расстояние между двумя пальцами. Для щипка.
 function zDist(a, b) {
   var dx = a.clientX - b.clientX;
   var dy = a.clientY - b.clientY;
   return Math.sqrt(dx * dx + dy * dy);
 }
+// zEnsure: Создаёт #zoom один раз и вешает щипок, свайп и закрытие.
 function zEnsure() {
   var el = document.getElementById("zoom");
   if (!el) {
@@ -10353,6 +11029,7 @@ function zEnsure() {
   });
 }
 
+// parentPath: Куда вести «назад» с этого маршрута. Рассказ возвращает state.returnTo.
 function parentPath(r) {
   if (r.indexOf("/press/") === 0) return "/videos/press";
   if (r.indexOf("/offline") === 0) return "/donate";
@@ -10395,12 +11072,15 @@ var TOUR_STEPS = [
 ];
 
 
+// tourSeen: Экскурсия уже досмотрена: TOUR_KEY равен 2.
 function tourSeen() {
   try { return localStorage.getItem(TOUR_KEY) === "2"; } catch (e) { return true; }
 }
+// markTourSeen: Пишет TOUR_KEY = 2. Повторно экскурсия сама не встанет.
 function markTourSeen() {
   try { localStorage.setItem(TOUR_KEY, "2"); } catch (e) {}
 }
+// shouldAutoTour: Показывать ли экскурсию сама. Уже виденное, чтения и победы её гасят. TOUR_KEY = 1 ещё можно.
 function shouldAutoTour() {
   if (tourSeen()) return false;
   try {
@@ -10414,11 +11094,13 @@ function shouldAutoTour() {
   } catch (e) { return false; }
   return true;
 }
+// tourNorm: Путь экскурсии без query и хвостового слэша.
 function tourNorm(p) {
   var x = String(p || "/").split("?")[0];
   if (x.length > 1 && x.charAt(x.length - 1) === "/") x = x.slice(0, -1);
   return x || "/";
 }
+// tourFocus: Прокручивает к шагу и на время отпускает замок модалки, чтобы страница уехала.
 function tourFocus(el) {
   var top = document.body.style.top || "";
   if (document.documentElement.classList.contains("modal-lock")) {
@@ -10433,6 +11115,7 @@ function tourFocus(el) {
   }
   lockModal(true);
 }
+// tourHole: Прямоугольник дырки вокруг элемента. Слишком мелкий — null.
 function tourHole(el) {
   if (!el) return null;
   var b = el.getBoundingClientRect();
@@ -10446,6 +11129,7 @@ function tourHole(el) {
     r: Math.min(18, Math.round(Math.min(b.width, b.height) / 4) + 8)
   };
 }
+// startTour: Включает экскурсию с первого шага. force стирает TOUR_KEY.
 function startTour(force) {
   if (force) {
     try { localStorage.removeItem(TOUR_KEY); } catch (e) {}
@@ -10454,6 +11138,7 @@ function startTour(force) {
   tourIdx = 0;
   drawTour();
 }
+// stopTour: Гасит экскурсию, помечает просмотренной и снимает замок.
 function stopTour(award) {
   tourOn = false;
   tourIdx = 0;
@@ -10465,6 +11150,7 @@ function stopTour(award) {
     try { noteAchFlag("tour"); } catch (e2) {}
   }
 }
+// tourShadeHtml: Четыре плашки вокруг дырки. Нет дырки — пусто, затемнение сплошное.
 function tourShadeHtml(hole) {
   if (!hole) return "";
   var t = Math.round(hole.top);
@@ -10478,6 +11164,7 @@ function tourShadeHtml(hole) {
     '<div class="tour-shade" style="top:' + (t + h) + 'px;left:0;right:0;bottom:0"></div>' +
     '<div class="tour-ring" style="top:' + t + "px;left:" + l + "px;width:" + w + "px;height:" + h + "px;border-radius:" + r + 'px"></div>';
 }
+// tourArmImages: Когда картинки шага догрузились, пересчитывает drawTour, чтобы дырка села.
 function tourArmImages(el) {
   if (!el) return;
   var imgs = el.querySelectorAll("img");
@@ -10489,6 +11176,7 @@ function tourArmImages(el) {
     }, { once: true });
   }
 }
+// drawTour: Рисует текущий шаг. Если маршрут не тот — уходит go на нужный и рисует снова.
 function drawTour() {
   if (!tourOn) return;
   if (tourIdx >= TOUR_STEPS.length) tourIdx = TOUR_STEPS.length - 1;
@@ -10554,6 +11242,7 @@ function drawTour() {
   };
   tourArmImages(el);
 }
+// maybeStartTour: Один раз за запуск решает, звать ли startTour. Уже идущую просто перерисовывает.
 function maybeStartTour() {
   if (tourOn) { drawTour(); return; }
   if (tourTriedAuto) return;
@@ -10561,6 +11250,7 @@ function maybeStartTour() {
   if (shouldAutoTour()) window.setTimeout(function () { startTour(false); }, 500);
 }
 var NEWS_KEY = "yurec-news";
+// newsRow: Запись APP.history той же версии, что APP.version. Нет — undefined.
 function newsRow() {
   var hist = (APP && APP.history) || [];
   var ver = (APP && APP.version) || "";
@@ -10568,14 +11258,17 @@ function newsRow() {
   for (i = 0; i < hist.length; i++) if (hist[i] && hist[i].version === ver) return hist[i];
   return hist[0] || null;
 }
+// markNews: Помечает новость версии прочитанной: NEWS_KEY = текущая версия.
 function markNews() {
   try { localStorage.setItem(NEWS_KEY, (APP && APP.version) || ""); } catch (e) {}
 }
+// closeNews: Снимает окно новостей и замок прокрутки.
 function closeNews() {
   var el = document.getElementById("news-root");
   if (el && el.parentNode) el.parentNode.removeChild(el);
   try { lockModal(false); } catch (e) {}
 }
+// showNews: Окно «что нового», если есть пункты. Во время экскурсии не встаёт.
 function showNews() {
   if (tourOn || document.getElementById("news-root") || document.getElementById("tour-root")) return;
   var row = newsRow();
@@ -10598,6 +11291,7 @@ function showNews() {
   if (ok) ok.onclick = function () { markNews(); closeNews(); };
   if (all) all.onclick = function () { markNews(); closeNews(); go("/changelog"); };
 }
+// maybeNews: Показывает новость, если версия ещё не в NEWS_KEY. Экскурсия важнее и помечает новость сама.
 function maybeNews() {
   if (tourOn || document.getElementById("tour-root")) return;
   if (shouldAutoTour()) { markNews(); return; }
@@ -10609,13 +11303,16 @@ function maybeNews() {
 }
 var LIKE_KEY = "yurec-like-at";
 var LIKE_WEEK = 7 * 24 * 60 * 60 * 1000;
+// markLike: Пишет LIKE_KEY текущим временем. Следующий вопрос будет через неделю.
 function markLike() {
   try { localStorage.setItem(LIKE_KEY, String(Date.now())); } catch (e) {}
 }
+// closeLike: Снимает окно «нравится».
 function closeLike() {
   var el = document.getElementById("like-root");
   if (el && el.parentNode) el.parentNode.removeChild(el);
 }
+// showLike: Окно оценки: в чат, баг или позже. Не встаёт поверх новостей и экскурсии.
 function showLike() {
   if (document.getElementById("like-root") || tourOn || document.getElementById("news-root") || document.getElementById("tour-root")) return;
   var root = document.createElement("div");
@@ -10632,6 +11329,7 @@ function showLike() {
   if (yes) yes.onclick = function () { markLike(); closeLike(); go("/donate"); };
   if (no) no.onclick = function () { markLike(); closeLike(); openBugModal(); };
 }
+// maybeLike: Спрашивает оценку, если с LIKE_KEY прошла неделя. Первый заход только запоминает время.
 function maybeLike() {
   if (tourOn || shouldAutoTour() || document.getElementById("tour-root") || document.getElementById("news-root") || document.getElementById("like-root")) return;
   var at = 0;
@@ -10641,6 +11339,7 @@ function maybeLike() {
   showLike();
 }
 
+// yurecBack: Аппаратная «назад»: окна, ворон, экскурсия, зум, модалки, мир, затем parentPath.
 function yurecBack() {
   if (document.getElementById("like-root")) { markLike(); closeLike(); return true; }
   if (document.getElementById("news-root")) { markNews(); closeNews(); return true; }
@@ -10728,6 +11427,7 @@ document.addEventListener("visibilitychange", function () {
   if (!document.hidden) applyKeepAwake();
 });
 
+// openPaidModal: Окно лицензии. Верный ключ пишет оплату через tryUnlock и зовёт afterUnlock.
 function openPaidModal() {
   var el = document.getElementById("paid-modal");
   if (!el) {
@@ -10774,6 +11474,7 @@ function openPaidModal() {
   window.setTimeout(function () { if (inp) inp.focus(); }, 50);
 }
 
+// boot: Старт оболочки: данные из window, тема, уведомления, жесты и первый paint. Её зовёт страница после скриптов.
 function boot() {
   stories = window.STORIES || [];
   videos = window.VIDEOS || [];

@@ -1,4 +1,13 @@
 /**
+ * Шапка. Ворота кодов. Сами слова в этом файле открытым текстом не лежат — только соль SALT и заранее посчитанные SHA-256 в HASH.
+ * Механизм: digest = sha256hex(SALT + «|» + ввод). match* сравнивает хеш со своим слотом. Это не сейф: клиент всё равно можно обойти, зато поиском по репозиторию слово не читается.
+ * Нормализация: trim; для читов ещё нижний регистр и ё→е; для лицензии и разработчика дополнительно пробуют исходный trim и вариант с заглавной первой буквой.
+ * Слоты разные: paid, dev, cheat, sticky, life, raven, joke. Перепутать matchPaid и matchDev — откроется не та дверь, ключ «yurec-license» или «yurec-dev» запишет уже вызывающий, не этот файл.
+ * Своего localStorage здесь нет. window.YurecGate отдаёт те же функции в превью, чтобы кнопка кода не тащила лишний импорт. Серверный APK этот модуль не «исполняет на сервере» — сверка идёт в WebView.
+ * Слова, которые уже напечатаны в use-cheat.ts в массиве подсказки, здесь повторно не раскрываются.
+ */
+
+/**
  * Слова-ключи в исходниках не хранятся.
  * Сверяем SHA-256(соль + ввод) с заранее посчитанными хешами.
  *
@@ -122,34 +131,58 @@ function titleNorm(s: string): string {
   if (!n) return n;
   return n.charAt(0).toUpperCase() + n.slice(1);
 }
+/**
+ * Слот HASH.paid. Три формы ввода: trim, нижний регистр с ё→е, и та же с заглавной первой. Истина не пишет «yurec-license» — это делает unlockPaid.
+ */
 
 export function matchPaid(input: string): boolean {
   return digest(trim(input)) === HASH.paid || digest(cheatNorm(input)) === HASH.paid || digest(titleNorm(input)) === HASH.paid;
 }
+/**
+ * Слот HASH.dev, те же три формы, что у лицензии. unlockDeveloper пишет «yurec-dev» только после истины. Не путать со слотом paid. Чужой учёт с этим не смешивать.
+ */
 
 export function matchDev(input: string): boolean {
   return digest(trim(input)) === HASH.dev || digest(cheatNorm(input)) === HASH.dev || digest(titleNorm(input)) === HASH.dev;
 }
+/**
+ * Слот HASH.cheat, только нормализация читов (нижний регистр, ё→е). Открытие уровней делает use-cheat, не эта функция.
+ */
 
 export function matchCheat(input: string): boolean {
   return digest(cheatNorm(input)) === HASH.cheat;
 }
+/**
+ * Слот HASH.sticky, та же нормализация читов. Кто слушает успех — экран, который импортировал функцию. Своего ключа нет. Чужой учёт с этим не смешивать.
+ */
 
 export function matchSticky(input: string): boolean {
   return digest(cheatNorm(input)) === HASH.sticky;
 }
+/**
+ * Слот HASH.life. Не путать с sticky и joke: хеши разные, жест другой. Чужой учёт с этим не смешивать.
+ */
 
 export function matchLife(input: string): boolean {
   return digest(cheatNorm(input)) === HASH.life;
 }
+/**
+ * Слот HASH.raven. Успех снаружи включает setAchPeek, медали в «yurec-achievements» не пишет. Чужой учёт с этим не смешивать.
+ */
 
 export function matchRaven(input: string): boolean {
   return digest(cheatNorm(input)) === HASH.raven;
 }
+/**
+ * Слот HASH.joke. Снаружи шлёт событие «yurec-raven» и больше ничего не открывает.
+ */
 
 export function matchJoke(input: string): boolean {
   return digest(cheatNorm(input)) === HASH.joke;
 }
+/**
+ * Форма объекта window.YurecGate: те же семь проверок. Менять имена полей нельзя — превью уже зовёт их по этим ключам.
+ */
 
 export type YurecGateApi = {
   paid: (s: string) => boolean;

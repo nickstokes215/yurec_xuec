@@ -1,3 +1,12 @@
+/*
+ * Роут /game/quest — хаб юрцовского квеста, список уровней.
+ * Откуда открывается: карточка на хабе игр. Сам уровень — /game/$id.
+ * Уровни LEVELS и подводка берутся из src/data/game. Прогресс — useAllEndings и useGameProgress.
+ * «Пройден» уровень только когда открыты все его концовки, не первая попавшаяся.
+ * Нельзя сломать: порог all endings. Иначе счёт хаба и паспорт двора разъедутся.
+ * Сохранение шага живёт в use-game. Сброс уровня делается уже внутри уровня, не здесь.
+ */
+
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { ArrowLeft } from "lucide-react";
 import { LEVELS, QUEST_PITCH } from "@/data/game";
@@ -7,8 +16,10 @@ import { cn } from "@/lib/utils";
 
 export const Route = createFileRoute("/game/quest")({ component: QuestHub });
 
+// Витрина уровней. Счёт «пройдено» — уровни, где собраны все финалы, а не просто начатые.
 function QuestHub() {
   const all = useAllEndings();
+  // Уровень без концовок в данных не может стать «пройденным» — иначе пустышка закроет счёт.
   const open = LEVELS.reduce((n, l) => n + ((all[l.id]?.length ?? 0) >= l.endings.length && l.endings.length > 0 ? 1 : 0), 0);
   const total = LEVELS.length;
 
@@ -46,6 +57,7 @@ function QuestHub() {
   );
 }
 
+// Карточка уровня. Обложка зумится, вход в сюжет — ссылкой. Шаги сохранения показываем, если партия уже идёт.
 function LevelCard({
   id,
   kicker,
@@ -92,6 +104,7 @@ function LevelCard({
                 save || open ? "bg-hero text-hero-fg" : "bg-elevated text-fg",
               )}
             >
+              {/* steps — сколько выборов уже лежит в сохранении. Это не номер уровня. */}
               {save ? `Продолжить · ${save.steps}` : "Играть"}
             </span>
           </div>

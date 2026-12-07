@@ -1,3 +1,5 @@
+// Полноэкранный плеер скачанного ролика. Его монтирует AppShell, открытие идёт событием yurec-offline-play.
+// Нельзя сломать pushState и yurecBack: «назад» закрывает плеер, а не уводит со страницы. blob-ссылку надо отзывать.
 import { useCallback, useEffect, useRef, useState, type RefObject } from "react";
 import { playExternal, type OfflineItem, offlineItems, isOfflineAudio } from "@/lib/offline";
 
@@ -13,6 +15,7 @@ export function OfflinePlayer() {
   const openRef = useRef(open);
   openRef.current = open;
 
+  // Пауза, сброс src и отзыв blob. Если историю толкали мы, закрытие ещё делает history.back.
   const close = useCallback(() => {
     const el = media.current;
     if (el) {
@@ -39,6 +42,7 @@ export function OfflinePlayer() {
     }
   }, [src]);
 
+  // Открытие кладёт фиктивный шаг истории, чтобы системная «назад» попала в onPop, а не ушла со страницы.
   useEffect(() => {
     function onOpen(e: Event) {
       const d = (e as CustomEvent<Detail>).detail;
@@ -70,6 +74,7 @@ export function OfflinePlayer() {
     };
   }, [open]);
 
+  // Цепочка yurecBack: плеер забирает «назад» себе, пока открыт, потом отдаёт прежнему хозяину.
   useEffect(() => {
     const prev = (window as Window & { yurecBack?: () => boolean }).yurecBack;
     const onBack = () => {

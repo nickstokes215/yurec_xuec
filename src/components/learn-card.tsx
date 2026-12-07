@@ -1,6 +1,9 @@
+// Карточка «Обучение» и хук перерисовки. Хук берёт game.svoya.tsx.
+// Саму карточку не выкидывать: её место — меню игр. Выключатель живёт только после пройденного урока.
 import { useEffect, useState } from "react";
 import { learnDone, learnMark, learnOff, learnSetOff } from "@/lib/learn-gate";
 
+// Счётчик, чтобы меню перечитало learn-gate, когда урок где-то ещё отметили.
 export function useLearnTick() {
   const [n, setN] = useState(0);
   useEffect(() => {
@@ -11,6 +14,7 @@ export function useLearnTick() {
   return n;
 }
 
+// id — ключ игры в learn-gate. lesson — текст, если урок не встроен в саму игру. bare — узкая кнопка в меню.
 export function LearnCard({
   id,
   lesson,

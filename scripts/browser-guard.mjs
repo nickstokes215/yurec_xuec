@@ -1,4 +1,10 @@
 /**
+ * Общий сторож URL и пути для скриптов Playwright.
+ * Зачем: не дать снять скрин file:// и не записать PNG куда попало.
+ * Когда: browser-smoke.mjs и preview-thumbnail.mjs перед запуском Chromium.
+ * Нельзя сломать: только loopback, пока нет BROWSER_ALLOW_EXTERNAL_HOST=1.
+ * Выход из fail — process.exit(1), код ошибки смоук читает как провал.
+ *
  * Target checks shared by the Playwright capture scripts.
  *
  * Both run Chromium with `--no-sandbox` as root and take their URL and output
@@ -9,6 +15,7 @@ import { resolve, sep } from "node:path";
 
 const LOOPBACK_HOSTNAMES = new Set(["127.0.0.1", "localhost", "::1", "[::1]"]);
 
+// Оставляет только http(s) на localhost. Чужой хост — ошибка, если нет флага обхода.
 /** http/https loopback only, else exit 1. `BROWSER_ALLOW_EXTERNAL_HOST=1` opts out. */
 export function checkedUrl(url) {
   let parsed;
@@ -30,6 +37,7 @@ export function checkedUrl(url) {
   return url;
 }
 
+// Абсолютный путь строго внутри разрешённых каталогов. `..` режется resolve.
 /** Absolute `target` if it is strictly inside `allowedDirs`, else exit 1. */
 export function checkedOutputPath(target, allowedDirs, label = "screenshot") {
   // Resolve first so `..` cannot slip past the prefix check.
@@ -41,6 +49,7 @@ export function checkedOutputPath(target, allowedDirs, label = "screenshot") {
   return abs;
 }
 
+// Печатает JSON и сразу выходит. Её зовут обе проверки выше.
 function fail(message) {
   console.error(JSON.stringify({ ok: false, error: message }, null, 2));
   process.exit(1);

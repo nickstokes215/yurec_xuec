@@ -1,3 +1,5 @@
+// Плеер «Голос двора»: случайные цитаты, повтор, громкость. Его монтирует список героев.
+// Нельзя сломать общий Audio и паузу при уходе вкладки: второй плеер на той же странице не заводится, звук не орёт в фоне.
 import { Pause, Play, Repeat, SkipBack, SkipForward, Volume2 } from "lucide-react";
 import { useEffect, useRef, useState, type MouseEvent, type ReactNode } from "react";
 import {
@@ -9,6 +11,7 @@ import {
 import { cn } from "@/lib/utils";
 import { noteQuotePlay } from "@/lib/use-achievements";
 
+// Один элемент на всё приложение, не на маунт. Размонтирование его глушит, но не плодит новые.
 let sharedAudio: HTMLAudioElement | null = null;
 const VOL_KEY = "yurec-quote-vol";
 
@@ -39,6 +42,7 @@ function getAudio() {
     sharedAudio = new Audio();
     sharedAudio.preload = "none";
   }
+  // Громкость берётся заново: её могли поменять, пока плеер был закрыт.
   sharedAudio.volume = readQuoteVol() / 100;
   return sharedAudio;
 }
@@ -66,6 +70,7 @@ export function QuotePlayer() {
 
   const clip = clipAt(order, pos);
 
+  // Меняет src только если клип другой. Автоплей ещё отмечает зашквар «послушал цитату».
   function load(nextOrder: number[], nextPos: number, autoplay: boolean) {
     const audio = getAudio();
     const next = clipAt(nextOrder, nextPos);
@@ -87,6 +92,7 @@ export function QuotePlayer() {
     }
   }
 
+  // Колода тасуется лениво, при первом play. Дальше живёт в ref, чтобы next() не брал устаревший стейт.
   function ensureOrder() {
     if (orderRef.current.length) return orderRef.current;
     const shuffled = shuffleQuoteOrder(QUOTES.length);
@@ -119,6 +125,7 @@ export function QuotePlayer() {
     load(nextOrder, nextPos, true);
   }
 
+  // Больше двух секунд — сначала в начало этого клипа, и только потом предыдущий.
   function prev() {
     const audio = getAudio();
     if (audio.currentTime > 2) {
@@ -177,6 +184,7 @@ export function QuotePlayer() {
     audio.addEventListener("play", onPlay);
     audio.addEventListener("pause", onPause);
     audio.addEventListener("ended", onEnded);
+    // Уход со вкладки глушит двор: иначе цитата орёт, пока приложение в фоне.
     const onVis = () => {
       if (document.hidden) {
         audio.pause();
@@ -277,6 +285,7 @@ export function QuotePlayer() {
   );
 }
 
+// Круглая кнопка транспорта. primary — play, pressed — включённый повтор.
 function IconBtn({
   label,
   onClick,

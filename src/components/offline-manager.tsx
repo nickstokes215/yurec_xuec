@@ -1,3 +1,5 @@
+// Страница «Оффлайн-доступ»: весь пакет, режим плеера и очередь файлов. Её монтирует routes/offline.tsx.
+// Нельзя сломать «назад» поверх подтверждения и режим in/ext: от него зависит, где откроется ролик.
 import { useEffect, useState } from "react";
 import { Link } from "@tanstack/react-router";
 import { ArrowLeft } from "lucide-react";
@@ -28,6 +30,7 @@ export function OfflineAccessPage() {
     initOffline();
     return subscribeOffline(() => bump((n) => n + 1));
   }, []);
+  // Аппаратная «назад» сначала закрывает «Скачать всё?», и только потом отдаёт ход оболочке.
   useEffect(() => {
     const prev = (window as Window & { yurecBack?: () => boolean }).yurecBack;
     (window as Window & { yurecBack?: () => boolean }).yurecBack = () => {
@@ -142,6 +145,7 @@ export function OfflineAccessPage() {
   );
 }
 
+// Одна строка пакета: смотреть/слушать или докачать. Снимок берётся заново на каждый bump родителя.
 function OfflineRow({ item }: { item: OfflineItem }) {
   const snap = offlineSnap(item.id);
   const cached = snap.state === "cached";

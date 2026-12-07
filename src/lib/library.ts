@@ -1,7 +1,16 @@
+/**
+ * Шапка. Серверные функции закладок и прогресса чтения. В APK не исполняются: там полка — localStorage «yurec-bookmarks» и «yurec-last» в use-library.
+ * Здесь таблицы bookmarks и reading_progress, фильтр по context.userId из authMiddleware. Без фильтра чужой пользователь увидит чужие закладки.
+ * Схему колонок story_slug, percent, user_id не менять. Зовут use-library, когда в превью кто-то вошёл.
+ */
+
 import { createServerFn } from "@tanstack/react-start";
 import { getSql } from "@/lib/db";
 import { authMiddleware } from "@/lib/auth/middleware";
 import { z } from "zod";
+/**
+ * GET. Строки закладок этого userId, новые сверху. Пустой вход — отказ middleware. Чужой учёт с этим не смешивать.
+ */
 
 export const listBookmarks = createServerFn({ method: "GET" })
   .middleware([authMiddleware])
@@ -14,6 +23,9 @@ export const listBookmarks = createServerFn({ method: "GET" })
       order by created_at desc
     `;
   });
+/**
+ * POST slug. Есть строка — удаляет, нет — вставляет. Ответ {saved}. Локальный ключ это само не пишет, его обновляет хук. Чужой учёт с этим не смешивать.
+ */
 
 export const toggleBookmark = createServerFn({ method: "POST" })
   .middleware([authMiddleware])
@@ -43,6 +55,9 @@ const progressSchema = z.object({
   slug: z.string().min(1),
   percent: z.number().min(0).max(100),
 });
+/**
+ * POST {slug, percent}. upsert по паре user и slug. percent 0…100. Это не «yurec-last». Чужой учёт с этим не смешивать.
+ */
 
 export const saveProgress = createServerFn({ method: "POST" })
   .middleware([authMiddleware])
@@ -56,6 +71,9 @@ export const saveProgress = createServerFn({ method: "POST" })
       do update set percent = excluded.percent, updated_at = now()
     `;
   });
+/**
+ * GET прогресса, свежие сверху. useContinueStory берёт первую строку.
+ */
 
 export const listProgress = createServerFn({ method: "GET" })
   .middleware([authMiddleware])

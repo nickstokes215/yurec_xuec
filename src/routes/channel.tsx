@@ -1,9 +1,18 @@
+/*
+ * Роут /channel — витрина саги: что это за двор и где канал.
+ * Откуда открывается: ссылки «о саге» и кнопка назад с экрана установки.
+ * Счётчики серий, песен и роликов берутся из stats каталога. Ссылки — TELEGRAM_URL и YOUTUBE_URL.
+ * Нельзя сломать: цифры не считай здесь заново. Если каталог обновился, витрина должна взять его счёт.
+ * Превью. Ставить сборку уводит на /apk, не качает файл само.
+ */
+
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { ExternalLink } from "lucide-react";
 import { stats, TELEGRAM_URL, YOUTUBE_URL } from "@/data/catalog";
 
 export const Route = createFileRoute("/channel")({ component: ChannelPage });
 
+// Статичная витрина. Сеть для самих цифр не нужна — они уже в каталоге.
 function ChannelPage() {
   return (
     <main className="px-4 pt-4 pb-10">
@@ -17,6 +26,7 @@ function ChannelPage() {
 
       <dl className="mt-6 grid grid-cols-3 gap-2">
         {[
+          // Три числа — обещание объёма. Менять подписи можно только вместе с тем, что реально лежит в каталоге.
           [stats.episodes, "серий"],
           [stats.songs, "песен"],
           [stats.videos, "роликов"],

@@ -1,4 +1,9 @@
-/* «Юртрис» — ламповый тетрис двора. Стакан 10×20, семь героев, пять скоростей. */
+/* «Юртрис» — ламповый тетрис двора. Стакан 10×20, семь героев, пять скоростей.
+   Вход: YurecYt.mount(host). Хост получает av-shell, стакан и узкую рейку .yt-side.
+   Телефон (data-wide=0): сцена на весь экран, стакан тянется в оставшуюся ширину.
+   Складной (data-wide=1): оболочка держит поле 9:16 и боковые рейки, этот файл только
+   заполняет отданный холст. Фазы: menu, play, win, over. Пауза — флаг, не отдельная фаза.
+   Финал со счётом больше нуля предлагает имя в свою десятку. Цикл зовётся, пока жив матч. */
 (function (root) {
   "use strict";
 
@@ -15,6 +20,7 @@
   var SNAP_KEY = "yurec-yt-snap";
   var LINE_SCORES = [0, 100, 300, 500, 900];
 
+  // Десять уровней: цель по очкам, скорость падения и с какого момента снизу лезет мусор. Зовётся отсюда.
   var LEVELS = [
     { level: 1, title: "Утро на Шотмана", target: 1200, junk: 0, startJunk: 0 },
     { level: 2, title: "Ларёк и линолеум", target: 3200, junk: 0, startJunk: 0 },
@@ -35,6 +41,7 @@
     else lv.speed = "+" + Math.round((BASE_DROP / lv.drop - 1) * 100) + "%";
   });
 
+  // Семь фигур двора и их повороты. Мусор — отдельный id, его здесь нет. Зовётся отсюда.
   var PIECES = [
     { id: "yurec", name: "Юрец", badge: "ЮР", accent: "#e2a83e", dark: "#7c4d12", light: "#ffe08a", lore: "Длинная балка императора. Затыкает любую щель в линолеуме.",
       rots: [[[0,0,0,0],[1,1,1,1],[0,0,0,0],[0,0,0,0]],[[0,0,1,0],[0,0,1,0],[0,0,1,0],[0,0,1,0]],[[0,0,0,0],[0,0,0,0],[1,1,1,1],[0,0,0,0]],[[0,1,0,0],[0,1,0,0],[0,1,0,0],[0,1,0,0]]] },
@@ -52,6 +59,7 @@
       rots: [[[1,0,0],[1,1,1],[0,0,0]],[[0,1,1],[0,1,0],[0,1,0]],[[0,0,0],[1,1,1],[0,0,1]],[[0,1,0],[0,1,0],[1,1,0]]] }
   ];
 
+  // Призы за ряды, комбо и уровни. Картинка открывается, когда условие уже случилось. Зовётся отсюда.
   var PRIZES = [
     { id: "first-line", img: "yt-prize-line.jpg", title: "Порядок в трёшке", desc: "Первый полный ряд. Линолеум лёг ровно, Юрец орёт, что так и задумал." },
     { id: "yurtris-quad", img: "yt-prize-quad.jpg", title: "Четыре этажа", desc: "Четыре ряда одним падением. Это и есть Юртрис, не спорь с двором." },
@@ -88,12 +96,14 @@
     "НЛО село на бак. Я посадил фигуру в другой угол."
   ];
 
+  // Описание фигуры по id. Мусор возвращает серую заглушку, чужой id — Юрца. Зовётся отсюда.
   function pieceBy(id) {
     if (id === "garbage") return { id: "garbage", name: "", badge: "", accent: "#5c564c", dark: "#2a2824", light: "#8a8478" };
     var i;
     for (i = 0; i < PIECES.length; i++) if (PIECES[i].id === id) return PIECES[i];
     return PIECES[0];
   }
+  // Читает JSON из localStorage. Битый ключ отдаёт запасное значение.
   function readJson(key, fb) {
     try {
       var raw = localStorage.getItem(key);
@@ -102,27 +112,34 @@
       return v == null ? fb : v;
     } catch (e) { return fb; }
   }
+  // Пишет JSON. Ошибку хранилища глотает, игру не роняет. Зовётся отсюда.
   function writeJson(key, v) {
     try { localStorage.setItem(key, JSON.stringify(v)); } catch (e) {}
   }
+  // Урок уже видели. Берётся, чтобы не открывать его на каждом заходе.
   function ytLearnDone() {
     try { if (localStorage.getItem("yurec-learn-done-yt") === "1") return true; } catch (e) {}
     return !!readJson(TUT_KEY, false);
   }
+  // Игрок сам выключил повтор урока. Зовётся отсюда.
   function ytLearnOff() {
     if (!ytLearnDone()) return false;
     try { return localStorage.getItem("yurec-learn-off-yt") === "1"; } catch (e) { return false; }
   }
+  // Помечает урок пройденным. Зовётся отсюда.
   function ytLearnMark() {
     try { localStorage.setItem("yurec-learn-done-yt", "1"); } catch (e) {}
   }
+  // Включает или выключает повтор урока. Пока урок не пройден — не трогает флаг. Зовётся отсюда.
   function ytLearnSet(off) {
     if (!ytLearnDone()) return;
     try { localStorage.setItem("yurec-learn-off-yt", off ? "1" : "0"); } catch (e) {}
   }
+  // Звук не выключен. Ключ общий с остальными играми. Зовётся отсюда.
   function soundOn() {
     try { return localStorage.getItem("yurec-sound") !== "0"; } catch (e) { return true; }
   }
+  // Экранирует строку для HTML. Зовётся, когда имя и реплика идут в вёрстку.
   function esc(s) {
     var amp = "&" + "amp;";
     var lt = "&" + "lt;";
@@ -130,6 +147,7 @@
     return String(s == null ? "" : s).replace(/&/g, amp).replace(/</g, lt).replace(/"/g, quot);
   }
 
+  // Собирает меню, стакан и цикл внутри host. Наружу отдаёт destroy.
   function mount(host) {
     host.innerHTML = "";
     host.classList.add("av-shell");
@@ -139,6 +157,7 @@
     } catch (e) {}
 
     var audio = null;
+    // Короткий тон фигуры, ряда и проигрыша. Молчит, если звук выключен. Зовётся отсюда.
     function beep(freq, ms, type, gain, delay) {
       if (!soundOn()) return;
       try {
@@ -249,6 +268,7 @@
     var maxCombo = 0;
     var quads = 0;
     var levelIndex = 0;
+    // Живое состояние партии: фаза, очки, мешок фигур, удержание и пауза. Зовётся отсюда.
     var phase = "menu";
     var paused = false;
     var dropAcc = 0;
@@ -264,6 +284,7 @@
     var barkI = Math.floor(Math.random() * BARKS.length);
     var barkAcc = 0;
     var barkWait = 17000;
+    // Говорит оболочке, что идёт партия: погружение и флаг матча. Меню это снимает.
     function markMatch(on) {
       try {
         root._yurecMatch = !!on;
@@ -271,6 +292,7 @@
       } catch (e) {}
     }
 
+    // Пустой стакан 10×20. Зовётся в начале уровня и при сбросе.
     function emptyBoard() {
       var b = [], r, c;
       for (r = 0; r < ROWS; r++) {
@@ -279,21 +301,27 @@
       }
       return b;
     }
+    // Текущий уровень из LEVELS. Если индекс уехал — берётся первый.
     function level() { return LEVELS[levelIndex] || LEVELS[0]; }
+    // Какие уровни уже сданы. Берётся для замков в меню.
     function clears() { return readJson(CLEARS_KEY, {}); }
+    // Открыт ли уровень: первый всегда, дальше — только после предыдущей сдачи. Зовётся отсюда.
     function isOpen(n) {
       if (n <= 1) return true;
       var c = clears();
       return !!(c[n - 1] || c[String(n - 1)]);
     }
+    // Лучшие строки уровней из памяти. Зовётся при перерисовке меню.
     function levelRows() {
       var raw = readJson(ROWS_KEY, {});
       return raw && typeof raw === "object" ? raw : {};
     }
+    // Кнопка одного уровня: открыт, закрыт, его лучший счёт.
     function levelRow(n) {
       var row = levelRows()[String(n)] || {};
       return { w: row.w || 0, l: row.l || 0, best: row.best || 0 };
     }
+    // Запоминает исход уровня: очки и победа. Зовётся из finish.
     function noteLevel(won, points) {
       var rows = levelRows();
       var key = String(level().level);
@@ -304,20 +332,24 @@
       rows[key] = row;
       writeJson(ROWS_KEY, rows);
     }
+    // Короткая подпись уровня в списке меню. Зовётся отсюда.
     function rowLine(n) {
       var row = levelRow(n);
       return "выиграл " + row.w + " · проиграл " + row.l + " · рекорд " + (row.best ? row.best : "нет");
     }
+    // Отмечает уровень сданным и открывает следующий. Зовётся только при победе.
     function markClear(n) {
       var c = clears();
       c[String(n)] = 1;
       writeJson(CLEARS_KEY, c);
       try { root.dispatchEvent(new Event("yurec-yt")); } catch (e) {}
     }
+    // Какие призы уже открыты. Зовётся отсюда.
     function prizes() {
       var p = readJson(PRIZES_KEY, []);
       return Array.isArray(p) ? p : [];
     }
+    // Открывает один приз и пингует ачивки, если он ещё не был открыт.
     function unlock(id) {
       var p = prizes();
       if (p.indexOf(id) >= 0) return;
@@ -326,6 +358,7 @@
       beep(880, 120, "sine", 0.06);
       beep(1174, 140, "sine", 0.05, 90);
     }
+    // Чит: все уровни и все призы. Зовётся из верного слова ворот.
     function unlockAll() {
       var c = {}, i, ids = [];
       for (i = 1; i <= LEVELS.length; i++) c[String(i)] = 1;
@@ -335,6 +368,7 @@
       try { root.dispatchEvent(new Event("yurec-yt")); } catch (e) {}
       try { root.dispatchEvent(new Event("yurec-fireworks")); } catch (e2) {}
     }
+    // Реплика Юрца под стаканом. Сама не чаще, чем позволяет пауза между фразами. Зовётся отсюда.
     function sayBark(force) {
       var live = phase === "play" && !paused && coachStep >= 4;
       bark.hidden = !live;
@@ -345,6 +379,7 @@
       barkAcc = 0;
       barkWait = 15000 + Math.random() * 5000;
     }
+    // Следующая фигура из мешка. Мешок пуст — перемешивает всех семерых заново. Зовётся отсюда.
     function pull() {
       if (!bag.length) {
         bag = PIECES.map(function (p) { return p.id; });
@@ -356,11 +391,13 @@
       }
       return bag.pop();
     }
+    // Клетки фигуры в этом повороте. Зовётся из столкновения и отрисовки.
     function matrix(id, rot) {
       var def = pieceBy(id);
       var i = ((rot % def.rots.length) + def.rots.length) % def.rots.length;
       return def.rots[i];
     }
+    // Упирается ли фигура в стену, пол или занятую клетку. Зовётся отсюда.
     function hits(id, rot, col, row) {
       var mat = matrix(id, rot), r, c, br, bc;
       for (r = 0; r < mat.length; r++) for (c = 0; c < mat[r].length; c++) {
@@ -371,6 +408,7 @@
       }
       return false;
     }
+    // Ставит следующую фигуру сверху. Если ей нет места — стакан закрыт. Зовётся отсюда.
     function spawn() {
       if (!nextId) nextId = pull();
       var id = nextId;
@@ -392,6 +430,7 @@
       paintNext();
       return true;
     }
+    // Превью следующей фигуры на рейке. Зовётся отсюда.
     function paintNext() {
       var meta = document.getElementById("yt-next-meta");
       var box = document.getElementById("yt-next-cells");
@@ -399,10 +438,12 @@
       if (!box) return;
       box.innerHTML = nextId ? miniHtml(nextId, 18) : "";
     }
+    // Сколько ещё висит замедление. Пусто — подпись не нужна.
     function slowLabel(now) {
       if (!slowUntil || now >= slowUntil) return "";
       return "медленно " + Math.ceil((slowUntil - now) / 1000);
     }
+    // Крошечная сетка фигуры для рейки и удержания. Зовётся отсюда.
     function miniHtml(id, px) {
       var nm = matrix(id, 0);
       var def = pieceBy(id);
@@ -421,6 +462,7 @@
       }
       return html + "</div>";
     }
+    // Рисует удержанную фигуру. Пустое удержание тоже надо показать. Зовётся отсюда.
     function paintHold() {
       var btn = side.querySelector(".yt-hold");
       if (!btn) return;
@@ -432,6 +474,7 @@
       btn.classList.add("is-full");
       btn.innerHTML = miniHtml(holdId, 8) + "<span>в буфере</span>";
     }
+    // Меняет текущую фигуру с удержанной. Второй раз подряд в той же постановке не даёт.
     function takeHold() {
       if (phase !== "play" || paused) return;
       if (!holdId) {
@@ -451,12 +494,14 @@
       beep(330, 50, "square", 0.04);
       saveSnap();
     }
+    // Ряд, куда фигура ляжет при жёстком сбросе. Зовётся каждый кадр призрака.
     function ghostRow() {
       if (!active) return 0;
       var r = active.row;
       while (!hits(active.id, active.rot, active.col, r + 1)) r += 1;
       return r;
     }
+    // Текст шага обучения. Прячется, когда пауза или партия не идёт.
     function sayCoach() {
       if (ytLearnOff() || coachStep >= 4 || phase !== "play") { coach.hidden = true; return; }
       var linesC = [
@@ -468,18 +513,21 @@
       coach.hidden = false;
       coach.textContent = linesC[coachStep] || "";
     }
+    // Закрывает шаг обучения, если игрок только что сделал нужное действие. Зовётся отсюда.
     function bumpCoach(n) {
       if (coachStep !== n) return;
       coachStep = n + 1;
       writeJson(COACH_KEY, coachStep);
       sayCoach();
     }
+    // Очки и цель уровня в шапке. Зовётся отсюда.
     function paintHud() {
       var s = document.getElementById("yt-score");
       var g = document.getElementById("yt-goal");
       if (s) s.textContent = String(score);
       if (g) g.textContent = String(level().target);
     }
+    // Прячет меню, рейку и паузу под фазу. Зовётся после каждого заметного перехода.
     function syncChrome() {
       var live = phase === "play";
       markMatch(live);
@@ -504,16 +552,19 @@
       if (!(live && !paused)) coach.hidden = true;
       else sayCoach();
     }
+    // Лучший счёт десятки. Берётся для плашки меню.
     function bestScore() {
       var list = hallRead();
       return list.length ? (list[0].score || 0) : 0;
     }
+    // Своя десятка Юртриса. Чужая таблица сюда не входит. Зовётся отсюда.
     function hallRead() {
       var list = readJson(SCORES_KEY, []);
       if (!Array.isArray(list)) return [];
       list.sort(function (a, b) { return (b.score - a.score) || ((a.at || 0) - (b.at || 0)); });
       return list.slice(0, 10);
     }
+    // Кладёт имя и очки в десятку. Пустое имя не пишет.
     function hallPush(name, points) {
       var nick = String(name || "").replace(/^\s+|\s+$/g, "").slice(0, 16);
       if (!nick) return false;
@@ -524,18 +575,22 @@
       try { root.dispatchEvent(new Event("yurec-yt")); } catch (e2) {}
       return true;
     }
+    // Дата и время записи рекорда. Зовётся в финале и в таблице.
     function stamp(at) {
       var d = new Date(at || Date.now());
       if (isNaN(d.getTime())) return "";
+      // Дописывает ноль к числу меньше десяти. Внутренняя для stamp. Зовётся отсюда.
       function z(n) { return n < 10 ? "0" + n : String(n); }
       return z(d.getDate()) + "." + z(d.getMonth() + 1) + "." + d.getFullYear() + ", " + z(d.getHours()) + ":" + z(d.getMinutes());
     }
+    // Сколько уровней уже сдано. Зовётся в меню.
     function clearedCount() {
       var c = clears(), n = 0, i;
       for (i = 1; i <= LEVELS.length; i++) if (c[i] || c[String(i)]) n += 1;
       return n;
     }
     var YT_TONE = ["av-diff-easy", "av-diff-mid", "av-diff-hard", "av-diff-love", "av-diff-secret", "av-diff-copper", "av-diff-teal", "av-diff-violet", "av-diff-shot", "av-diff-god"];
+    // Список уровней, помощь и плашка рекорда. Зовётся при входе и после читов.
     function paintMenu() {
       var html = '<p class="av-dos">C:\\SHOTMAN> yt</p>' +
         '<h3>Юртрис</h3>' +
@@ -594,6 +649,7 @@
       };
       menu.querySelector("#yt-wipe-yes").onclick = function () { wipeAll(); };
     }
+    // Сносит очки, призы, уроки и снимок. Зовётся из подтверждённого сброса.
     function wipeAll() {
       try {
         localStorage.removeItem(SCORES_KEY);
@@ -610,6 +666,7 @@
       var msg = menu.querySelector("#yt-cheat-msg");
       if (msg) { msg.hidden = false; msg.textContent = "Рекорды снесены. Над двором дождь."; }
     }
+    // Экран «как играть». Зовётся с кнопки и при первом заходе.
     function openAbout() {
       sheet.hidden = false;
       menu.hidden = true;
@@ -626,6 +683,7 @@
       try { localStorage.setItem(TUT_KEY, "1"); } catch (e) {}
       ytLearnMark();
     }
+    // Экран «обучение заново»: включить или выключить повтор подсказок. Зовётся отсюда.
     function openLearn() {
       var done = ytLearnDone();
       var off = ytLearnOff();
@@ -645,6 +703,7 @@
       if (les) les.onclick = function () { openAbout(); };
       sheet.querySelector("#yt-learn-back").onclick = function () { closeSheet(); paintMenu(); };
     }
+    // Таблица рекордов поверх меню или финала. Зовётся отсюда.
     function openHall() {
       var list = hallRead();
       var html = '<p class="av-dos">C:\\SHOTMAN> hall</p><h3>Таблица</h3>';
@@ -664,6 +723,7 @@
       end.hidden = true;
       sheet.querySelector("#yt-back").onclick = closeSheet;
     }
+    // Список призов: открытые с картинкой, закрытые без спойлера. Зовётся отсюда.
     function openPrizes() {
       var got = prizes();
       var html = '<p class="av-dos">C:\\SHOTMAN> prizes</p><h3>Призы</h3>';
@@ -696,6 +756,7 @@
       }
       sheet.querySelector("#yt-back").onclick = closeSheet;
     }
+    // Крупная карточка одного приза. Закрытый приз картинку не отдаёт.
     function openPrizePic(src, title, desc, open) {
       var oldBox = document.getElementById("yt-light");
       if (oldBox && oldBox.parentNode) oldBox.parentNode.removeChild(oldBox);
@@ -713,14 +774,17 @@
       });
       document.body.appendChild(box);
     }
+    // Прячет верхний лист и возвращает то, что было под ним. Зовётся отсюда.
     function closeSheet() {
       sheet.hidden = true;
       if (phase === "menu") menu.hidden = false;
       else if (phase === "over" || phase === "win") end.hidden = false;
     }
+    // Стирает недоигранную партию. Зовётся в финале.
     function clearSnap() {
       try { localStorage.removeItem(SNAP_KEY); } catch (e) {}
     }
+    // Пишет живую партию: стакан, фигуру, очки. Меню не пишет. Зовётся отсюда.
     function saveSnap() {
       if (phase !== "play" || !active) return;
       writeJson(SNAP_KEY, {
@@ -740,6 +804,7 @@
         sinceGarbage: sinceGarbage
       });
     }
+    // Поднимает недоигранную партию. Если снимок битый — остаётся меню.
     function resumeSnap() {
       var s = readJson(SNAP_KEY, null);
       if (!s || !s.board || !s.active) { startLevel(1, false); return; }
@@ -769,6 +834,7 @@
       syncChrome();
       draw();
     }
+    // Новый заход в уровень n. keepSnap не стирает снимок, его зовёт подъём партии.
     function startLevel(n, keepSnap) {
       if (!keepSnap) clearSnap();
       levelIndex = Math.max(0, Math.min(LEVELS.length - 1, n - 1));
@@ -803,6 +869,8 @@
       syncChrome();
       if (!raf) raf = requestAnimationFrame(loop);
     }
+    // Победа или потолок. Со счётом больше нуля предлагает имя в свою таблицу.
+    // Призы за уровень и пороги очков открываются здесь же. Зовётся только из финала.
     function finish(won, text) {
       if (phase === "over" || phase === "win") return;
       phase = won ? "win" : "over";
@@ -869,6 +937,7 @@
       end.querySelector("#yt-menu").onclick = goMenu;
       draw();
     }
+    // Уходит в меню. Живую партию перед этим пишет в снимок. Зовётся отсюда.
     function goMenu() {
       if (phase === "play") saveSnap();
       phase = "menu";
@@ -879,6 +948,7 @@
       paintMenu();
       draw();
     }
+    // Сдвиг фигуры на клетку, если там пусто. Зовётся со стрелок и кнопок рейки.
     function shift(dx) {
       if (phase !== "play" || paused || !active) return;
       if (!hits(active.id, active.rot, active.col + dx, active.row)) {
@@ -887,6 +957,7 @@
         bumpCoach(0);
       }
     }
+    // Поворот с пинками вбок, если вплотную к стене. Зовётся по кнопке и стрелке вверх.
     function rotate() {
       if (phase !== "play" || paused || !active) return;
       var def = pieceBy(active.id);
@@ -902,6 +973,7 @@
         }
       }
     }
+    // Мягкий сброс на одну клетку и одно очко. Если ниже занято — постановка. Зовётся отсюда.
     function soft() {
       if (phase !== "play" || paused || !active) return;
       if (!hits(active.id, active.rot, active.col, active.row + 1)) {
@@ -912,6 +984,7 @@
         paintHud();
       } else lock();
     }
+    // Роняет фигуру до призрака и сразу ставит. Очки за пролёт удваиваются.
     function hard() {
       if (phase !== "play" || paused || !active) return;
       var n = 0;
@@ -923,6 +996,7 @@
       bumpCoach(2);
       lock();
     }
+    // Поднимает мусор снизу с дыркой. Если верх уже занят — поражение. Зовётся отсюда.
     function addGarbage(n, silent) {
       var k, hole, row, c, guard;
       for (k = 0; k < n; k++) {
@@ -949,6 +1023,7 @@
       }
       return phase === "play";
     }
+    // Искры снятого ряда. Зовётся из lock.
     function burst(row, id) {
       var def = pieceBy(id), c, k;
       for (c = 0; c < COLS; c++) for (k = 0; k < 3; k++) {
@@ -961,6 +1036,8 @@
         });
       }
     }
+    // Ставит фигуру, снимает полные ряды, начисляет очки и спавнит следующую. Зовётся, когда ниже занято.
+    // Четыре ряда — Юртрис. Серия пустых постановок сбрасывает комбо. Зовётся отсюда.
     function lock() {
       if (!active) return;
       var id = active.id, rot = active.rot, col = active.col, row = active.row;
@@ -1032,6 +1109,7 @@
       }
       spawn();
     }
+    // Подгоняет буфер холста под отданный прямоугольник. Сам 9:16 не вычисляет: это оболочка. Зовётся отсюда.
     function layout() {
       var w = canvas.clientWidth || wrap.clientWidth || 320;
       var h = canvas.clientHeight || wrap.clientHeight || 480;
@@ -1041,6 +1119,7 @@
       ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
       return { w: w, h: h };
     }
+    // Скруглённый контур клетки. Зовётся из drawBlock.
     function roundRect(x, y, w, h, r) {
       ctx.beginPath();
       ctx.moveTo(x + r, y);
@@ -1050,6 +1129,7 @@
       ctx.arcTo(x, y, x + w, y, r);
       ctx.closePath();
     }
+    // Одна клетка фигуры. Призрак — только контур, живая — заливка героя. Зовётся отсюда.
     function drawBlock(x, y, size, id, ghost) {
       var def = pieceBy(id);
       var pad = Math.max(1, size * 0.08);
@@ -1072,6 +1152,7 @@
       ctx.strokeStyle = "rgba(0,0,0,.35)";
       ctx.stroke();
     }
+    // Ставит кнопки рейки напротив стакана, а не поверх шапки. Зовётся отсюда.
     function placeKeys(oy, wellH) {
       var keys = side.querySelector(".yt-side-keys");
       var next = side.querySelector(".yt-next");
@@ -1086,6 +1167,7 @@
       if (top > maxTop) top = maxTop;
       keys.style.top = Math.round(top) + "px";
     }
+    // Спокойный стакан, когда партии нет: меню и пауза не крутят фигуры. Зовётся отсюда.
     function drawIdle(w, h) {
       var g = ctx.createLinearGradient(0, 0, 0, h);
       g.addColorStop(0, "#1a140c");
@@ -1110,6 +1192,7 @@
       ctx.fillStyle = "rgba(0,0,0,.16)";
       for (r = 0; r < h; r += 3) ctx.fillRect(0, r, w, 1);
     }
+    // Кадр стакана: поле, призрак, фигура, искры. Логику падения не двигает. Зовётся отсюда.
     function draw() {
       var box = layout();
       var w = box.w, h = box.h;
@@ -1162,6 +1245,7 @@
       ctx.fillStyle = "rgba(0,0,0,.12)";
       for (r = 0; r < h; r += 3) ctx.fillRect(0, r, w, 1);
     }
+    // Кадр анимации. Копит время падения по скорости уровня. На паузе только рисует. Зовётся отсюда.
     function loop(t) {
       if (!running) return;
       raf = requestAnimationFrame(loop);
@@ -1185,6 +1269,7 @@
       }
       if (phase === "play" || phase === "over" || phase === "win" || particles.length) draw();
     }
+    // Ставит или снимает паузу в живой партии. Меню и финал не трогает. Зовётся отсюда.
     function setPause(on) {
       if (phase !== "play") return;
       paused = !!on;
@@ -1209,7 +1294,9 @@
       }
       if (phase === "play") setPause(!paused);
     });
+    // Повтор кнопки, пока палец держит. Зовётся для сдвига и мягкого сброса.
     function bindHold(btn, fn, slow) {
+      // Снимает повтор кнопки. Зовётся, когда палец отпущен.
       function stop() {
         if (holdTimer) { clearInterval(holdTimer); holdTimer = 0; }
       }
@@ -1252,6 +1339,7 @@
       while (dy >= cellGuess) { soft(); pointer.y += cellGuess; dy -= cellGuess; }
       draw();
     });
+    // Отпускание пальца на рейке. Гасит повтор, чтобы фигура не ехала сама. Зовётся отсюда.
     function endPointer(e) {
       if (!pointer) return;
       var moved = pointer.moved;
@@ -1260,6 +1348,7 @@
     }
     canvas.addEventListener("pointerup", endPointer);
     canvas.addEventListener("pointercancel", function () { pointer = null; });
+    // Клавиатура: стрелки, поворот, удержание, пауза. В меню почти молчит. Зовётся отсюда.
     function onKey(e) {
       if (phase !== "play") return;
       var k = e.key;
@@ -1272,13 +1361,16 @@
       draw();
     }
     root.addEventListener("keydown", onKey);
+    // Уход в фон ставит паузу живой партии, чтобы фигура не упала вслепую. Зовётся отсюда.
     function onVis() {
       if (document.hidden && phase === "play" && !paused) setPause(true);
     }
     document.addEventListener("visibilitychange", onVis);
+    // Перерисовка после поворота экрана, если это не меню. Зовётся отсюда.
     function onResize() { if (phase !== "menu") draw(); }
     root.addEventListener("resize", onResize);
 
+    // «Назад» оболочки. Сначала закрывает лист, потом пауза, потом меню. Зовётся отсюда.
     function gameBack() {
       if (cheatModal && !cheatModal.hidden) { cheatModal.hidden = true; return true; }
       if (sheet && !sheet.hidden) { closeSheet(); return true; }
@@ -1318,6 +1410,7 @@
     if (!ytLearnOff() && !readJson(TUT_KEY, false)) openAbout();
     raf = requestAnimationFrame(loop);
 
+    // destroy снимает цикл, звук и хуки оболочки. Живую партию перед уходом пишет в снимок. Зовётся отсюда.
     return {
       destroy: function () {
         running = false;

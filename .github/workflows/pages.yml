@@ -1,4 +1,8 @@
 # Веб-сборник на GitHub Pages: https://nickstokes215.github.io/yurec_xuec/
+# Зачем: выложить уже собранный www на GitHub Pages, не собирать APK.
+# Когда: push в main, если изменился www или этот файл, и кнопка workflow_dispatch.
+# Нельзя сломать: pack-www здесь не вызывается. Стили и app.js должны уже лежать в www.
+# Ещё нельзя убрать 404.html и .nojekyll — иначе Pages сломает маршруты двора.
 name: Сайт
 
 on:
@@ -19,17 +23,20 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
+  # Кладёт снимок www на Pages. Исходники src/ и public/ в этот job не входят.
   deploy:
     runs-on: ubuntu-latest
     environment:
       name: github-pages
       url: ${{ steps.deployment.outputs.page_url }}
     steps:
+      # Узкий checkout: на Pages едет только готовый www, не весь репозиторий.
       - uses: actions/checkout@v4
         with:
           sparse-checkout: android/app/src/main/assets/www
           sparse-checkout-cone: false
 
+      # Копия www в _site. 404 = index, чтобы клиентский роутер двора не падал в Jekyll.
       - name: Собрать сайт
         run: |
           mkdir -p _site
@@ -39,9 +46,12 @@ jobs:
           test -f _site/index.html
           test -f _site/app.js
 
+      # Дальше стандартный выклад Pages. Путь артефакта — _site, не android assets.
       - uses: actions/configure-pages@v5
+      # Артефакт Pages. Без index.html шаг «Собрать сайт» уже должен был упасть.
       - uses: actions/upload-pages-artifact@v3
         with:
           path: _site
+      # Живой выклад. url окружения берётся из steps.deployment.
       - id: deployment
         uses: actions/deploy-pages@v4

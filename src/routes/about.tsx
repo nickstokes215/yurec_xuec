@@ -1,3 +1,12 @@
+/*
+ * Роут /about — «О приложении»: история саги, ссылки, дисклеймер, версия.
+ * Откуда открывается: нижний пункт «Инфо» и крупные кнопки настроек.
+ * Версия APP_VERSION и дата BUILD_AT берутся из каталога (changelog). Номер на экране не хардкодь.
+ * Пять тапов по заголовку — пасхалка: хоррор-обложка и зашквар markEgg. Тайминг тапов свой, не общий с админкой.
+ * Тап по строке версии зовёт bumpAdminTap — это уже секрет настроек, не пасхалка обложки.
+ * Нельзя сломать: оба жеста и то, что лицензия на экране только показывается (dev / paid), а не выдаётся.
+ */
+
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { ExternalLink } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
@@ -9,6 +18,7 @@ import { bumpAdminTap, isDeveloper } from "@/lib/use-settings";
 
 export const Route = createFileRoute("/about")({ component: AboutPage });
 
+// Витрина «инфо». Тексты истории зашиты здесь, цифры версии — нет, они из каталога.
 function AboutPage() {
   const { paid } = usePaid();
   const [egg, setEgg] = useState(false);
@@ -16,15 +26,18 @@ function AboutPage() {
   const [verNote, setVerNote] = useState("");
   const taps = useRef({ n: 0, t: 0 });
   const dev = isDeveloper();
+  // Три состояния лицензии. Ключ здесь не вводят — только показывают, что двор уже помнит.
   const license = dev ? "Разработчик" : paid ? "Приобретена" : "Отсутствует";
 
   useEffect(() => {
     return () => {
+      // Уход со страницы гасит пасхалку. Иначе хоррор-обложка останется на следующем заходе в этот же маунт.
       setEgg(false);
       setStorm(false);
     };
   }, []);
 
+  // Пять касаний за 1.6 с. Реже — счётчик обнуляется, случайные тапы пасхалку не откроют.
   function tapTitle() {
     const now = Date.now();
     if (now - taps.current.t > 1600) taps.current.n = 0;
@@ -34,6 +47,7 @@ function AboutPage() {
       taps.current.n = 0;
       setEgg(true);
       setStorm(true);
+      // Пасхалка идёт в зачёт зашкваров. Сам список медалей этот экран не хранит.
       markEgg();
       window.setTimeout(() => setStorm(false), 2200);
     }
@@ -180,6 +194,7 @@ function AboutPage() {
         <button
           type="button"
           onClick={() => {
+            // Секретный счётчик админки. Пустой ответ — ещё не набрано, строку версии не трогаем.
             const line = bumpAdminTap();
             if (!line) return;
             setVerNote(line);
@@ -204,6 +219,7 @@ function AboutPage() {
   );
 }
 
+// Короткая вспышка поверх страницы. Это декорация пасхалки, не отдельный роут.
 function StormOverlay() {
   return (
     <div className="egg-storm" aria-hidden>

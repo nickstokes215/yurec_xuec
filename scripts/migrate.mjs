@@ -1,5 +1,11 @@
 #!/usr/bin/env node
 /**
+ * Мигратор БД на деплое (node-postgres, `pg`).
+ * Зачем: накатить ещё не применённые SQL из ../migrations в DATABASE_URL.
+ * Когда: `npm run build` на каждом деплое Vercel, один раз на файл.
+ * Нельзя сломать: нет DATABASE_URL — тихий выход, PGLite догонит сам при старте.
+ * Файл идёт одной транзакцией и пишется в _migrations. Повторный прогон её не дублирует.
+ *
  * Deploy-time database migrator (node-postgres, `pg`).
  *
  * Runs during `npm run build` — on every Vercel deploy — applying pending files
@@ -24,6 +30,7 @@ if (!databaseUrl) {
 
 const migrationsDir = join(dirname(fileURLToPath(import.meta.url)), "..", "migrations");
 
+// Создаёт учёт миграций и применяет только новые файлы по алфавиту.
 async function main() {
   const pool = new pg.Pool({ connectionString: databaseUrl, max: 1 });
   const client = await pool.connect();
@@ -49,6 +56,7 @@ async function main() {
       const text = await readFile(join(migrationsDir, name), "utf8");
       try {
         await client.query("BEGIN");
+        // Весь файл одним запросом. Ошибка — откат, имя в _migrations не пишется.
         // pg's simple-query protocol runs a whole multi-statement file at once.
         await client.query(text);
         await client.query("INSERT INTO _migrations (name) VALUES ($1)", [name]);
@@ -72,8 +80,10 @@ async function main() {
   }
 }
 
+// Падение печатает код Postgres и выходит 1. Уже применённые файлы не откатываются.
 main().catch((err) => {
   console.error("[migrate] failed:", err?.message || err);
+  // Поля ошибки Postgres: без них битый SQL не разобрать.
   // pg errors carry the context needed to debug a bad SQL file.
   for (const key of ["code", "detail", "hint", "position", "where"]) {
     if (err?.[key] != null) console.error(`[migrate]   ${key}: ${err[key]}`);
