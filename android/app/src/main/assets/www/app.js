@@ -4407,6 +4407,18 @@ function syncNotesFlags() {
     if (window.YurecNative && typeof window.YurecNative.notesMaster === "function") window.YurecNative.notesMaster(notesMasterOn());
   } catch (e) {}
 }
+function cmpVer(a, b) {
+  var as = String(a || "").split(".");
+  var bs = String(b || "").split(".");
+  var n = Math.max(as.length, bs.length);
+  var i, ai, bi;
+  for (i = 0; i < n; i++) {
+    ai = Number(as[i] || 0);
+    bi = Number(bs[i] || 0);
+    if (ai !== bi) return ai - bi;
+  }
+  return 0;
+}
 function peekNotesUpdate() {
   if (!notesMasterOn() || !notesBootOn()) return;
   var native = window.YurecNative;
@@ -4425,7 +4437,7 @@ function peekNotesUpdate() {
         if (!data || !data.tag_name) return;
         var tag = String(data.tag_name).replace(/^[vV]/, "");
         var mine = (APP && APP.version) || "";
-        if (!tag || !mine || tag === mine) return;
+        if (!tag || !mine || cmpVer(tag, mine) <= 0) return;
         var told = "";
         try { told = localStorage.getItem("yurec-notes-told") || ""; } catch (e3) {}
         if (told === tag) return;
@@ -5819,7 +5831,7 @@ function renderZashkvary() {
     '<img src="' + achSrc("cover") + '" alt="Зашквары двора" style="width:100%;max-width:22rem;margin:12px auto 0;display:block;border-radius:16px" /></button>' +
     '<p class="kicker" style="margin-top:16px;text-align:center">Инфо</p>' +
     '<h2 style="font-size:28px;margin-top:4px;text-align:center">Зашквары двора</h2>' +
-    '<p class="ideas-lead">Двор не выдаёт медали. Двор выдаёт зашквары. Список закрыт, пока сам не нажрёшься славы. На закрытый — подсказка. На открытый — ор и дата.</p>' +
+    '<p class="ideas-lead">' + ((window.YUREC_ACHIEVEMENTS && window.YUREC_ACHIEVEMENTS.pitch) || "Двор не выдаёт медали. Двор выдаёт зашквары. На закрытый — подсказка. На открытый — ор и дата.") + "</p>" +
     '<p class="subtle" style="text-align:center;margin-top:12px">открыто ' + achCount() + " / " + ACH_ITEMS.length +
     (isAchPeek() ? '<span style="display:block;margin-top:4px;color:#c9a227;font-size:11px">просмотр ворона · до перезахода</span>' : "") +
     "</p>" +
