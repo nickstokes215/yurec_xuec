@@ -52,6 +52,9 @@ jobs:
       - uses: actions/upload-pages-artifact@v3
         with:
           path: _site
+      # Артефакт только что залился. API иногда секунду его не видит, и выклад падает вхолостую.
+      - name: Подождать артефакт
+        run: sleep 20
       # Живой выклад. url окружения берётся из steps.deployment.
       - id: deployment
         uses: actions/deploy-pages@v4
