@@ -518,12 +518,7 @@ export function AppShell({ children }: { children: ReactNode }) {
                           active ? "text-fg" : "text-subtle",
                         )}
                       >
-                        <span
-                          className={cn(
-                            "relative flex h-6 w-7 items-center justify-center rounded-md",
-                            active && "bg-elevated",
-                          )}
-                        >
+                        <span className={cn("dock-breathe relative flex h-6 w-7 items-center justify-center rounded-md", active && "bg-elevated")}>
                           <Icon className="size-4" strokeWidth={active ? 2.2 : 1.7} />
                         </span>
                         {item.label}
@@ -653,7 +648,7 @@ export function AppShell({ children }: { children: ReactNode }) {
                     >
                       <span
                         className={cn(
-                          "relative flex h-7 w-8 items-center justify-center rounded-lg",
+                          "dock-breathe relative flex h-7 w-8 items-center justify-center rounded-lg",
                           active && "bg-elevated",
                         )}
                       >

@@ -4778,8 +4778,8 @@ function renderSettings() {
       '<p class="subtle">Подпись под ярлыком на телефоне. Три варианта — короткий и два с подзаголовком. Иногда система думает пару секунд.</p>' +
       nameBtnHtml() +
     "</section>" +
-    '<section class="set-card">' +
-      '<p class="set-head">' + setIco('<rect width="20" height="5" x="2" y="3" rx="1"/><path d="M4 8v11a2 2 0 0 0 2 2h2"/><path d="M20 8v11a2 2 0 0 1-2 2h-2"/><path d="m9 15 3-3 3 3"/><path d="M12 12v9"/>') + "Резервное копирование</p>" +
+    '<section class="set-card yard-file">' +
+      '<p class="set-head">' + setIco('<rect width="20" height="5" x="2" y="3" rx="1"/><path d="M4 8v11a2 2 0 0 0 2 2h2"/><path d="M20 8v11a2 2 0 0 1-2 2h-2"/><path d="m9 15 3-3 3 3"/><path d="M12 12v9"/>') + "Справка двора</p>" +
       '<p class="subtle">Лицензия, прочитанное, игры, зашквары, стена подъезда и тумблеры — всё в одном файле. Забери справку двора на диск и верни на другом телефоне.</p>' +
       '<button type="button" class="btn wide tg" id="bak-export">Забрать справку (экспорт)</button>' +
       '<input id="bak-file" type="file" accept="application/json,.json" style="display:none" />' +
@@ -6939,9 +6939,6 @@ function renderGamesHub() {
       '<a class="go" href="' + g.href + '">Открыть</a></div></article></li>';
   }
   html += "</ul>";
-  if (hasCustomGameOrder()) {
-    html += '<button type="button" class="btn wide ghost" id="games-reset-order" style="margin-top:16px">Вернуть заводской порядок</button>';
-  }
   return shell(html, "game");
 }
 
@@ -8849,6 +8846,12 @@ function closeYardWorld() {
   if (had) {
     try { evaluateAchievements(); } catch (e3) {}
   }
+  try {
+    if (document.fullscreenElement && document.exitFullscreen) document.exitFullscreen().catch(function () {});
+  } catch (e4) {}
+  try {
+    if (window.YurecNative && window.YurecNative.setImmersive) window.YurecNative.setImmersive(false);
+  } catch (e5) {}
 }
 function openYardWorld() {
   closeYardWorld();
@@ -8857,7 +8860,8 @@ function openYardWorld() {
   var ov = document.createElement("div");
   ov.id = "yw-overlay";
   ov.className = "yw-overlay";
-  ov.innerHTML = '<button type="button" class="yw-back" id="yw-back">← Карта</button><div id="yw-root"></div>';
+  ov.innerHTML = '<div class="yw-bar"><button type="button" class="yw-back" id="yw-back">← Карта</button>' +
+    '<button type="button" class="yw-full" id="yw-full">На весь экран</button></div><div id="yw-root"></div>';
   document.body.appendChild(ov);
   try {
     document.documentElement.classList.add("av-nodock");
@@ -8877,6 +8881,28 @@ function openYardWorld() {
   }
   var back = document.getElementById("yw-back");
   if (back) back.addEventListener("click", closeYardWorld);
+  var fullBtn = document.getElementById("yw-full");
+  var wantFull = false;
+  try { wantFull = sessionStorage.getItem("yurec-world-full") === "1"; } catch (e4) {}
+  function applyWorldFull(on) {
+    ov.classList.toggle("is-full", !!on);
+    if (fullBtn) {
+      fullBtn.textContent = on ? "Окно" : "На весь экран";
+      fullBtn.setAttribute("aria-pressed", on ? "true" : "false");
+    }
+    try { sessionStorage.setItem("yurec-world-full", on ? "1" : "0"); } catch (e5) {}
+    try {
+      if (window.YurecNative && window.YurecNative.setImmersive) window.YurecNative.setImmersive(!!on);
+    } catch (e6) {}
+    try {
+      if (on && ov.requestFullscreen) ov.requestFullscreen().catch(function () {});
+      else if (!on && document.fullscreenElement && document.exitFullscreen) document.exitFullscreen().catch(function () {});
+    } catch (e7) {}
+  }
+  if (fullBtn) fullBtn.addEventListener("click", function () {
+    applyWorldFull(!ov.classList.contains("is-full"));
+  });
+  if (wantFull) applyWorldFull(true);
 }
 function yardHardwareBack() {
   if (document.getElementById("yw-overlay")) { closeYardWorld(); return true; }
@@ -9912,7 +9938,7 @@ function paint() {
     document.body.classList.toggle("av-nodock", playNow || svoyaNow || worldNow || paraNow);
   } catch (e) {}
   try {
-    if (window.YurecNative && window.YurecNative.setImmersive) window.YurecNative.setImmersive(playNow || paraNow);
+    if (window.YurecNative && window.YurecNative.setImmersive) window.YurecNative.setImmersive(playNow || paraNow || !!(worldNow && document.getElementById("yw-overlay").classList.contains("is-full")));
   } catch (eImm) {}
   if (!avNow) stopAv();
   if (!arkNow) stopArk();

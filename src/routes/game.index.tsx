@@ -122,25 +122,16 @@ function GamesHub() {
       <Link
         to="/passport"
         data-tour="game-pass"
-        className="mt-4 flex items-center justify-between gap-3 rounded-2xl bg-surface px-4 py-3 shadow-[0_0_0_1px_rgba(255,255,255,0.06)]"
+        className="mt-4 flex items-center justify-between gap-3 rounded-2xl bg-[#1a140c] px-4 py-3 shadow-[0_0_0_1px_#e3b341]"
       >
         <div className="min-w-0">
-          <p className="text-[11px] font-medium tracking-[0.16em] text-accent uppercase">Справка</p>
+          <p className="text-[11px] font-medium tracking-[0.16em] text-[#e3b341] uppercase">Справка</p>
           <p className="truncate text-[16px] font-semibold">Паспорт двора</p>
           <p className="mt-0.5 text-[13px] text-muted">Что уже прочитано, отбито и разгадано.</p>
         </div>
         <span className="shrink-0 text-subtle">▸</span>
       </Link>
       <GameGrid list={list} />
-      {order.custom ? (
-        <button
-          type="button"
-          onClick={() => order.reset()}
-          className="mt-4 grid h-12 w-full place-items-center rounded-xl bg-elevated text-sm font-medium"
-        >
-          Вернуть заводской порядок
-        </button>
-      ) : null}
     </main>
   );
 }

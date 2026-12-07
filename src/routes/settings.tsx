@@ -975,10 +975,10 @@ function SettingsPage() {
         </div>
       </section>
 
-      <section className="mt-3 rounded-2xl bg-surface px-4 py-4 shadow-[0_0_0_1px_rgba(255,255,255,0.06)]">
-        <p className="flex items-center justify-center gap-1.5 text-[11px] font-medium tracking-[0.14em] text-muted uppercase">
+      <section className="yard-file mt-3 rounded-2xl bg-[#1a140c] px-4 py-4 shadow-[0_0_0_1px_#e3b341]">
+        <p className="flex items-center justify-center gap-1.5 text-[11px] font-medium tracking-[0.14em] text-[#e3b341] uppercase">
           <ArchiveRestore className="size-3.5" />
-          Резервное копирование
+          Справка двора
         </p>
         <p className="mt-1 text-center text-[13px] leading-relaxed text-subtle">
           Лицензия, прочитанное, игры, зашквары, стена подъезда и тумблеры — всё в одном файле. На телефоне кладётся в папку Backup во внутренней памяти: /sdcard/Backup/Жизнь Юрца.json. На другом телефоне — верни эту справку.
@@ -1041,7 +1041,7 @@ function SettingsPage() {
         {bakErr ? <p className="mt-2 text-center text-[12px] text-danger">{bakErr}</p> : null}
         <Link
           to="/passport"
-          className="mt-3 flex h-12 w-full items-center justify-center rounded-xl bg-[#3d2a16] px-4 text-sm font-medium text-[#f6e7c2]"
+          className="mt-3 flex h-12 w-full items-center justify-center rounded-xl bg-[#e3b341] px-4 text-sm font-medium text-[#1a1408]"
         >
           Паспорт двора
         </Link>

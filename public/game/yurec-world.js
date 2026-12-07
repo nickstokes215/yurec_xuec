@@ -4072,6 +4072,39 @@
           }
           .yw-chip-emoji { font-size: 15px; line-height: 1; }
           .yw-chip.is-selected { border-color: var(--yw-accent); color: #ffe49e; background: #1a2d4b; }
+          .yw-overlay.is-full { padding: 0; overflow: hidden; }
+          .yw-overlay.is-full #yw-root { position: absolute; inset: 0; }
+          .yw-overlay.is-full .yw-wrap { height: 100%; overflow: hidden; background: #040812; }
+          .yw-overlay.is-full .yw-head,
+          .yw-overlay.is-full .yw-minigames,
+          .yw-overlay.is-full .yw-timebar,
+          .yw-overlay.is-full .yw-hint,
+          .yw-overlay.is-full .yw-inspector,
+          .yw-overlay.is-full .yw-controls,
+          .yw-overlay.is-full .yw-chips,
+          .yw-overlay.is-full .yw-divider,
+          .yw-overlay.is-full .yw-reset-zone { display: none !important; }
+          .yw-overlay.is-full .yw-stage {
+            position: absolute; inset: 0; margin: 0; border: 0; border-radius: 0; height: 100%;
+          }
+          .yw-overlay.is-full .yw-canvas { height: 100%; min-height: 100%; }
+          .yw-overlay.is-full .yw-tabs {
+            position: absolute; z-index: 4;
+            top: calc(52px + env(safe-area-inset-top, 0px));
+            left: 8px; right: 8px; margin: 0;
+          }
+          .yw-overlay.is-full .yw-zoom-bar {
+            position: absolute; z-index: 4; left: 8px; right: 8px;
+            bottom: calc(10px + env(safe-area-inset-bottom, 0px));
+          }
+          .yw-overlay.is-full .yw-patrol,
+          .yw-overlay.is-full .yw-gosha-hunt,
+          .yw-overlay.is-full .yw-vodka-box,
+          .yw-overlay.is-full .yw-summary-box,
+          .yw-overlay.is-full .yw-scene {
+            position: absolute; z-index: 4; left: 8px; right: 8px;
+            top: calc(98px + env(safe-area-inset-top, 0px));
+          }
         </style>
 
         <div class="yw-wrap">

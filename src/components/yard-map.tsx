@@ -230,6 +230,10 @@ type WorldApi = { mount: (el: HTMLElement) => { destroy: () => void } };
 
 function WorldOverlay({ onClose }: { onClose: () => void }) {
   const host = useRef<HTMLDivElement>(null);
+  const box = useRef<HTMLDivElement>(null);
+  const [full, setFull] = useState(() => {
+    try { return sessionStorage.getItem("yurec-world-full") === "1"; } catch { return false; }
+  });
 
   useEffect(() => {
     const el = host.current;
@@ -265,15 +269,43 @@ function WorldOverlay({ onClose }: { onClose: () => void }) {
       scripts.forEach((s) => s.remove());
       document.documentElement.classList.remove("av-nodock");
       document.body.classList.remove("av-nodock");
+      const native = (window as Window & { YurecNative?: { setImmersive?: (on: boolean) => void } }).YurecNative;
+      try { native?.setImmersive?.(false); } catch { /* нет моста */ }
+      if (document.fullscreenElement) void document.exitFullscreen().catch(() => undefined);
       evaluateAchievements();
     };
   }, []);
 
+  useEffect(() => {
+    const native = (window as Window & { YurecNative?: { setImmersive?: (on: boolean) => void } }).YurecNative;
+    try { native?.setImmersive?.(full); } catch { /* нет моста */ }
+    const node = box.current;
+    if (!node) return;
+    if (full) {
+      if (!document.fullscreenElement && node.requestFullscreen) {
+        void node.requestFullscreen().catch(() => undefined);
+      }
+    } else if (document.fullscreenElement) {
+      void document.exitFullscreen().catch(() => undefined);
+    }
+  }, [full]);
+
+  function toggleFull() {
+    const next = !full;
+    setFull(next);
+    try { sessionStorage.setItem("yurec-world-full", next ? "1" : "0"); } catch { /* память закрыта */ }
+  }
+
   return (
-    <div className="yw-overlay">
-      <button type="button" className="yw-back" onClick={onClose}>
-        ← Карта
-      </button>
+    <div ref={box} className={full ? "yw-overlay is-full" : "yw-overlay"}>
+      <div className="yw-bar">
+        <button type="button" className="yw-back" onClick={onClose}>
+          ← Карта
+        </button>
+        <button type="button" className="yw-full" aria-pressed={full} onClick={toggleFull}>
+          {full ? "Окно" : "На весь экран"}
+        </button>
+      </div>
       <div ref={host} id="yw-root" />
     </div>
   );
