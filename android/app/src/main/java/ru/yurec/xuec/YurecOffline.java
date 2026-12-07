@@ -311,10 +311,17 @@ public class YurecOffline {
         });
     }
 
-    /** Сначала приложение Gemini, если его нет — браузер. */
+    /** Сначала само приложение Gemini, браузер только если его нет. */
     public static void openGeminiApp(Context ctx) {
         if (ctx == null) return;
-        String[] pkgs = new String[] { "com.google.android.apps.bard", "com.google.android.apps.gemini" };
+        String[] pkgs = new String[] {
+                "com.google.android.apps.bard",
+                "com.google.android.apps.gemini"
+        };
+        String[] acts = new String[] {
+                "com.google.android.apps.bard/com.google.android.apps.bard.shellapp.BardEntryPointActivity",
+                "com.google.android.apps.bard/com.google.android.apps.bard.shellapp.BardShellActivity"
+        };
         PackageManager pm = ctx.getPackageManager();
         for (int i = 0; i < pkgs.length; i++) {
             try {
@@ -327,8 +334,38 @@ public class YurecOffline {
             } catch (Exception ignored) {
             }
         }
+        for (int i = 0; i < acts.length; i++) {
+            try {
+                int slash = acts[i].indexOf('/');
+                Intent explicit = new Intent(Intent.ACTION_MAIN);
+                explicit.setClassName(acts[i].substring(0, slash), acts[i].substring(slash + 1));
+                explicit.addCategory(Intent.CATEGORY_LAUNCHER);
+                explicit.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TOP);
+                ctx.startActivity(explicit);
+                return;
+            } catch (Exception ignored) {
+            }
+        }
+        String[] urls = new String[] { "https://gemini.google.com/app", "https://gemini.google.com/" };
+        String[] holders = new String[] {
+                "com.google.android.apps.bard",
+                "com.google.android.apps.gemini",
+                "com.google.android.googlequicksearchbox"
+        };
+        for (int p = 0; p < holders.length; p++) {
+            for (int u = 0; u < urls.length; u++) {
+                try {
+                    Intent view = new Intent(Intent.ACTION_VIEW, Uri.parse(urls[u]));
+                    view.setPackage(holders[p]);
+                    view.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+                    ctx.startActivity(view);
+                    return;
+                } catch (Exception ignored) {
+                }
+            }
+        }
         try {
-            Intent view = new Intent(Intent.ACTION_VIEW, Uri.parse("https://gemini.google.com"));
+            Intent view = new Intent(Intent.ACTION_VIEW, Uri.parse("https://gemini.google.com/app"));
             view.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
             ctx.startActivity(view);
         } catch (Exception ignored) {

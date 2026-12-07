@@ -379,6 +379,10 @@ public class MainActivity extends Activity {
             return false;
         }
         if ("http".equals(scheme) || "https".equals(scheme)) {
+            if (host != null && (host.equals("gemini.google.com") || host.endsWith(".gemini.google.com"))) {
+                YurecOffline.openGeminiApp(this);
+                return true;
+            }
             try {
                 startActivity(new Intent(Intent.ACTION_VIEW, uri));
             } catch (Exception ignored) {
