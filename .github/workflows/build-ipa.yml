@@ -83,15 +83,14 @@ jobs:
           rm -rf Payload
           mkdir Payload
           cp -R "$APP" Payload/Yurec.app
-          zip -qry "yurec_xuec-${{ steps.ver.outputs.version }}.ipa" Payload
-          cp -f "yurec_xuec-${{ steps.ver.outputs.version }}.ipa" yurec_xuec.ipa
-          ls -lh yurec_xuec.ipa
+          zip -qry "yurec_xuec_${{ steps.ver.outputs.version }}.ipa" Payload
+          ls -lh "yurec_xuec_${{ steps.ver.outputs.version }}.ipa"
 
       # Артефакт на 30 дней. Релиз всё равно получает файл отдельным шагом.
       - uses: actions/upload-artifact@v4
         with:
           name: yurec_xuec-ipa
-          path: yurec_xuec.ipa
+          path: yurec_xuec_${{ steps.ver.outputs.version }}.ipa
           retention-days: 30
 
       # Тот же текст, что у APK: RELEASE.md и пункт changelog. Бирка — version, не build number.
@@ -102,9 +101,9 @@ jobs:
       - uses: softprops/action-gh-release@v2
         with:
           tag_name: ${{ steps.ver.outputs.version }}
-          name: Жизнь Юрца ${{ steps.ver.outputs.version }}
+          name: Жизнь Юрца [${{ steps.ver.outputs.version }}]
           files: |
-            yurec_xuec.ipa
+            yurec_xuec_${{ steps.ver.outputs.version }}.ipa
           fail_on_unmatched_files: true
           make_latest: true
           body_path: release-body.md

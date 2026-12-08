@@ -16,6 +16,7 @@ import {
   GITHUB_IPA_URL,
   GITHUB_EXE_URL,
   GITHUB_DEB_URL,
+  GITHUB_DMG_URL,
   GITHUB_RELEASES_URL,
   GITHUB_WEB_URL,
 } from "@/data/catalog";
@@ -77,7 +78,7 @@ function ApkPage() {
         </div>
         <a
           href="/yurec_xuec.apk"
-          download="yurec_xuec.apk"
+          download={"yurec_xuec_" + APP_VERSION + ".apk"}
           className="mt-4 flex h-12 items-center justify-center gap-2 rounded-xl bg-accent text-sm font-medium text-accent-fg"
         >
           <Download className="size-4" />
@@ -107,6 +108,12 @@ function ApkPage() {
           className="mt-2 flex h-12 items-center justify-center gap-2 rounded-xl bg-elevated text-sm font-medium"
         >
           DEB с GitHub
+        </a>
+        <a
+          href={GITHUB_DMG_URL}
+          className="mt-2 flex h-12 items-center justify-center gap-2 rounded-xl bg-elevated text-sm font-medium"
+        >
+          DMG с GitHub
         </a>
         <a
           href={GITHUB_RELEASES_URL}
@@ -161,7 +168,7 @@ function AndroidCard({ highlight }: { highlight: boolean }) {
         15. Тексты внутри, вкладка «Игры». YouTube и Telegram открываются снаружи.
       </p>
       <ol className="mt-3 list-decimal space-y-2 pl-5 text-sm leading-relaxed text-muted">
-        <li>Скачай <span className="text-fg">yurec_xuec.apk</span> — кнопка ниже или с GitHub.</li>
+        <li>Скачай <span className="text-fg">yurec_xuec_{APP_VERSION}.apk</span> — кнопка ниже или с GitHub.</li>
         <li>Если стоит старая «Жизнь Юрца» со старым пакетом — удали её, поверх не встанет.</li>
         <li>Открой файл в «Файлы» или из уведомления загрузки.</li>
         <li>Разреши установку из этого источника, если Android спросит.</li>
@@ -193,7 +200,7 @@ function IphoneCard({ highlight }: { highlight: boolean }) {
       </ol>
       <p className="mt-4 text-sm font-medium text-fg">С джейлбрейком — IPA</p>
       <ol className="mt-2 list-decimal space-y-2 pl-5 text-sm leading-relaxed text-muted">
-        <li>Скачай <span className="text-fg">yurec_xuec.ipa</span> из релизов GitHub.</li>
+        <li>Скачай <span className="text-fg">yurec_xuec_{APP_VERSION}.ipa</span> из релизов GitHub.</li>
         <li>Поставь через TrollStore, Sideloadly или тот установщик, которым ставишь джейл.</li>
         <li>Двор внутри файла, как в APK: тексты и игры оффлайн. App Store и 99$ не нужны.</li>
       </ol>
@@ -208,13 +215,13 @@ function IphoneCard({ highlight }: { highlight: boolean }) {
   );
 }
 
-// Windows EXE, Ubuntu DEB и сайт для всех остальных. Mac сюда же, отдельного пакета у него нет.
+// Windows EXE, Ubuntu DEB, Macintosh DMG и сайт. Номер в имени файла берётся из APP_VERSION.
 function DesktopCard({ highlight }: { highlight: boolean }) {
   return (
     <Card highlight={highlight} icon={<Monitor className="size-4 text-muted" />} title="Компьютер — EXE, DEB и сайт">
       <p className="mt-3 text-sm font-medium text-fg">Windows — EXE оффлайн</p>
       <p className="mt-2 text-sm leading-relaxed text-muted">
-        Тот же двор, что в APK. Файл <span className="text-fg">yurec_xuec.exe</span>, номер {APP_VERSION}.
+        Тот же двор, что в APK. Файл <span className="text-fg">yurec_xuec_{APP_VERSION}.exe</span>, номер {APP_VERSION}.
         Интернет не обязателен: тексты, голоса и игры внутри.
       </p>
       <ol className="mt-2 list-decimal space-y-2 pl-5 text-sm leading-relaxed text-muted">
@@ -227,17 +234,22 @@ function DesktopCard({ highlight }: { highlight: boolean }) {
       </ol>
       <p className="mt-4 text-sm font-medium text-fg">Ubuntu — DEB</p>
       <p className="mt-2 text-sm leading-relaxed text-muted">
-        Файл <span className="text-fg">yurec_xuec.deb</span>, номер {APP_VERSION}. Пакет{" "}
+        Файл <span className="text-fg">yurec_xuec_{APP_VERSION}.deb</span>, номер {APP_VERSION}. Пакет{" "}
         <span className="text-fg">yurec-xuec</span>, архитектура amd64. Двор внутри, как в EXE.
       </p>
       <ol className="mt-2 list-decimal space-y-2 pl-5 text-sm leading-relaxed text-muted">
         <li>Скачай DEB из релиза GitHub.</li>
         <li>
-          В терминале: <span className="text-fg">sudo apt install ./yurec_xuec.deb</span> из папки
+          В терминале: <span className="text-fg">sudo apt install ./yurec_xuec_{APP_VERSION}.deb</span> из папки
           загрузок. Или открой файл в «Файлы» и нажми «Установить».
         </li>
         <li>Ярлык «Жизнь Юрца» появится в меню приложений.</li>
       </ol>
+      <p className="mt-4 text-sm font-medium text-fg">Macintosh — DMG</p>
+      <p className="mt-2 text-sm leading-relaxed text-muted">
+        Файл <span className="text-fg">yurec_xuec_{APP_VERSION}.dmg</span>. И новые чипы Apple, и старый Intel.
+        Подписи магазина нет: правый клик по приложению и «Открыть».
+      </p>
       <p className="mt-4 text-sm font-medium text-fg">Любая система — сайт</p>
       <ol className="mt-2 list-decimal space-y-2 pl-5 text-sm leading-relaxed text-muted">
         <li>

@@ -6,6 +6,8 @@ const { contextBridge } = require("electron");
 // Нельзя сломать: version — это app.getVersion(), не номер двора из www.
 // Ещё нельзя отдавать в страницу весь process: только эти два поля.
 let ver = "";
+// Запасное имя оболочки, если main.js не передал --yurec-shell.
+// darwin — это Macintosh: без этой ветки Мак назвался бы linux.
 let shell = process.platform === "win32" ? "win" : process.platform === "darwin" ? "mac" : "linux";
 for (let i = 0; i < process.argv.length; i++) {
   const a = process.argv[i];

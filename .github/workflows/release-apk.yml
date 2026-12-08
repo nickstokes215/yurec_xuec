@@ -44,6 +44,8 @@ jobs:
         run: |
           test -f public/yurec_xuec.apk
           ls -lh public/yurec_xuec.apk
+          # На витрине имя с номером: yurec_xuec_2.00.apk. В репозитории запасной файл остаётся без номера.
+          cp public/yurec_xuec.apk "yurec_xuec_${{ steps.ver.outputs.version }}.apk"
 
       # Тот же текст, что у канонического «Релиза»: RELEASE.md и пункт changelog.
       - name: Текст релиза
@@ -53,8 +55,8 @@ jobs:
       - uses: softprops/action-gh-release@v2
         with:
           tag_name: ${{ steps.ver.outputs.tag }}
-          name: Жизнь Юрца ${{ steps.ver.outputs.version }}
-          files: public/yurec_xuec.apk
+          name: Жизнь Юрца [${{ steps.ver.outputs.version }}]
+          files: yurec_xuec_${{ steps.ver.outputs.version }}.apk
           fail_on_unmatched_files: true
           make_latest: true
           body_path: release-body.md

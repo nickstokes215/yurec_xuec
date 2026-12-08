@@ -106,10 +106,12 @@ function deskUrl() { return gateUrl(PACK.desk); }
 function scriptUrl() { return gateUrl(PACK.script); }
 const UPDATE_URL = "https://github.com/nickstokes215/yurec_xuec/releases";
 const TG_UPDATE_URL = "https://t.me/yurec_xuec/479";
-const GITHUB_APK_URL = "https://github.com/nickstokes215/yurec_xuec/releases/latest/download/yurec_xuec.apk";
-const GITHUB_IPA_URL = "https://github.com/nickstokes215/yurec_xuec/releases/latest/download/yurec_xuec.ipa";
-const GITHUB_EXE_URL = "https://github.com/nickstokes215/yurec_xuec/releases/latest/download/yurec_xuec.exe";
-const GITHUB_DEB_URL = "https://github.com/nickstokes215/yurec_xuec/releases/latest/download/yurec_xuec.deb";
+// Имя на витрине: yurec_xuec_2.00.apk. Номер читается в момент нажатия, когда APP уже из data.js.
+// Нельзя звать на загрузке файла: до boot в APP ещё запасной номер.
+function githubPkg(ext) {
+  var ver = (typeof APP !== "undefined" && APP && APP.version) || "2.00";
+  return "https://github.com/nickstokes215/yurec_xuec/releases/download/" + ver + "/yurec_xuec_" + ver + "." + ext;
+}
 const GITHUB_WEB_URL = "https://nickstokes215.github.io/yurec_xuec/";
 const PEEK_KEY = "yurec-ach-peek";
 const SUPPORT_TG = "https://t.me/nick_stokes";
@@ -5218,7 +5220,7 @@ function renderSettings() {
       '<p class="set-head">' + setIco('<path d="M12 3v12m0 0l-4-4m4 4l4-4M5 21h14"/>') + "Скачать и поставить</p>" +
       '<p class="subtle">Новая сборка: Android — APK, iPhone — Safari или IPA, Windows — EXE, Ubuntu — DEB, компьютер — веб. Два места, откуда брать файл. Все версии — на GitHub Releases.</p>' +
       '<a class="btn wide tg" href="' + TG_UPDATE_URL + '">Скачать из Telegram</a>' +
-      '<a class="btn wide gold" href="' + GITHUB_APK_URL + '" style="margin-top:8px">Скачать с GitHub</a>' +
+      '<a class="btn wide gold" href="' + githubPkg("apk") + '" style="margin-top:8px">Скачать с GitHub</a>' +
       '<a class="btn wide off" href="' + UPDATE_URL + '" style="margin-top:8px">Все релизы</a>' +
       '<a class="btn wide install" href="#/apk" style="margin-top:8px">Инструкция по установке</a>' +
     "</section>" +
@@ -6205,27 +6207,32 @@ function renderApk() {
   var html = '<a class="back" href="#/settings">← Назад в Настройки</a>' +
     '<p class="kicker" style="margin-top:16px">Установка</p>' +
     '<h2 style="font-size:28px;margin-top:4px">Поставить сборник</h2>' +
-    '<p class="ideas-lead">Один двор, четыре оболочки. Android — APK. iPhone — сайт в Safari на экран «Домой»; если есть джейлбрейк — IPA. Windows — EXE. Ubuntu — DEB. Mac — сайт.</p>' +
+    '<p class="ideas-lead">Один двор, пять оболочек. Android — APK. iPhone — сайт в Safari на экран «Домой»; если есть джейлбрейк — IPA. Windows — EXE. Ubuntu — DEB. Macintosh — DMG.</p>' +
     '<section class="set-card">' +
       '<p class="set-head">Android — APK</p>' +
-      '<p class="subtle">Пакет ru.yurec.xuec ' + esc(ver) + '. Android 5 и новее. Скачай yurec_xuec.apk, открой файл, разреши установку из этого источника.</p>' +
-      '<a class="btn wide gold" href="' + GITHUB_APK_URL + '">APK с GitHub</a>' +
+      '<p class="subtle">Пакет ru.yurec.xuec ' + esc(ver) + '. Android 5 и новее. Скачай yurec_xuec_' + esc(ver) + '.apk, открой файл, разреши установку из этого источника.</p>' +
+      '<a class="btn wide gold" href="' + githubPkg("apk") + '">APK с GitHub</a>' +
     "</section>" +
     '<section class="set-card">' +
       '<p class="set-head">iPhone — сайт и IPA</p>' +
       '<p class="subtle">Без джейлбрейка: в Safari открой сайт, «Поделиться» → «На экран Домой». С джейлбрейком: скачай IPA и поставь через TrollStore или Sideloadly.</p>' +
       '<a class="btn wide off" href="' + GITHUB_WEB_URL + '">Открыть веб-сборник</a>' +
-      '<a class="btn wide gold" href="' + GITHUB_IPA_URL + '" style="margin-top:8px">IPA с GitHub</a>' +
+      '<a class="btn wide gold" href="' + githubPkg("ipa") + '" style="margin-top:8px">IPA с GitHub</a>' +
     "</section>" +
     '<section class="set-card">' +
       '<p class="set-head">Windows — EXE</p>' +
       '<p class="subtle">Портативный файл, установщик не нужен. Двойной щелчок. Если SmartScreen спросит — «Подробнее» → «Всё равно выполнить».</p>' +
-      '<a class="btn wide gold" href="' + GITHUB_EXE_URL + '">EXE с GitHub</a>' +
+      '<a class="btn wide gold" href="' + githubPkg("exe") + '">EXE с GitHub</a>' +
     "</section>" +
     '<section class="set-card">' +
       '<p class="set-head">Ubuntu — DEB</p>' +
-      '<p class="subtle">Пакет yurec-xuec, amd64. sudo apt install ./yurec_xuec.deb из папки загрузок — или открой файл в «Файлы».</p>' +
-      '<a class="btn wide gold" href="' + GITHUB_DEB_URL + '">DEB с GitHub</a>' +
+      '<p class="subtle">Пакет yurec-xuec, amd64. sudo apt install ./yurec_xuec_' + esc(ver) + '.deb из папки загрузок — или открой файл в «Файлы».</p>' +
+      '<a class="btn wide gold" href="' + githubPkg("deb") + '">DEB с GitHub</a>' +
+    "</section>" +
+    '<section class="set-card">' +
+      '<p class="set-head">Macintosh — DMG</p>' +
+      '<p class="subtle">Образ диска yurec_xuec_' + esc(ver) + '.dmg. И новые чипы, и старый Intel. Подписи Apple нет: правый клик → «Открыть».</p>' +
+      '<a class="btn wide gold" href="' + githubPkg("dmg") + '">DMG с GitHub</a>' +
     "</section>" +
     '<section class="set-card">' +
       '<p class="set-head">Любая система — сайт</p>' +

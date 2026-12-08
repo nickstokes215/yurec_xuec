@@ -4,7 +4,8 @@
 # Зачем: сам образ диска. Локальный build-dmg.sh только готовит www и версию.
 # Когда: исключительно workflow_dispatch. Тег «Релиз» кладёт только APK.
 # Нельзя сломать: Electron не ест 2.00 (ведущий ноль). В метаданные пишется 2.0.0,
-# бирка релиза остаётся из changelog. Версия окна потом берётся из app.getVersion().
+# бирка релиза остаётся из changelog: заголовок «Жизнь Юрца [номер]», файл yurec_xuec_номер.dmg.
+# Версия окна потом берётся из app.getVersion() и может выглядеть как 2.0.0. На витрину её не кладём.
 name: Сборка DMG
 
 on:
@@ -88,13 +89,15 @@ jobs:
           if [ "$src" != "dist/yurec_xuec.dmg" ]; then
             mv "$src" dist/yurec_xuec.dmg
           fi
-          test -f dist/yurec_xuec.dmg
+          # На витрине имя с номером двора: yurec_xuec_2.00.dmg. Semver Electron (2.0.0) сюда не подставляем.
+          mv dist/yurec_xuec.dmg "dist/yurec_xuec_${{ steps.ver.outputs.version }}.dmg"
+          test -f "dist/yurec_xuec_${{ steps.ver.outputs.version }}.dmg"
 
       # Артефакт на 30 дней. В GitHub Release файл уходит следующим шагом.
       - uses: actions/upload-artifact@v4
         with:
           name: yurec_xuec-dmg
-          path: windows/dist/yurec_xuec.dmg
+          path: windows/dist/yurec_xuec_${{ steps.ver.outputs.version }}.dmg
           retention-days: 30
 
       # Текст релиза по бирке changelog, не по semver 2.0.0 из package.json.
@@ -105,8 +108,8 @@ jobs:
       - uses: softprops/action-gh-release@v2
         with:
           tag_name: ${{ steps.ver.outputs.version }}
-          name: Жизнь Юрца ${{ steps.ver.outputs.version }}
-          files: windows/dist/yurec_xuec.dmg
+          name: Жизнь Юрца [${{ steps.ver.outputs.version }}]
+          files: windows/dist/yurec_xuec_${{ steps.ver.outputs.version }}.dmg
           fail_on_unmatched_files: true
           make_latest: true
           body_path: release-body.md

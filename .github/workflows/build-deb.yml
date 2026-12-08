@@ -75,12 +75,13 @@ jobs:
         run: |
           ls -lh windows/dist
           test -f windows/dist/yurec_xuec.deb
+          mv windows/dist/yurec_xuec.deb "windows/dist/yurec_xuec_${{ steps.ver.outputs.version }}.deb"
 
       # Артефакт на 30 дней. В GitHub Release файл уходит следующим шагом.
       - uses: actions/upload-artifact@v4
         with:
           name: yurec_xuec-deb
-          path: windows/dist/yurec_xuec.deb
+          path: windows/dist/yurec_xuec_${{ steps.ver.outputs.version }}.deb
           retention-days: 30
 
       # Текст релиза по бирке changelog, не по semver 2.0.0 из package.json.
@@ -91,8 +92,8 @@ jobs:
       - uses: softprops/action-gh-release@v2
         with:
           tag_name: ${{ steps.ver.outputs.version }}
-          name: Жизнь Юрца ${{ steps.ver.outputs.version }}
-          files: windows/dist/yurec_xuec.deb
+          name: Жизнь Юрца [${{ steps.ver.outputs.version }}]
+          files: windows/dist/yurec_xuec_${{ steps.ver.outputs.version }}.deb
           fail_on_unmatched_files: true
           make_latest: true
           body_path: release-body.md

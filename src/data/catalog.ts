@@ -192,21 +192,33 @@ export const GITHUB_URL = "https://github.com/nickstokes215/yurec_xuec";
  */
 export const GITHUB_RELEASES_URL = "https://github.com/nickstokes215/yurec_xuec/releases";
 /**
- * Прямой apk последнего релиза. Это не путь внутри приложения. Чужой учёт с этим не смешивать.
+ * Прямой файл релиза. Имя с номером сборки: yurec_xuec_2.00.apk, не «latest» без номера.
+ * Номер берётся из changelog. Чужой учёт с этим не смешивать.
  */
-export const GITHUB_APK_URL = "https://github.com/nickstokes215/yurec_xuec/releases/latest/download/yurec_xuec.apk";
+function githubPkg(ext: string): string {
+  const ver = String((changelogJson as { version: string }).version);
+  return `https://github.com/nickstokes215/yurec_xuec/releases/download/${ver}/yurec_xuec_${ver}.${ext}`;
+}
+/**
+ * Прямой apk релиза с этим номером. Это не путь внутри приложения. Чужой учёт с этим не смешивать.
+ */
+export const GITHUB_APK_URL = githubPkg("apk");
 /**
  * Прямой ipa. Не apk. Чужой учёт с этим не смешивать.
  */
-export const GITHUB_IPA_URL = "https://github.com/nickstokes215/yurec_xuec/releases/latest/download/yurec_xuec.ipa";
+export const GITHUB_IPA_URL = githubPkg("ipa");
 /**
  * Сборка Windows. Чужой учёт с этим не смешивать.
  */
-export const GITHUB_EXE_URL = "https://github.com/nickstokes215/yurec_xuec/releases/latest/download/yurec_xuec.exe";
+export const GITHUB_EXE_URL = githubPkg("exe");
 /**
  * Пакет Debian. Чужой учёт с этим не смешивать.
  */
-export const GITHUB_DEB_URL = "https://github.com/nickstokes215/yurec_xuec/releases/latest/download/yurec_xuec.deb";
+export const GITHUB_DEB_URL = githubPkg("deb");
+/**
+ * Образ Macintosh. Без подписи Apple. Чужой учёт с этим не смешивать.
+ */
+export const GITHUB_DMG_URL = githubPkg("dmg");
 /**
  * Зеркало на GitHub Pages. Чужой учёт с этим не смешивать.
  */

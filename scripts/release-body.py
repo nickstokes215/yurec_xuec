@@ -1,10 +1,11 @@
 #!/usr/bin/env python3
-"""Текст GitHub Release: общий абзац и отдельно, что нового в этой сборке.
+"""Текст GitHub Release: общий абзац и, начиная со следующей сборки, что нового.
 
 Зачем: склеить .github/RELEASE.md и пункт changelog для тела релиза.
-Когда: шаг «Текст релиза» в release.yml, release-apk.yml и сборках IPA/EXE/DEB.
+Когда: шаг «Текст релиза» в release.yml и сборках IPA/EXE/DEB/DMG.
 Нельзя сломать: версия берётся из аргумента или из changelog; префикс v срезается.
-Если точной записи нет, берётся первая в history, а не пустой текст.
+2.00 — исключение: единственный публичный релиз, блок «Что нового» не дописывается.
+Ручная правка RELEASE.md для 2.00 и есть канон. Со следующей версии блок снова клеится.
 """
 import json
 import sys
@@ -17,6 +18,10 @@ data = json.loads((root / "src" / "data" / "changelog.json").read_text(encoding=
 want = sys.argv[1] if len(sys.argv) > 1 and sys.argv[1] else data["version"]
 if want.startswith("v"):
     want = want[1:]
+# 2.00 правили руками на странице релиза. Журнал к ней не пришиваем.
+if want == "2.00":
+    sys.stdout.write(base + "\n")
+    raise SystemExit(0)
 # Ищем запись этой версии. Нет её — берём верх history, чтобы релиз не вышел пустым.
 entry = None
 for item in data.get("history") or []:
