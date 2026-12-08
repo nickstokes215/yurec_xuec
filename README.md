@@ -2,7 +2,7 @@
 
 Публичное описание двора, платформ и сборки GitHub показывает из [`.github/README.md`](.github/README.md). Этот файл — карта дерева для тех, кто открыл исходники.
 
-Автор сценария и режиссёр: Константин Смирнов. Канал [t.me/yurec_xuec](https://t.me/yurec_xuec). Сайт [nickstokes215.github.io/yurec_xuec](https://nickstokes215.github.io/yurec_xuec/).
+Канал [Telegram](https://t.me/yurec_xuec). Сайт [GitHub](https://nickstokes215.github.io/yurec_xuec/).
 
 Канон исходников — эта ветка. Уникальный код не хранится только в переписке.
 
