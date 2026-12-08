@@ -193,7 +193,8 @@ export const GITHUB_URL = "https://github.com/nickstokes215/yurec_xuec";
 export const GITHUB_RELEASES_URL = "https://github.com/nickstokes215/yurec_xuec/releases";
 /**
  * Прямой файл релиза. Имя с номером сборки: yurec_xuec_2.00.apk, не «latest» без номера.
- * Номер берётся из changelog. Чужой учёт с этим не смешивать.
+ * Номер берётся из changelog сам. Следующая сборка получит своё имя без правки этой строки.
+ * Не хардкодь номер в новый адрес. Чужой учёт с этим не смешивать.
  */
 function githubPkg(ext: string): string {
   const ver = String((changelogJson as { version: string }).version);

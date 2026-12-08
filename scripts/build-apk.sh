@@ -3,7 +3,9 @@
 # Зачем: локально собрать release-APK «Жизнь Юрца» и положить его в public/ и artifacts/.
 # Когда: вручную, если есть keystore, и как ориентир для job apk. По тегу APK собирает Actions.
 # Нельзя сломать: versionName переписывается из changelog, а versionCode — нет.
-# Ещё нельзя подменять путь jks и каноническое имя yurec_xuec.apk.
+# Ещё нельзя подменять путь jks. Локальное имя public/yurec_xuec.apk — запас в репозитории.
+# На GitHub Release файл называется yurec_xuec_номер.apk, заголовок «Жизнь Юрца [номер]».
+# Это переименование делает workflow, не этот скрипт. Номер — из changelog.
 set -eu
 ROOT="$(CDPATH= cd -- "$(dirname "$0")/.." && pwd)"
 cd "$ROOT"
