@@ -6,7 +6,7 @@ const { contextBridge } = require("electron");
 // Нельзя сломать: version — это app.getVersion(), не номер двора из www.
 // Ещё нельзя отдавать в страницу весь process: только эти два поля.
 let ver = "";
-let shell = process.platform === "win32" ? "win" : "linux";
+let shell = process.platform === "win32" ? "win" : process.platform === "darwin" ? "mac" : "linux";
 for (let i = 0; i < process.argv.length; i++) {
   const a = process.argv[i];
   if (a.indexOf("--yurec-ver=") === 0) ver = a.slice(12);

@@ -10,7 +10,8 @@
   "scripts": {
     "start": "electron .",
     "pack": "electron-builder --win portable --x64",
-    "pack:linux": "electron-builder --linux deb --x64"
+    "pack:linux": "electron-builder --linux deb --x64",
+    "pack:mac": "electron-builder --mac dmg --universal"
   },
   "devDependencies": {
     "electron": "32.2.7",
@@ -47,6 +48,16 @@
     "deb": {
       "packageName": "yurec-xuec",
       "artifactName": "yurec_xuec.deb"
+    },
+    "mac": {
+      "icon": "icon-mac.png",
+      "category": "public.app-category.entertainment",
+      "identity": null,
+      "target": [{ "target": "dmg", "arch": ["universal"] }]
+    },
+    "dmg": {
+      "artifactName": "yurec_xuec.dmg",
+      "title": "Жизнь Юрца"
     }
   }
 }

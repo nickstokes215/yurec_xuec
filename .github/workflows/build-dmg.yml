@@ -1,0 +1,112 @@
+# Собирает DMG (Macintosh, универсальный: Apple Silicon и Intel).
+# Тот же www, что APK/IPA/EXE/DEB. Подписи Apple нет: аккаунта разработчика нет.
+# Только вручную: Actions → «Сборка DMG» → Run workflow. По тегу не стартует.
+# Зачем: сам образ диска. Локальный build-dmg.sh только готовит www и версию.
+# Когда: исключительно workflow_dispatch. Тег «Релиз» кладёт только APK.
+# Нельзя сломать: Electron не ест 2.00 (ведущий ноль). В метаданные пишется 2.0.0,
+# бирка релиза остаётся из changelog. Версия окна потом берётся из app.getVersion().
+name: Сборка DMG
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  # Образ диска. Номер двора на экране живёт внутри www, не в версии Electron.
+  dmg:
+    runs-on: macos-15
+    timeout-minutes: 50
+    steps:
+      # Узкий checkout: общая оболочка windows/, готовый www и текст релиза.
+      - uses: actions/checkout@v4
+        with:
+          sparse-checkout: |
+            windows
+            android/app/src/main/assets/www
+            src/data/changelog.json
+            .github/RELEASE.md
+            scripts/release-body.py
+          sparse-checkout-cone-mode: false
+
+      # В package.json уходит semver без ведущего нуля. Бирка релиза — сырая version.
+      - name: Версия
+        id: ver
+        run: |
+          python3 - <<'PY'
+          import json, os, pathlib, re
+          ver = json.load(open("src/data/changelog.json"))["version"]
+          # Electron не ест ведущий ноль: 2.00 нельзя, 2.0.0 можно. Бирка релиза остаётся ver.
+          parts = [(str(int(p)) if p.isdigit() else p) for p in ver.split(".")]
+          while len(parts) < 3:
+              parts.append("0")
+          sem = ".".join(parts)
+          p = pathlib.Path("windows/package.json")
+          p.write_text(re.sub(r'"version":\s*"[^"]+"', '"version": "%s"' % sem, p.read_text(), count=1))
+          with open(os.environ["GITHUB_OUTPUT"], "a") as f:
+              f.write(f"version={ver}\n")
+              f.write(f"sem={sem}\n")
+          PY
+
+      # Готовый www в оболочку. pack-www здесь не зовётся: стили и app.js уже в www.
+      - name: www в оболочку
+        run: |
+          rm -rf windows/www
+          cp -a android/app/src/main/assets/www windows/www
+          test -f windows/www/index.html
+
+      # Ярлык 256px мало для образа Macintosh. Растягиваем копию, исходный png не трогаем в git.
+      - name: Иконка 1024
+        working-directory: windows
+        run: sips -z 1024 1024 icon.png --out icon-mac.png
+
+      # Node 22 для electron-builder. Версию Node не путать с версией двора.
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+
+      # Зависимости оболочки. Сам двор в node_modules не собирается.
+      - name: Electron
+        working-directory: windows
+        run: npm install --no-fund --no-audit
+
+      # Универсальный DMG: arm64 и x64 в одном файле. Подпись выключена нарочно.
+      - name: Сборка DMG
+        working-directory: windows
+        env:
+          CSC_IDENTITY_AUTO_DISCOVERY: "false"
+        run: npx electron-builder --mac dmg --universal
+
+      # Каноническое имя. electron-builder иногда дописывает -universal или версию.
+      - name: Файл
+        working-directory: windows
+        run: |
+          ls -lh dist
+          src=$(find dist -maxdepth 1 -name '*.dmg' | head -n 1)
+          test -n "$src"
+          if [ "$src" != "dist/yurec_xuec.dmg" ]; then
+            mv "$src" dist/yurec_xuec.dmg
+          fi
+          test -f dist/yurec_xuec.dmg
+
+      # Артефакт на 30 дней. В GitHub Release файл уходит следующим шагом.
+      - uses: actions/upload-artifact@v4
+        with:
+          name: yurec_xuec-dmg
+          path: windows/dist/yurec_xuec.dmg
+          retention-days: 30
+
+      # Текст релиза по бирке changelog, не по semver 2.0.0 из package.json.
+      - name: Текст релиза
+        run: python3 scripts/release-body.py "${{ steps.ver.outputs.version }}" > release-body.md
+
+      # Кладёт DMG в уже существующий релиз с этой биркой. Новых тегов не создаёт, если тег есть.
+      - uses: softprops/action-gh-release@v2
+        with:
+          tag_name: ${{ steps.ver.outputs.version }}
+          name: Жизнь Юрца ${{ steps.ver.outputs.version }}
+          files: windows/dist/yurec_xuec.dmg
+          fail_on_unmatched_files: true
+          make_latest: true
+          body_path: release-body.md

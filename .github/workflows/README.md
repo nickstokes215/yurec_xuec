@@ -9,9 +9,10 @@ YAML здесь. Крутятся на GitHub, не на телефоне авт
 | `build-ipa.yml` | Сборка IPA | **только кнопка** | Unsigned IPA, macos-15 |
 | `build-exe.yml` | Сборка EXE | **только кнопка** | Portable EXE, windows-latest |
 | `build-deb.yml` | Сборка DEB | **только кнопка** | `.deb` Ubuntu amd64 |
+| `build-dmg.yml` | Сборка DMG | **только кнопка** | Универсальный DMG, macos-15, без подписи Apple |
 | `pages.yml` | Сайт | push `www` в `main` или кнопка | GitHub Pages |
 
-Тег не поднимает IPA/EXE/DEB — так бережём лимиты Actions.
+Тег не поднимает IPA/EXE/DEB/DMG — так бережём лимиты Actions.
 
 Текст под всеми сборками один: [.github/RELEASE.md](../RELEASE.md). Workflow его ставит целиком и больше не дописывает свои абзацы.
 
@@ -21,7 +22,7 @@ YAML здесь. Крутятся на GitHub, не на телефоне авт
 
 - APK: Gradle пакует этот www в WebView.
 - IPA: копия в `ios/www`, XcodeGen + xcodebuild.
-- EXE / DEB: копия в `windows/www`, electron-builder.
+- EXE / DEB / DMG: копия в `windows/www`, electron-builder. DMG только на Macintosh.
 - Сайт: тот же www → `_site`.
 
 Не собирай «разный двор» для разных оболочек. Номер — `src/data/changelog.json`.

@@ -9,6 +9,7 @@
 | `build-ipa.sh` | Готовит `ios/www`. IPA — Actions на Mac |
 | `build-exe.sh` | Готовит `windows/www`. EXE — Actions на Windows |
 | `build-deb.sh` | Готовит www. DEB — Actions на Linux |
+| `build-dmg.sh` | Готовит www. DMG — Actions на Macintosh, без подписи Apple |
 | [`crossword/`](crossword/README.md) | Сетки кроссвордов |
 | [`press/`](press/README.md) | Развороты газеты |
 | [`qa/`](qa/README.md) | Старые смоуки |
