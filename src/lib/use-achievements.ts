@@ -570,6 +570,11 @@ function extraAch(id: string, readSize: number, chars: Record<string, number>): 
         const line = String((row as { line?: string }).line || "");
         return line.indexOf("Костя") >= 0 && line.indexOf("победа") >= 0;
       });
+    case "nydvor":
+    case "nyall":
+    case "nytoast":
+    case "nyelka":
+      return flag(id);
     default:
       return null;
   }

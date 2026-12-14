@@ -3394,4 +3394,45 @@ header a, header button, nav a, nav button {
   margin-top: 20px;
 }
 
+/* Новогодний слой превью. Те же классы, что в телефонной оболочке. Игры с av-nodock его прячут. */
+.ny-layer { position: fixed; inset: 0; z-index: 24; pointer-events: none; }
+.ny-garland {
+  position: absolute; top: 0; left: 0; right: 0; height: 14px;
+  display: flex; justify-content: space-between; padding: 0 4px;
+}
+.ny-bulb {
+  width: 8px; height: 8px; margin-top: 3px; border-radius: 50%;
+  background: #d24b4b; box-shadow: 0 0 6px #d24b4b;
+  animation: ny-blink 1.6s ease-in-out infinite;
+}
+.ny-bulb:nth-child(3n) { background: #e8c547; box-shadow: 0 0 6px #e8c547; }
+.ny-bulb:nth-child(3n+1) { background: #3d9a62; box-shadow: 0 0 6px #3d9a62; }
+.ny-bulb:nth-child(3n+2) { background: #4aa3d8; box-shadow: 0 0 6px #4aa3d8; }
+.ny-snow { position: absolute; inset: 0; overflow: hidden; }
+.ny-flake {
+  position: absolute; top: -12px; color: #f4f7fb; opacity: 0.55;
+  animation: ny-fall linear infinite;
+}
+.ny-tree {
+  pointer-events: auto; position: absolute; left: 10px;
+  bottom: calc(72px + env(safe-area-inset-bottom));
+  width: 54px; height: 66px; padding: 0; border: 0; background: transparent;
+}
+.ny-tree svg { width: 100%; height: 100%; display: block; }
+body.av-nodock .ny-layer { display: none; }
+html[data-theme="eink"] .ny-flake,
+html[data-theme="eink"] .ny-bulb { animation: none; opacity: 0.28; }
+@keyframes ny-fall {
+  0% { transform: translate3d(0, -8px, 0); }
+  100% { transform: translate3d(12px, 110vh, 0); }
+}
+@keyframes ny-blink {
+  0%, 100% { opacity: 0.35; }
+  50% { opacity: 1; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .ny-flake, .ny-bulb { animation: none; }
+}
+
+
 

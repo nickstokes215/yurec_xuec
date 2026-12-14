@@ -1647,11 +1647,128 @@ function yardHoliday(d) {
   if (m === 6) return true;
   return false;
 }
+// nySeason: Новый год двора. С 25 декабря по 14 января включительно, каждый год.
+// Нельзя сломать: это не тема оформления. data-theme остаётся светлой, тёмной или E-ink.
+function nySeason(d) {
+  d = d || new Date();
+  var m = d.getMonth(), day = d.getDate();
+  if (m === 11 && day >= 25) return true;
+  if (m === 0 && day <= 14) return true;
+  return false;
+}
+var NY_KEY = "yurec-ny";
+// readNyMode: auto — календарь, on — каждый день, off — снято руками. Мусор читается как auto.
+function readNyMode() {
+  try {
+    var v = localStorage.getItem(NY_KEY);
+    if (v === "on" || v === "off" || v === "auto") return v;
+  } catch (e) {}
+  return "auto";
+}
+// nyOn: Гирлянда видна. off глушит даже сезон. on горит вне сезона. auto только в даты.
+function nyOn() {
+  var mode = readNyMode();
+  if (mode === "on") return true;
+  if (mode === "off") return false;
+  return nySeason(new Date());
+}
+// toggleNy: Выключить пишет off навсегда, пока не включат. Включить в сезон — снова auto.
+// Включить вне сезона — on, и это медаль «Каждый день».
+function toggleNy() {
+  try {
+    if (nyOn()) localStorage.setItem(NY_KEY, "off");
+    else if (nySeason(new Date())) localStorage.setItem(NY_KEY, "auto");
+    else localStorage.setItem(NY_KEY, "on");
+  } catch (e) {}
+  applyNy();
+}
+// nyTreeSvg: Маленькая ёлка в углу. Не картинка: так она не спорит с темой оформления.
+function nyTreeSvg() {
+  return '<svg viewBox="0 0 64 78" aria-hidden="true">' +
+    '<polygon points="32,6 50,30 44,30 56,50 8,50 20,30 14,30" fill="#1c6b38"/>' +
+    '<polygon points="32,16 46,36 18,36" fill="#24824a"/>' +
+    '<rect x="28" y="50" width="8" height="12" rx="1" fill="#6b3a1d"/>' +
+    '<circle cx="32" cy="8" r="3" fill="#e8c547"/>' +
+    '<circle cx="24" cy="28" r="2.2" fill="#d24b4b"/>' +
+    '<circle cx="40" cy="26" r="2.2" fill="#e8c547"/>' +
+    '<circle cx="30" cy="40" r="2.2" fill="#4aa3d8"/>' +
+    '<circle cx="44" cy="42" r="2.2" fill="#d24b4b"/>' +
+    "</svg>";
+}
+// applyNy: Вешает data-ny и слой снега. Слой один на body, не внутри экрана: переход его не сносит.
+// Медали календаря ставятся здесь же. Ёлку трогают отдельно.
+function applyNy() {
+  var on = nyOn();
+  document.documentElement.setAttribute("data-ny", on ? "1" : "0");
+  var layer = document.getElementById("ny-layer");
+  if (!on) {
+    if (layer && layer.parentNode) layer.parentNode.removeChild(layer);
+  } else if (!layer) {
+    layer = document.createElement("div");
+    layer.id = "ny-layer";
+    layer.className = "ny-layer";
+    var gar = document.createElement("div");
+    gar.className = "ny-garland";
+    gar.setAttribute("aria-hidden", "true");
+    var i, bulb, flake, snow, tree;
+    for (i = 0; i < 16; i++) {
+      bulb = document.createElement("i");
+      bulb.className = "ny-bulb";
+      bulb.style.animationDelay = (i * 0.18) + "s";
+      gar.appendChild(bulb);
+    }
+    snow = document.createElement("div");
+    snow.className = "ny-snow";
+    snow.setAttribute("aria-hidden", "true");
+    for (i = 0; i < 16; i++) {
+      flake = document.createElement("span");
+      flake.className = "ny-flake";
+      flake.style.left = (Math.random() * 100) + "%";
+      flake.style.animationDelay = (Math.random() * -12) + "s";
+      flake.style.animationDuration = (10 + Math.random() * 8) + "s";
+      flake.style.fontSize = (9 + Math.random() * 8) + "px";
+      flake.textContent = "❄";
+      snow.appendChild(flake);
+    }
+    tree = document.createElement("button");
+    tree.type = "button";
+    tree.className = "ny-tree";
+    tree.setAttribute("aria-label", "Новогодняя ёлка");
+    tree.innerHTML = nyTreeSvg();
+    tree.addEventListener("click", function (e) {
+      e.preventDefault();
+      e.stopPropagation();
+      try { noteAchFlag("nyelka"); } catch (err) {}
+    });
+    layer.appendChild(gar);
+    layer.appendChild(snow);
+    layer.appendChild(tree);
+    document.body.appendChild(layer);
+  }
+  try {
+    if (nySeason(new Date()) && readNyMode() !== "off") noteAchFlag("nydvor");
+    if (readNyMode() === "on" && !nySeason(new Date())) noteAchFlag("nyall");
+    var now = new Date();
+    if (now.getMonth() === 0 && now.getDate() === 1) noteAchFlag("nytoast");
+  } catch (eNy) {}
+}
+// nyHint: Подпись под тумблером. Зависит от режима и от того, сезон сейчас или нет.
+function nyHint() {
+  var mode = readNyMode();
+  var season = nySeason(new Date());
+  if (mode === "on" && !season) return "Включено раньше срока. Теперь Новый год каждый день, календарь молчит.";
+  if (mode === "off" && season) return "Снято руками. Само не вернётся, пока не включишь.";
+  if (mode === "off") return "Выключено. С 25 декабря само не загорится, пока не разрешишь.";
+  if (season) return "Сейчас само, по календарю. До 14 января включительно.";
+  return "Сейчас тихо. Само включится 25 декабря и провисит до 14 января.";
+}
 // yardMorning: Короткая фраза дня по календарю. Обычный день зависит от дня недели.
 function yardMorning(d) {
   d = d || new Date();
   var m = d.getMonth(), day = d.getDate();
   if (m === 0 && day === 1) return "С Новым, Шотман. Ёлка подождёт. Рюмка — нет.";
+  if (nyOn() && nySeason(d)) return "Гирлянда на баке. Снег делает вид, что это погоны.";
+  if (nyOn() && readNyMode() === "on") return "Новый год не кончился. Юрец так и задумал, когда включил его раньше.";
   if (m === 1 && day === 23) return "Двадцать третье. Батя салютовал бы дробью. Юрец салютует «Путинкой».";
   if (m === 6) return "Июльская жара. Окно открыто, ор идёт на весь Невский район.";
   var months = ["Январь. Батарея молчит, ор нет.","Февраль. Двор серый, «Путинка» прозрачная.","Март. Снег сдался, линолеум ещё нет.","Апрель. Лужи стали характером.","Май. Ёлка всё ещё в углу. Это уже стиль.","Июнь. Комары и Гоша делят антенну.","Июль. Жара. Бак пахнет сильнее легенды.","Август. Асфальт липнет к тапку.","Сентябрь. Киоск снова шуршит газетой.","Октябрь. Темнеет рано, ор слышно дальше.","Ноябрь. Шотман мокрый. Империя в носках.","Декабрь. Снег на баке. Юрец говорит — это погоны."];
@@ -3786,6 +3903,8 @@ function achExtra(id, readSize, chars) {
     }
     return false;
   }
+  // Новогодние. Флаг ставит applyNy или тап по ёлке. Без флага медали нет.
+  if (id === "nydvor" || id === "nyall" || id === "nytoast" || id === "nyelka") return !!ch[id];
   if (id === "poltinnik") return readSize >= 50;
   if (id === "sotnya") return readSize >= 100;
   if (id === "lyudmila") return !!chars.lyudmila;
@@ -5061,6 +5180,13 @@ function renderSettings() {
       "</div>" +
       '<button type="button" class="btn wide' + (choice === "system" ? " on-sys" : " ghost") + '" id="theme-system">Задано системой</button>' +
     "</section>" +
+    '<section class="set-card" data-tour="set-ny">' +
+      '<p class="set-head">' + setIco('<path d="M12 2l1.6 4.8H19l-4 3 1.6 4.8L12 11.6 7.4 14.6 9 9.8l-4-3h5.4z"/><path d="M12 16v6"/><path d="M9 22h6"/>') + "Новогодняя тема</p>" +
+      '<p class="subtle">С 25 декабря по 14 января двор сам вешает гирлянду, ставит ёлку и пускает снег. Тема оформления при этом не меняется. Не нравится — выключи. Вне этих дней можно включить раньше: тогда Новый год будет каждый день.</p>' +
+      '<button type="button" class="set-switch" id="ny-nav" role="switch" aria-checked="' + (nyOn() ? "true" : "false") + '">' +
+        "<span>Новогодняя тема</span><span class=\"pill" + (nyOn() ? " on" : "") + '">' + (nyOn() ? "включена" : "выключена") + "</span></button>" +
+      '<p class="subtle">' + nyHint() + "</p>" +
+    "</section>" +
     fontCardHtml() +
     postcardSettingsHtml() +
     '<section class="set-card" data-tour="set-tour">' +
@@ -5760,6 +5886,7 @@ function bindSettings() {
     });
   }
   on($("#theme-system"), "click", function () { setTheme("system"); paint(); });
+  on($("#ny-nav"), "click", function () { toggleNy(); paint(); });
   bindFontCard();
   bindPostcard();
   bindSettingsSearch();
@@ -11521,6 +11648,7 @@ function boot() {
     gStats = gFresh();
   }
   applyTheme();
+  applyNy();
   syncNotesFlags();
   pushNotesPlan(readNotesPlan());
   peekNotesUpdate();

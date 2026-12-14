@@ -39,6 +39,7 @@ import { cn, rememberReturn } from "@/lib/utils";
 import { useTheme } from "@/lib/use-theme";
 import { useHideRub } from "@/lib/use-settings";
 import { noteVisit } from "@/lib/use-achievements";
+import { touchNyTree, useNy } from "@/lib/use-ny";
 import { useBookmarksNav, useInfoNav, useZashNav, useAiNav, useAiTop, useCitatsNav, applyStoredIcon, useAppIcon, APP_ICONS, applyKeepAwake } from "@/lib/use-settings";
 
 // Лицензия берётся из localStorage. Её же смотрит шапка, чтобы спрятать «₽».
@@ -425,8 +426,46 @@ export function AppShell({ children }: { children: ReactNode }) {
     };
   }, [pathname]);
 
+  const ny = useNy();
   return (
     <div className="min-h-dvh bg-void">
+      {ny.on ? (
+        <div className="ny-layer">
+          <div className="ny-garland">
+            {Array.from({ length: 16 }, (_, i) => (
+              <i key={i} className="ny-bulb" style={{ animationDelay: `${i * 0.18}s` }} />
+            ))}
+          </div>
+          <div className="ny-snow">
+            {Array.from({ length: 16 }, (_, i) => (
+              <span
+                key={i}
+                className="ny-flake"
+                style={{
+                  left: `${(i * 6.3) % 100}%`,
+                  animationDelay: `${-i * 0.7}s`,
+                  animationDuration: `${10 + (i % 5)}s`,
+                  fontSize: `${10 + (i % 4) * 2}px`,
+                }}
+              >
+                ❄
+              </span>
+            ))}
+          </div>
+          <button type="button" className="ny-tree" aria-label="Новогодняя ёлка" onClick={() => touchNyTree()}>
+            <svg viewBox="0 0 64 78" aria-hidden="true">
+              <polygon points="32,6 50,30 44,30 56,50 8,50 20,30 14,30" fill="#1c6b38" />
+              <polygon points="32,16 46,36 18,36" fill="#24824a" />
+              <rect x="28" y="50" width="8" height="12" rx="1" fill="#6b3a1d" />
+              <circle cx="32" cy="8" r="3" fill="#e8c547" />
+              <circle cx="24" cy="28" r="2.2" fill="#d24b4b" />
+              <circle cx="40" cy="26" r="2.2" fill="#e8c547" />
+              <circle cx="30" cy="40" r="2.2" fill="#4aa3d8" />
+              <circle cx="44" cy="42" r="2.2" fill="#d24b4b" />
+            </svg>
+          </button>
+        </div>
+      ) : null}
       <div
         className={cn(
           "relative mx-auto flex min-h-dvh w-full max-w-[var(--app-max)] flex-col bg-bg",
