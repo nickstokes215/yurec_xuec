@@ -11,7 +11,7 @@
  */
 
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
-import { nySeason, useNy } from "@/lib/use-ny";
+import { useNy } from "@/lib/use-ny";
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import {
   Bell,
@@ -466,28 +466,41 @@ function SettingsPage() {
       <section className="mt-3 rounded-2xl bg-surface px-4 py-4 shadow-[0_0_0_1px_rgba(255,255,255,0.06)]">
         <p className="text-center text-[11px] font-medium tracking-[0.14em] text-muted uppercase">Новогодняя тема</p>
         <p className="mt-1 text-center text-[13px] leading-relaxed text-subtle">
-          С 25 декабря по 14 января двор сам вешает гирлянду, ставит ёлку и пускает снег. Тема оформления при этом не меняется. Не нравится — выключи. Вне этих дней можно включить раньше: тогда Новый год будет каждый день.
+          С 25 декабря по 14 января двор сам вешает гирлянду, ставит ёлку и пускает снег. Напоминаний нет. Тема оформления при этом не меняется.
         </p>
         <button
           type="button"
           role="switch"
-          aria-checked={ny.on}
-          onClick={() => ny.toggle()}
+          aria-checked={ny.any}
+          onClick={() => ny.toggleAny()}
           className="mt-3 flex h-12 w-full items-center justify-between rounded-xl bg-elevated px-4 text-sm"
         >
-          <span>Новогодняя тема</span>
-          <span className={ny.on ? "text-fg" : "text-subtle"}>{ny.on ? "включена" : "выключена"}</span>
+          <span>В любой день</span>
+          <span className={ny.any ? "text-fg" : "text-subtle"}>{ny.any ? "включено" : "выключено"}</span>
         </button>
         <p className="mt-2 text-center text-[13px] leading-relaxed text-subtle">
-          {ny.mode === "on" && !nySeason()
-            ? "Включено раньше срока. Теперь Новый год каждый день, календарь молчит."
-            : ny.mode === "off" && nySeason()
-              ? "Снято руками. Само не вернётся, пока не включишь."
-              : ny.mode === "off"
-                ? "Выключено. С 25 декабря само не загорится, пока не разрешишь."
-                : nySeason()
-                  ? "Сейчас само, по календарю. До 14 января включительно."
-                  : "Сейчас тихо. Само включится 25 декабря и провисит до 14 января."}
+          {ny.any && !ny.season
+            ? "Включено руками. Праздник горит и вне календаря."
+            : "Ручное включение в любой другой день. С 25 декабря по 14 января тема загорается сама, этот пункт на те дни не влияет."}
+        </p>
+        <button
+          type="button"
+          role="switch"
+          aria-checked={ny.mute}
+          aria-disabled={!ny.season}
+          disabled={!ny.season}
+          onClick={() => ny.toggleMute()}
+          className="mt-3 flex h-12 w-full items-center justify-between rounded-xl bg-elevated px-4 text-sm disabled:opacity-40"
+        >
+          <span>Выключить на праздники</span>
+          <span className={ny.mute ? "text-fg" : "text-subtle"}>
+            {ny.season ? (ny.mute ? "включено" : "выключено") : "недоступно"}
+          </span>
+        </button>
+        <p className="mt-2 text-center text-[13px] leading-relaxed text-subtle">
+          {ny.season
+            ? "Только пока идут эти дни. Снимает снег и гирлянду до 14 января. В следующий сезон тема снова включится сама."
+            : "Сейчас не 25 декабря — 14 января. Пункт серый и не нажимается. Откроется сам в эти дни."}
         </p>
       </section>
 

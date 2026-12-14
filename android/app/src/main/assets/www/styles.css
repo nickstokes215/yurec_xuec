@@ -1796,6 +1796,7 @@ html[data-wide="1"] .ends li { margin-top: 0; }
   color: #fff;
 }
 .set-switch .pill.on { background: #2f8f4e; color: #e8f8ee; }
+.set-switch.is-dim { opacity: 0.38; }
 .egg-title {
   display: block;
   width: 100%;
@@ -4537,9 +4538,25 @@ button, a, .card, .chip, .ccard { -webkit-tap-highlight-color: transparent; }
   filter: drop-shadow(0 4px 6px rgba(0,0,0,0.35));
 }
 .ny-tree svg { width: 100%; height: 100%; display: block; }
+.ny-ded {
+  position: absolute; right: 8px;
+  bottom: calc(72px + env(safe-area-inset-bottom));
+  width: 42px; height: 56px;
+  animation: ny-sway 3.6s ease-in-out infinite;
+  filter: drop-shadow(0 3px 4px rgba(0,0,0,0.28));
+}
+.ny-ded svg { width: 100%; height: 100%; display: block; }
+.ny-boom {
+  position: absolute; width: 5px; height: 5px; border-radius: 50%;
+  opacity: 0; animation: ny-pop 22s ease-in-out infinite;
+}
+.ny-boom.a { top: 18%; left: 24%; animation-delay: 3s; background: #e8c547; }
+.ny-boom.b { top: 28%; left: 70%; animation-delay: 13s; background: #d24b4b; }
 body.av-nodock .ny-layer { display: none; }
 html[data-theme="eink"] .ny-flake,
-html[data-theme="eink"] .ny-bulb { animation: none; opacity: 0.28; }
+html[data-theme="eink"] .ny-bulb,
+html[data-theme="eink"] .ny-ded { animation: none; opacity: 0.28; }
+html[data-theme="eink"] .ny-boom { animation: none; opacity: 0; }
 @keyframes ny-fall {
   0% { transform: translate3d(0, -8px, 0); }
   100% { transform: translate3d(12px, 110vh, 0); }
@@ -4548,8 +4565,27 @@ html[data-theme="eink"] .ny-bulb { animation: none; opacity: 0.28; }
   0%, 100% { opacity: 0.35; }
   50% { opacity: 1; }
 }
+@keyframes ny-sway {
+  0%, 100% { transform: rotate(-4deg); }
+  50% { transform: rotate(4deg); }
+}
+@keyframes ny-pop {
+  0%, 72% { opacity: 0; transform: scale(0.3); box-shadow: none; }
+  76% {
+    opacity: 0.95; transform: scale(1);
+    box-shadow:
+      0 -16px 0 1px #e8c547,
+      14px -8px 0 1px #d24b4b,
+      12px 10px 0 1px #4aa3d8,
+      -4px 16px 0 1px #fff,
+      -14px 6px 0 1px #3d9a62,
+      -12px -10px 0 1px #e8c547;
+  }
+  86%, 100% { opacity: 0; transform: scale(1.3); box-shadow: none; }
+}
 @media (prefers-reduced-motion: reduce) {
-  .ny-flake, .ny-bulb { animation: none; }
+  .ny-flake, .ny-bulb, .ny-ded, .ny-boom { animation: none; }
+  .ny-boom { opacity: 0; }
 }
 
 

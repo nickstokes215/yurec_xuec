@@ -452,6 +452,8 @@ export function AppShell({ children }: { children: ReactNode }) {
               </span>
             ))}
           </div>
+          <span className="ny-boom a" />
+          <span className="ny-boom b" />
           <button type="button" className="ny-tree" aria-label="Новогодняя ёлка" onClick={() => touchNyTree()}>
             <svg viewBox="0 0 64 78" aria-hidden="true">
               <polygon points="32,6 50,30 44,30 56,50 8,50 20,30 14,30" fill="#1c6b38" />
@@ -464,6 +466,18 @@ export function AppShell({ children }: { children: ReactNode }) {
               <circle cx="44" cy="42" r="2.2" fill="#d24b4b" />
             </svg>
           </button>
+          <div className="ny-ded" aria-hidden="true">
+            <svg viewBox="0 0 48 64" aria-hidden="true">
+              <polygon points="24,1 32,14 16,14" fill="#b42318" />
+              <circle cx="24" cy="3" r="2.2" fill="#f4f4f4" />
+              <circle cx="24" cy="22" r="7" fill="#f3d2b3" />
+              <path d="M15 24c1 7 17 7 18 0-1 8-4 11-9 11s-8-3-9-11z" fill="#f7f7f7" />
+              <rect x="14" y="33" width="20" height="20" rx="6" fill="#b42318" />
+              <rect x="22" y="33" width="4" height="20" fill="#f4f4f4" />
+              <rect x="10" y="53" width="10" height="6" rx="2" fill="#2a2a2a" />
+              <rect x="28" y="53" width="10" height="6" rx="2" fill="#2a2a2a" />
+            </svg>
+          </div>
         </div>
       ) : null}
       <div

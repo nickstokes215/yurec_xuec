@@ -1,14 +1,17 @@
 /**
- * Новогодняя атмосфера поверх темы оформления. Ключ «yurec-ny»: auto, on или off.
- * auto — сама с 25 декабря по 14 января включительно. on — каждый день. off — никогда.
+ * Новогодняя атмосфера поверх темы оформления.
+ * С 25 декабря по 14 января тема включается сама. Напоминаний нет.
+ * «yurec-ny-any» — ручное включение в любой другой день. На сезон не влияет.
+ * «yurec-ny-mute» — снять тему только внутри сезона. Вне сезона ключ стирается.
+ * Старый «yurec-ny» = on переносится в any. Старый off сезон больше не глушит.
  * Нельзя сломать: это не data-theme. Светлая, тёмная и E-ink остаются как были.
- * Флаги медалей те же, что в телефонной оболочке: nydvor, nyall, nytoast, nyelka.
  */
 
 import { useEffect, useState } from "react";
 import { noteFlag } from "@/lib/use-achievements";
 
-const NY_KEY = "yurec-ny";
+const NY_ANY_KEY = "yurec-ny-any";
+const NY_MUTE_KEY = "yurec-ny-mute";
 
 /** Правда с 25 декабря по 14 января включительно. Год не важен. */
 export function nySeason(d = new Date()) {
@@ -19,44 +22,70 @@ export function nySeason(d = new Date()) {
   return false;
 }
 
-/** Что записал человек. Пусто и мусор — auto, календарь решает сам. */
-export function readNyMode(): "auto" | "on" | "off" {
+/** Старый общий тумблер больше не хозяин сезона. */
+export function nyMigrate() {
   try {
-    const v = localStorage.getItem(NY_KEY);
-    if (v === "on" || v === "off" || v === "auto") return v;
+    const old = localStorage.getItem("yurec-ny");
+    if (old === "on") localStorage.setItem(NY_ANY_KEY, "1");
+    if (old) localStorage.removeItem("yurec-ny");
+    if (!nySeason()) localStorage.removeItem(NY_MUTE_KEY);
   } catch {
-    /* чужой режим хранения — как будто ключа нет */
+    /* чужое хранилище — живём без ключей */
   }
-  return "auto";
 }
 
-/** Тема сейчас видна. on всегда, off никогда, auto только в сезон. */
-export function nyOn(d = new Date()) {
-  const mode = readNyMode();
-  if (mode === "on") return true;
-  if (mode === "off") return false;
-  return nySeason(d);
+/** Ручное включение вне праздников. */
+export function nyAny() {
+  nyMigrate();
+  try {
+    return localStorage.getItem(NY_ANY_KEY) === "1";
+  } catch {
+    return false;
+  }
 }
 
-/**
- * Тумблер. Выключение пишет off даже в сезон, само не вернётся.
- * Включение в сезон возвращает auto. Включение вне сезона пишет on — Новый год каждый день.
- */
-export function toggleNy() {
-  if (nyOn()) localStorage.setItem(NY_KEY, "off");
-  else if (nySeason()) localStorage.setItem(NY_KEY, "auto");
-  else localStorage.setItem(NY_KEY, "on");
+/** Снять праздник. Правда только внутри сезона. */
+export function nyMute() {
+  nyMigrate();
+  if (!nySeason()) return false;
+  try {
+    return localStorage.getItem(NY_MUTE_KEY) === "1";
+  } catch {
+    return false;
+  }
+}
+
+/** В сезон горит сама, если не сняли. Вне сезона — только «В любой день». */
+export function nyOn() {
+  if (nySeason()) return !nyMute();
+  return nyAny();
+}
+
+function pingNy() {
   try {
     window.dispatchEvent(new Event("yurec-ny"));
   } catch {
-    /* старый браузер без Event — оболочка всё равно перечитает ключ при следующем заходе */
+    /* старый браузер без Event */
   }
 }
 
-/** Ставит медали, которые зависят от календаря и режима, не от тапа по ёлке. */
+/** Ручной пункт. Медаль «Каждый день» ставится, только если сейчас не сезон. */
+export function toggleNyAny() {
+  localStorage.setItem(NY_ANY_KEY, nyAny() ? "0" : "1");
+  if (localStorage.getItem(NY_ANY_KEY) === "1" && !nySeason()) noteFlag("nyall");
+  pingNy();
+}
+
+/** Второй пункт. Вне сезона молчит: кнопка серая. */
+export function toggleNyMute() {
+  if (!nySeason()) return;
+  localStorage.setItem(NY_MUTE_KEY, nyMute() ? "0" : "1");
+  pingNy();
+}
+
+/** Медали календаря. Ёлка сюда не входит. */
 export function noteNyCalendar() {
-  if (nySeason() && readNyMode() !== "off") noteFlag("nydvor");
-  if (readNyMode() === "on" && !nySeason()) noteFlag("nyall");
+  if (nySeason() && nyOn()) noteFlag("nydvor");
   const now = new Date();
   if (now.getMonth() === 0 && now.getDate() === 1) noteFlag("nytoast");
 }
@@ -65,18 +94,29 @@ export function noteNyCalendar() {
 export function touchNyTree() {
   noteFlag("nyelka");
 }
+
+/** Состояние обоих пунктов. Слушает yurec-ny, чтобы шапка и карточка не разъехались. */
 export function useNy() {
-  const [mode, setMode] = useState<"auto" | "on" | "off">("auto");
-  const [on, setOn] = useState(false);
+  const [rev, setRev] = useState(0);
   useEffect(() => {
     const sync = () => {
-      setMode(readNyMode());
-      setOn(nyOn());
+      nyMigrate();
+      setRev((v) => v + 1);
       noteNyCalendar();
     };
     sync();
     window.addEventListener("yurec-ny", sync);
     return () => window.removeEventListener("yurec-ny", sync);
   }, []);
-  return { mode, on, toggle: () => { toggleNy(); } };
+  void rev;
+  nyMigrate();
+  const season = nySeason();
+  return {
+    on: nyOn(),
+    any: nyAny(),
+    mute: nyMute(),
+    season,
+    toggleAny: toggleNyAny,
+    toggleMute: toggleNyMute,
+  };
 }

@@ -1656,30 +1656,48 @@ function nySeason(d) {
   if (m === 0 && day <= 14) return true;
   return false;
 }
-var NY_KEY = "yurec-ny";
-// readNyMode: auto — календарь, on — каждый день, off — снято руками. Мусор читается как auto.
-function readNyMode() {
+var NY_ANY_KEY = "yurec-ny-any";
+var NY_MUTE_KEY = "yurec-ny-mute";
+// nyMigrate: Старый ключ yurec-ny больше не решает сезон.
+// «on» переносится в «в любой день». «off» выбрасывается: праздник включается сам.
+// Вне 25 декабря — 14 января принудительное выключение стирается, иначе следующий год молчал бы.
+function nyMigrate() {
   try {
-    var v = localStorage.getItem(NY_KEY);
-    if (v === "on" || v === "off" || v === "auto") return v;
+    var old = localStorage.getItem("yurec-ny");
+    if (old === "on") localStorage.setItem(NY_ANY_KEY, "1");
+    if (old) localStorage.removeItem("yurec-ny");
+    if (!nySeason(new Date())) localStorage.removeItem(NY_MUTE_KEY);
   } catch (e) {}
-  return "auto";
 }
-// nyOn: Гирлянда видна. off глушит даже сезон. on горит вне сезона. auto только в даты.
+// nyAny: Ручное включение вне праздников. На сам интервал не влияет.
+function nyAny() {
+  nyMigrate();
+  try { return localStorage.getItem(NY_ANY_KEY) === "1"; } catch (e) { return false; }
+}
+// nyMute: Принудительно снять тему, и только пока идут праздничные дни.
+function nyMute() {
+  nyMigrate();
+  if (!nySeason(new Date())) return false;
+  try { return localStorage.getItem(NY_MUTE_KEY) === "1"; } catch (e) { return false; }
+}
+// nyOn: В сезон тема горит сама, если её не сняли вторым пунктом.
+// Вне сезона горит только «В любой день». Напоминаний нет.
 function nyOn() {
-  var mode = readNyMode();
-  if (mode === "on") return true;
-  if (mode === "off") return false;
-  return nySeason(new Date());
+  if (nySeason(new Date())) return !nyMute();
+  return nyAny();
 }
-// toggleNy: Выключить пишет off навсегда, пока не включат. Включить в сезон — снова auto.
-// Включить вне сезона — on, и это медаль «Каждый день».
-function toggleNy() {
+// toggleNyAny: Включает или снимает ручной праздник. Медаль «Каждый день» — только вне сезона.
+function toggleNyAny() {
+  try { localStorage.setItem(NY_ANY_KEY, nyAny() ? "0" : "1"); } catch (e) {}
   try {
-    if (nyOn()) localStorage.setItem(NY_KEY, "off");
-    else if (nySeason(new Date())) localStorage.setItem(NY_KEY, "auto");
-    else localStorage.setItem(NY_KEY, "on");
-  } catch (e) {}
+    if (localStorage.getItem(NY_ANY_KEY) === "1" && !nySeason(new Date())) noteAchFlag("nyall");
+  } catch (e2) {}
+  applyNy();
+}
+// toggleNyMute: Второй пункт. Вне сезона ничего не делает: кнопка серая.
+function toggleNyMute() {
+  if (!nySeason(new Date())) return;
+  try { localStorage.setItem(NY_MUTE_KEY, nyMute() ? "0" : "1"); } catch (e) {}
   applyNy();
 }
 // nyTreeSvg: Маленькая ёлка в углу. Не картинка: так она не спорит с темой оформления.
@@ -1693,6 +1711,19 @@ function nyTreeSvg() {
     '<circle cx="40" cy="26" r="2.2" fill="#e8c547"/>' +
     '<circle cx="30" cy="40" r="2.2" fill="#4aa3d8"/>' +
     '<circle cx="44" cy="42" r="2.2" fill="#d24b4b"/>' +
+    "</svg>";
+}
+// nyDedSvg: Маленький Дед Мороз в правом углу. Не кнопка: нажатия проходят сквозь него.
+function nyDedSvg() {
+  return '<svg viewBox="0 0 48 64" aria-hidden="true">' +
+    '<polygon points="24,1 32,14 16,14" fill="#b42318"/>' +
+    '<circle cx="24" cy="3" r="2.2" fill="#f4f4f4"/>' +
+    '<circle cx="24" cy="22" r="7" fill="#f3d2b3"/>' +
+    '<path d="M15 24c1 7 17 7 18 0-1 8-4 11-9 11s-8-3-9-11z" fill="#f7f7f7"/>' +
+    '<rect x="14" y="33" width="20" height="20" rx="6" fill="#b42318"/>' +
+    '<rect x="22" y="33" width="4" height="20" fill="#f4f4f4"/>' +
+    '<rect x="10" y="53" width="10" height="6" rx="2" fill="#2a2a2a"/>' +
+    '<rect x="28" y="53" width="10" height="6" rx="2" fill="#2a2a2a"/>' +
     "</svg>";
 }
 // applyNy: Вешает data-ny и слой снега. Слой один на body, не внутри экрана: переход его не сносит.
@@ -1740,27 +1771,32 @@ function applyNy() {
       e.stopPropagation();
       try { noteAchFlag("nyelka"); } catch (err) {}
     });
+    var ded = document.createElement("div");
+    ded.className = "ny-ded";
+    ded.setAttribute("aria-hidden", "true");
+    ded.innerHTML = nyDedSvg();
+    var boomA = document.createElement("span");
+    boomA.className = "ny-boom a";
+    var boomB = document.createElement("span");
+    boomB.className = "ny-boom b";
     layer.appendChild(gar);
     layer.appendChild(snow);
+    layer.appendChild(boomA);
+    layer.appendChild(boomB);
     layer.appendChild(tree);
+    layer.appendChild(ded);
     document.body.appendChild(layer);
   }
   try {
-    if (nySeason(new Date()) && readNyMode() !== "off") noteAchFlag("nydvor");
-    if (readNyMode() === "on" && !nySeason(new Date())) noteAchFlag("nyall");
+    if (nySeason(new Date()) && nyOn()) noteAchFlag("nydvor");
     var now = new Date();
     if (now.getMonth() === 0 && now.getDate() === 1) noteAchFlag("nytoast");
   } catch (eNy) {}
 }
-// nyHint: Подпись под тумблером. Зависит от режима и от того, сезон сейчас или нет.
-function nyHint() {
-  var mode = readNyMode();
-  var season = nySeason(new Date());
-  if (mode === "on" && !season) return "Включено раньше срока. Теперь Новый год каждый день, календарь молчит.";
-  if (mode === "off" && season) return "Снято руками. Само не вернётся, пока не включишь.";
-  if (mode === "off") return "Выключено. С 25 декабря само не загорится, пока не разрешишь.";
-  if (season) return "Сейчас само, по календарю. До 14 января включительно.";
-  return "Сейчас тихо. Само включится 25 декабря и провисит до 14 января.";
+// nyHintAny: Подпись под «В любой день». Сезон этим пунктом не выключается.
+function nyHintAny() {
+  if (nyAny() && !nySeason(new Date())) return "Включено руками. Праздник горит и вне календаря.";
+  return "Ручное включение в любой другой день. С 25 декабря по 14 января тема загорается сама, этот пункт на те дни не влияет.";
 }
 // yardMorning: Короткая фраза дня по календарю. Обычный день зависит от дня недели.
 function yardMorning(d) {
@@ -1768,7 +1804,7 @@ function yardMorning(d) {
   var m = d.getMonth(), day = d.getDate();
   if (m === 0 && day === 1) return "С Новым, Шотман. Ёлка подождёт. Рюмка — нет.";
   if (nyOn() && nySeason(d)) return "Гирлянда на баке. Снег делает вид, что это погоны.";
-  if (nyOn() && readNyMode() === "on") return "Новый год не кончился. Юрец так и задумал, когда включил его раньше.";
+  if (nyOn() && nyAny()) return "Новый год не кончился. Юрец так и задумал, когда включил его вне календаря.";
   if (m === 1 && day === 23) return "Двадцать третье. Батя салютовал бы дробью. Юрец салютует «Путинкой».";
   if (m === 6) return "Июльская жара. Окно открыто, ор идёт на весь Невский район.";
   var months = ["Январь. Батарея молчит, ор нет.","Февраль. Двор серый, «Путинка» прозрачная.","Март. Снег сдался, линолеум ещё нет.","Апрель. Лужи стали характером.","Май. Ёлка всё ещё в углу. Это уже стиль.","Июнь. Комары и Гоша делят антенну.","Июль. Жара. Бак пахнет сильнее легенды.","Август. Асфальт липнет к тапку.","Сентябрь. Киоск снова шуршит газетой.","Октябрь. Темнеет рано, ор слышно дальше.","Ноябрь. Шотман мокрый. Империя в носках.","Декабрь. Снег на баке. Юрец говорит — это погоны."];
@@ -5182,10 +5218,15 @@ function renderSettings() {
     "</section>" +
     '<section class="set-card" data-tour="set-ny">' +
       '<p class="set-head">' + setIco('<path d="M12 2l1.6 4.8H19l-4 3 1.6 4.8L12 11.6 7.4 14.6 9 9.8l-4-3h5.4z"/><path d="M12 16v6"/><path d="M9 22h6"/>') + "Новогодняя тема</p>" +
-      '<p class="subtle">С 25 декабря по 14 января двор сам вешает гирлянду, ставит ёлку и пускает снег. Тема оформления при этом не меняется. Не нравится — выключи. Вне этих дней можно включить раньше: тогда Новый год будет каждый день.</p>' +
-      '<button type="button" class="set-switch" id="ny-nav" role="switch" aria-checked="' + (nyOn() ? "true" : "false") + '">' +
-        "<span>Новогодняя тема</span><span class=\"pill" + (nyOn() ? " on" : "") + '">' + (nyOn() ? "включена" : "выключена") + "</span></button>" +
-      '<p class="subtle">' + nyHint() + "</p>" +
+      '<p class="subtle">С 25 декабря по 14 января двор сам вешает гирлянду, ставит ёлку и пускает снег. Напоминаний нет. Тема оформления при этом не меняется.</p>' +
+      '<button type="button" class="set-switch" id="ny-any" role="switch" aria-checked="' + (nyAny() ? "true" : "false") + '">' +
+        "<span>В любой день</span><span class=\"pill" + (nyAny() ? " on" : "") + '">' + (nyAny() ? "включено" : "выключено") + "</span></button>" +
+      '<p class="subtle">' + nyHintAny() + "</p>" +
+      '<button type="button" class="set-switch' + (nySeason(new Date()) ? "" : " is-dim") + '" id="ny-mute" role="switch" aria-checked="' + (nyMute() ? "true" : "false") + '"' + (nySeason(new Date()) ? "" : " disabled") + ' aria-disabled="' + (nySeason(new Date()) ? "false" : "true") + '">' +
+        "<span>Выключить на праздники</span><span class=\"pill" + (nyMute() ? " on" : "") + '">' + (nySeason(new Date()) ? (nyMute() ? "включено" : "выключено") : "недоступно") + "</span></button>" +
+      '<p class="subtle">' + (nySeason(new Date())
+        ? "Только пока идут эти дни. Снимает снег и гирлянду до 14 января. В следующий сезон тема снова включится сама."
+        : "Сейчас не 25 декабря — 14 января. Пункт серый и не нажимается. Откроется сам в эти дни.") + "</p>" +
     "</section>" +
     fontCardHtml() +
     postcardSettingsHtml() +
@@ -5886,7 +5927,8 @@ function bindSettings() {
     });
   }
   on($("#theme-system"), "click", function () { setTheme("system"); paint(); });
-  on($("#ny-nav"), "click", function () { toggleNy(); paint(); });
+  on($("#ny-any"), "click", function () { toggleNyAny(); paint(); });
+  on($("#ny-mute"), "click", function () { toggleNyMute(); paint(); });
   bindFontCard();
   bindPostcard();
   bindSettingsSearch();
