@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Адаптивная иконка комедии. Холст 108dp, маска лаунчера — круг около 72dp.
-     Кадр 0.76 холста сдвинут так, чтобы «Жизнь Юрца» не вылезала из круга.
-     Края — зеркало ковра, не пустое поле и не вторая рожа. Уведомления этот ресурс не берут. -->
+<!-- Адаптивная иконка комедии. Холст 108dp.
+     Кадр опущен ниже: макушка входит в круг, «Жизнь Юрца» не упирается в низ.
+     Края — зеркало ковра. Уведомления этот ресурс не берут. -->
 <adaptive-icon xmlns:android="http://schemas.android.com/apk/res/android">
     <background android:drawable="@mipmap/ic_launcher_comedy_bg" />
     <foreground android:drawable="@mipmap/ic_launcher_comedy_fg" />
