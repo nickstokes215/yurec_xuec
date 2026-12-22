@@ -1061,7 +1061,7 @@ public class YurecOffline {
             if (bmp != null) return IconCompat.createWithBitmap(bmp);
         } catch (Exception ignored) {
         }
-        int id = ctx.getResources().getIdentifier("ic_launcher_comedy", "mipmap", ctx.getPackageName());
+        int id = ctx.getResources().getIdentifier("ic_launcher", "drawable", ctx.getPackageName());
         if (id != 0) return IconCompat.createWithResource(ctx, id);
         return IconCompat.createWithResource(ctx, android.R.drawable.ic_dialog_info);
     }

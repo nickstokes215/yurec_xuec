@@ -13,7 +13,7 @@
 | [`crossword/`](crossword/README.md) | Сетки кроссвордов |
 | [`press/`](press/README.md) | Развороты газеты |
 | [`qa/`](qa/README.md) | Старые смоуки |
-| `pack-svoya.py` | Колода 10 000 вопросов → `public/game/svoya-q.json` |
+| `build-icons.py` | Иконки лаунчера из `public/icons/`. Адаптив 108dp, без полей |
 | `fetch-yt-thumbs.py` | Обложки YouTube в `public/thumbs/` |
 | `secret-gate.test.mjs` | Хеши на месте, чужие слова не проходят |
 | `brand-check.mjs`, `browser-smoke*.mjs` | Карточка OG и смоук превью |

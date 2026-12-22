@@ -72,8 +72,9 @@ public class VoiceService extends Service {
         }
     }
 
+    // Тот же png, что у стука. Не mipmap: там с 2.02 адаптивная иконка лаунчера.
     private int icon() {
-        int id = getResources().getIdentifier("ic_launcher_comedy", "mipmap", getPackageName());
+        int id = getResources().getIdentifier("ic_launcher", "drawable", getPackageName());
         return id != 0 ? id : android.R.drawable.ic_media_play;
     }
 

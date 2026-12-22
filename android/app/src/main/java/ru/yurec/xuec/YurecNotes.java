@@ -613,8 +613,9 @@ public class YurecNotes {
         return ctx.checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) == PackageManager.PERMISSION_GRANTED;
     }
 
+    // Шторка берёт обычный png. Адаптивный mipmap в уведомление класть нельзя: на части систем он пустой.
     private static int icon(Context ctx) {
-        int id = ctx.getResources().getIdentifier("ic_launcher_comedy", "mipmap", ctx.getPackageName());
+        int id = ctx.getResources().getIdentifier("ic_launcher", "drawable", ctx.getPackageName());
         return id != 0 ? id : android.R.drawable.ic_dialog_info;
     }
 

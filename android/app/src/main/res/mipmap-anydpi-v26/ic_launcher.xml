@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Запасное имя ic_launcher. На лаунчере это та же комедия, не третий рисунок. -->
+<adaptive-icon xmlns:android="http://schemas.android.com/apk/res/android">
+    <background android:drawable="@mipmap/ic_launcher_comedy_bg" />
+    <foreground android:drawable="@mipmap/ic_launcher_comedy_fg" />
+</adaptive-icon>
