@@ -1,6 +1,6 @@
 // Экскурсия по двору: затемнение, дырка вокруг data-tour и карточка шага. Хост монтирует AppShell.
 // Нельзя сломать modal-lock, цепочку yurecBack и медаль: её дают только за последний шаг, пропуск медали не даёт.
-import { useEffect, useLayoutEffect, useState } from "react";
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { useNavigate, useRouterState } from "@tanstack/react-router";
 import { noteFlag } from "@/lib/use-achievements";
 import { markTourSeen, shouldAutoTour } from "@/lib/use-tour";
@@ -147,7 +147,7 @@ function normPath(p: string) {
   return x;
 }
 
-// Прямоугольник дырки. Мелочь меньше 4px и отсутствие узла — шага без подсветки, карточка встаёт по центру.
+// Прямоугольник дырки. Высокая цель режется по экрану, чтобы карточка шага не уезжала вниз.
 function measure(id?: string): Hole | null {
   if (!id) return null;
   const el = document.querySelector(`[data-tour="${id}"]`) as HTMLElement | null;
@@ -155,11 +155,28 @@ function measure(id?: string): Hole | null {
   const b = el.getBoundingClientRect();
   if (b.width < 4 || b.height < 4) return null;
   const pad = 6;
+  const vw = window.innerWidth || 0;
+  const vh = window.innerHeight || 0;
+  let top = Math.max(8, b.top - pad);
+  const left = Math.max(8, b.left - pad);
+  const right = Math.min(vw - 8, b.right + pad);
+  let bottom = Math.min(vh - 8, b.bottom + pad);
+  const maxH = Math.max(48, Math.round(vh * 0.46));
+  if (bottom - top > maxH) {
+    bottom = top + maxH;
+    if (bottom > vh - 8) {
+      bottom = vh - 8;
+      top = Math.max(8, bottom - maxH);
+    }
+  }
+  const width = right - left;
+  const height = bottom - top;
+  if (width < 8 || height < 8) return null;
   return {
-    top: Math.max(6, b.top - pad),
-    left: Math.max(6, b.left - pad),
-    width: Math.min(window.innerWidth - 12, b.width + pad * 2),
-    height: Math.min(Math.round(window.innerHeight * 0.62), Math.max(48, b.height + pad * 2)),
+    top,
+    left,
+    width,
+    height,
     r: Math.min(18, Math.round(Math.min(b.width, b.height) / 4) + 8),
   };
 }
@@ -201,6 +218,7 @@ export function TourHost() {
   const [on, setOn] = useState(false);
   const [idx, setIdx] = useState(0);
   const [hole, setHole] = useState<Hole | null>(null);
+  const cardRef = useRef<HTMLDivElement>(null);
 
   // award=true только на последнем шаге. Пропуск и «назад» с первого шага медаль не дают.
   function stop(award = false) {
@@ -243,6 +261,8 @@ export function TourHost() {
       void navigate({ to: s.path });
       return;
     }
+    const ae = document.activeElement as HTMLElement | null;
+    if (ae && (ae.tagName === "INPUT" || ae.tagName === "TEXTAREA")) ae.blur();
     const el = s.target ? (document.querySelector(`[data-tour="${s.target}"]`) as HTMLElement | null) : null;
     placeTour(el);
     function ping() {
@@ -284,13 +304,30 @@ export function TourHost() {
     };
   }, [on, idx]);
 
+  // Карточка после измерения: под дыркой, если влезает, иначе над ней, иначе у верхнего края.
+  useLayoutEffect(() => {
+    const card = cardRef.current;
+    if (!on || !card) return;
+    if (!hole) {
+      card.style.top = "";
+      return;
+    }
+    const ch = card.offsetHeight;
+    const vh = window.innerHeight;
+    const gap = 10;
+    const below = hole.top + hole.height + gap;
+    const above = hole.top - gap - ch;
+    let top = 8;
+    if (below + ch <= vh - 8) top = below;
+    else if (above >= 8) top = above;
+    card.style.top = `${Math.round(top)}px`;
+  }, [on, idx, hole]);
+
   if (!on) return null;
   const cur = STEPS[Math.min(idx, STEPS.length - 1)];
   if (!cur) return null;
   const last = idx >= STEPS.length - 1;
   const n = STEPS.length;
-  // Карточка встаёт над дыркой, если та уже в нижней половине, иначе под ней — чтобы не закрывать цель.
-  const placeUp = hole ? hole.top + hole.height > window.innerHeight * 0.55 : false;
 
   return (
     <div className="tour" data-testid="tour">
@@ -308,14 +345,9 @@ export function TourHost() {
         </>
       ) : null}
       <div
-        className={cn("tour-card", !hole && "tour-card-mid", hole && placeUp && "tour-card-up", hole && !placeUp && "tour-card-down")}
-        style={
-          hole
-            ? placeUp
-              ? { bottom: Math.max(16, window.innerHeight - hole.top + 12) }
-              : { top: Math.min(window.innerHeight - 220, hole.top + hole.height + 12) }
-            : undefined
-        }
+        ref={cardRef}
+        className={cn("tour-card", !hole && "tour-card-mid")}
+        style={hole ? { top: 8 } : undefined}
       >
         <p className="tour-kicker">
           Обучение · {Math.min(idx + 1, n)} / {n}

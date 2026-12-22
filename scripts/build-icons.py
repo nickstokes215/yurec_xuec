@@ -1,11 +1,14 @@
 #!/usr/bin/env python3
-# Иконки лаунчера из оригиналов public/icons/comedy.jpg и horror.jpg.
-# Зачем: без адаптивной иконки Android 8+ сажает старый квадрат миниатюрой внутрь маски.
-# Когда: если заменили оригинал. Потом пересобрать APK.
-# Нельзя сломать: фон и передний план — один кадр во весь холст 108dp, без полей.
-# Уведомления берут drawable/ic_launcher.png, не mipmap: адаптивный xml в шторку нельзя.
+# Иконки лаунчера из public/icons/comedy.jpg и horror.jpg.
+# Зачем: лаунчер режет холст 108dp кругом, скруглением или каплей.
+# Видимый круг — около 72dp. Надпись «Жизнь Юрца» широкая и сидит низко,
+# поэтому кадр уменьшается и сдвигается вверх: буквы целиком в круге,
+# макушка может уйти в обрез. Края дорисовываются зеркалом ковра или тьмы,
+# без второй рожи и без белого поля.
+# Старый квадрат 48dp остаётся целым постером: там маски нет.
+# Уведомления берут drawable/ic_launcher.png, не адаптивный xml.
 import os
-from PIL import Image, ImageDraw
+from PIL import Image
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 RES = os.path.join(ROOT, "android", "app", "src", "main", "res")
@@ -20,25 +23,82 @@ DENSITY = {
     "xxxhdpi": (192, 432),
 }
 
+# Доля холста и сдвиг сверху (доля, может быть отрицательной).
+# Подогнано по пикселям букв: при этих числах надпись внутри круга 72/108 с запасом на обводку.
+LAYOUT = {
+    "comedy": (0.76, 0.0),
+    "horror": (0.76, -0.04),
+}
+
+
 def cover(src, side):
     im = src.convert("RGB")
     w, h = im.size
-    scale = max(side / w, side / h)
+    scale = max(side / float(w), side / float(h))
     nw, nh = int(round(w * scale)), int(round(h * scale))
     im = im.resize((nw, nh), Image.Resampling.LANCZOS)
     left, top = (nw - side) // 2, (nh - side) // 2
     return im.crop((left, top, left + side, top + side))
 
+
+def plate(src, side, scale, oy_frac):
+    # Резкий постер. Поля — зеркало края: ковёр и тьма продолжаются, рожа не двоится.
+    art_side = max(8, int(round(side * scale)))
+    art = src.convert("RGB").resize((art_side, art_side), Image.Resampling.LANCZOS)
+    ox = (side - art_side) // 2
+    oy = int(round(side * oy_frac))
+    bg = Image.new("RGB", (side, side))
+    bg.paste(art, (ox, oy))
+    band = max(4, int(art_side * 0.07))
+    if oy > 0:
+        strip = art.crop((0, 0, art_side, band)).transpose(Image.FLIP_TOP_BOTTOM)
+        y = oy
+        while y > 0:
+            hh = min(band, y)
+            bg.paste(strip.crop((0, band - hh, art_side, band)), (ox, y - hh))
+            y -= hh
+    bottom = oy + art_side
+    if bottom < side:
+        strip = art.crop((0, art_side - band, art_side, art_side)).transpose(Image.FLIP_TOP_BOTTOM)
+        y = bottom
+        while y < side:
+            hh = min(band, side - y)
+            bg.paste(strip.crop((0, 0, art_side, hh)), (ox, y))
+            y += hh
+    if ox > 0:
+        left = bg.crop((ox, 0, min(side, ox + band), side)).transpose(Image.FLIP_LEFT_RIGHT)
+        bw = left.size[0]
+        x = ox
+        while x > 0:
+            ww = min(bw, x)
+            bg.paste(left.crop((bw - ww, 0, bw, side)), (x - ww, 0))
+            x -= ww
+        src_right = ox + art_side
+        if src_right < side:
+            rx0 = max(0, src_right - band)
+            right = bg.crop((rx0, 0, min(side, src_right), side)).transpose(Image.FLIP_LEFT_RIGHT)
+            rw = right.size[0]
+            x = src_right
+            while x < side:
+                ww = min(rw, side - x)
+                bg.paste(right.crop((0, 0, ww, side)), (x, 0))
+                x += ww
+    return bg
+
+
 def circle(im):
+    from PIL import ImageDraw
     out = im.convert("RGBA")
     mask = Image.new("L", im.size, 0)
     ImageDraw.Draw(mask).ellipse((0, 0, im.size[0] - 1, im.size[1] - 1), fill=255)
     out.putalpha(mask)
     return out
 
+
 def save(im, path):
     os.makedirs(os.path.dirname(path), exist_ok=True)
     im.save(path, "PNG", optimize=True)
+
 
 def main():
     arts = {
@@ -48,23 +108,23 @@ def main():
     for density, (legacy, adaptive) in DENSITY.items():
         folder = os.path.join(RES, "mipmap-" + density)
         for name, src in arts.items():
-            full = cover(src, legacy)
-            save(full, os.path.join(folder, "ic_launcher_%s.png" % name))
-            save(circle(full), os.path.join(folder, "ic_launcher_%s_round.png" % name))
-            # Фон и передний план одинаковые: маска лаунчера режет края, а не оставляет поля.
-            plate = cover(src, adaptive)
-            save(plate, os.path.join(folder, "ic_launcher_%s_bg.png" % name))
-            save(plate, os.path.join(folder, "ic_launcher_%s_fg.png" % name))
-        # Запасное имя ic_launcher — та же комедия, чтобы старый ресурс не остался чужим.
-        full = cover(arts["comedy"], legacy)
-        save(full, os.path.join(folder, "ic_launcher.png"))
-        save(circle(full), os.path.join(folder, "ic_launcher_round.png"))
-    # Шторка и сервисы. Это обычный png, не адаптивный xml.
+            scale, oy = LAYOUT[name]
+            # Квадрат без маски: весь оригинал, текст и так виден.
+            save(cover(src, legacy), os.path.join(folder, "ic_launcher_%s.png" % name))
+            laid_legacy = plate(src, legacy, scale, oy)
+            # Круг: та же посадка, что у адаптивной, иначе надпись снова срежется.
+            save(circle(laid_legacy), os.path.join(folder, "ic_launcher_%s_round.png" % name))
+            laid = plate(src, adaptive, scale, oy)
+            save(laid, os.path.join(folder, "ic_launcher_%s_bg.png" % name))
+            save(laid, os.path.join(folder, "ic_launcher_%s_fg.png" % name))
+        save(cover(arts["comedy"], legacy), os.path.join(folder, "ic_launcher.png"))
+        save(circle(plate(arts["comedy"], legacy, *LAYOUT["comedy"])), os.path.join(folder, "ic_launcher_round.png"))
     save(cover(arts["comedy"], 192), os.path.join(RES, "drawable", "ic_launcher.png"))
-    # Сайт и PWA. maskable без полей, иначе Chrome тоже сажает миниатюру.
-    save(cover(arts["comedy"], 192), os.path.join(WWW, "icon-192.png"))
-    save(cover(arts["comedy"], 512), os.path.join(WWW, "icon-512.png"))
+    # Сайт. maskable режет круг так же, как лаунчер.
+    save(plate(arts["comedy"], 192, *LAYOUT["comedy"]), os.path.join(WWW, "icon-192.png"))
+    save(plate(arts["comedy"], 512, *LAYOUT["comedy"]), os.path.join(WWW, "icon-512.png"))
     print("icons ok")
+
 
 if __name__ == "__main__":
     main()

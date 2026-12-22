@@ -170,6 +170,8 @@ var chatMode = "yurec";
 var chatLog = null;
 var chatDraft = "";
 var chatBusy = false;
+// Клавиатуру поднимаем только после чипа, случайного или отправки. Просто открыть чат — нет.
+var chatHoldFocus = false;
 var chatSelecting = false;
 var chatPicked = [];
 var chatShareOpen = false;
@@ -4622,12 +4624,14 @@ function bindChat() {
   for (i = 0; i < chips.length; i++) {
     chips[i].addEventListener("click", function () {
       chatDraft = this.getAttribute("data-chip") || "";
+      chatHoldFocus = true;
       paint();
     });
   }
   on($("#chat-random"), "click", function () {
     var pool = ["Алё, чем двор дышит?", "Толян в долг ещё наливает?", "Светка трубку взяла?", "Зина опять половником?", "Расскажи, как сенсорный тыкал.", "Есть свежий зашквар?", "Батя с дробовиком дома?", "Шаверму уже взял?"];
     chatDraft = pool[Math.floor(Math.random() * pool.length)];
+    chatHoldFocus = true;
     paint();
   });
   on($("#chat-share-btn"), "click", function () { chatShareOpen = true; chatSelecting = false; paint(); });
@@ -4703,7 +4707,13 @@ function bindChat() {
         sendChat();
       }
     });
-    try { inp.focus(); inp.setSelectionRange(inp.value.length, inp.value.length); } catch (e2) {}
+    try {
+      if (chatHoldFocus && !tourOn) {
+        inp.focus();
+        inp.setSelectionRange(inp.value.length, inp.value.length);
+      }
+    } catch (e2) {}
+    chatHoldFocus = false;
   }
   on($("#chat-form"), "submit", function (e) {
     e.preventDefault();
@@ -4729,12 +4739,14 @@ function sendChat() {
   saveChatLog();
   if (showVibrate() && navigator.vibrate) try { navigator.vibrate(18); } catch (e) {}
   flyBeep();
+  chatHoldFocus = true;
   paint();
   window.setTimeout(function () {
     var reply = localChatReply(chatMode, text, chatLog);
     chatLog.push({ role: "yurec", text: reply });
     chatBusy = false;
     saveChatLog();
+    chatHoldFocus = true;
     paint();
   }, 420 + Math.floor(Math.random() * 280));
 }
@@ -11291,17 +11303,34 @@ function tourFocus(el) {
   }
   lockModal(true);
 }
-// tourHole: Прямоугольник дырки вокруг элемента. Слишком мелкий — null.
+// tourHole: Видимый кусок цели. Высокий блок не растягивает дырку за экран — карточке нужно место.
 function tourHole(el) {
-  if (!el) return null;
+  if (!el || !el.getBoundingClientRect) return null;
   var b = el.getBoundingClientRect();
   if (b.width < 4 || b.height < 4) return null;
   var pad = 6;
+  var vw = window.innerWidth || 0;
+  var vh = window.innerHeight || 0;
+  var top = Math.max(8, b.top - pad);
+  var left = Math.max(8, b.left - pad);
+  var right = Math.min(vw - 8, b.right + pad);
+  var bottom = Math.min(vh - 8, b.bottom + pad);
+  var maxH = Math.max(48, Math.round(vh * 0.46));
+  if (bottom - top > maxH) {
+    bottom = top + maxH;
+    if (bottom > vh - 8) {
+      bottom = vh - 8;
+      top = Math.max(8, bottom - maxH);
+    }
+  }
+  var width = right - left;
+  var height = bottom - top;
+  if (width < 8 || height < 8) return null;
   return {
-    top: Math.max(6, b.top - pad),
-    left: Math.max(6, b.left - pad),
-    width: Math.min(window.innerWidth - 12, b.width + pad * 2),
-    height: Math.min(Math.round(window.innerHeight * 0.62), Math.max(48, b.height + pad * 2)),
+    top: top,
+    left: left,
+    width: width,
+    height: height,
     r: Math.min(18, Math.round(Math.min(b.width, b.height) / 4) + 8)
   };
 }
@@ -11371,6 +11400,11 @@ function drawTour() {
     return;
   }
   var el = cur.target ? document.querySelector('[data-tour="' + cur.target + '"]') : null;
+  // Клавиатура сжимает высоту, и карточка уезжает. На шаге поле не должно быть в фокусе.
+  var ae = document.activeElement;
+  if (ae && ae.blur && (ae.tagName === "INPUT" || ae.tagName === "TEXTAREA")) {
+    try { ae.blur(); } catch (eBlur) {}
+  }
   tourFocus(el);
   el = cur.target ? document.querySelector('[data-tour="' + cur.target + '"]') : null;
   var hole = tourHole(el);
@@ -11382,17 +11416,10 @@ function drawTour() {
     root.className = "tour";
     document.body.appendChild(root);
   }
-  var placeUp = hole ? hole.top + hole.height > window.innerHeight * 0.55 : false;
+  var placeCard = !!hole;
   var cardStyle = "";
   var cardClass = "tour-card";
   if (!hole) cardClass += " tour-card-mid";
-  else if (placeUp) {
-    cardClass += " tour-card-up";
-    cardStyle = "bottom:" + Math.max(16, window.innerHeight - hole.top + 12) + "px";
-  } else {
-    cardClass += " tour-card-down";
-    cardStyle = "top:" + Math.min(window.innerHeight - 220, hole.top + hole.height + 12) + "px";
-  }
   var html = '<button type="button" class="tour-dim" aria-label="Пропустить обучение"></button>';
   html += tourShadeHtml(hole);
   html += '<div class="' + cardClass + '" style="' + cardStyle + '">' +
@@ -11405,6 +11432,20 @@ function drawTour() {
       '<button type="button" class="tour-next" id="tour-next">' + (last ? "Забрать медаль" : "Дальше") + "</button>" +
     "</div></div>";
   root.innerHTML = html;
+  if (placeCard) {
+    var card = root.querySelector(".tour-card");
+    if (card) {
+      var vh = window.innerHeight || 0;
+      var ch = card.offsetHeight || 0;
+      var gap = 10;
+      var below = hole.top + hole.height + gap;
+      var above = hole.top - gap - ch;
+      var top = 8;
+      if (below + ch <= vh - 8) top = below;
+      else if (above >= 8) top = above;
+      card.style.top = Math.round(top) + "px";
+    }
+  }
   var skip = document.getElementById("tour-skip");
   var next = document.getElementById("tour-next");
   var back = document.getElementById("tour-back");
