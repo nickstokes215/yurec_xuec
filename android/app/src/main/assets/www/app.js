@@ -1795,6 +1795,101 @@ function applyNy() {
     if (now.getMonth() === 0 && now.getDate() === 1) noteAchFlag("nytoast");
   } catch (eNy) {}
 }
+// bdaySeason: Только 15 января. Каждый год.
+function bdaySeason(d) {
+  d = d || new Date();
+  return d.getMonth() === 0 && d.getDate() === 15;
+}
+var BDAY_ANY_KEY = "yurec-bday-any";
+var BDAY_MUTE_KEY = "yurec-bday-mute";
+function bdayAny() {
+  try { return localStorage.getItem(BDAY_ANY_KEY) === "1"; } catch (e) { return false; }
+}
+function bdayMute() {
+  if (!bdaySeason(new Date())) return false;
+  try { return localStorage.getItem(BDAY_MUTE_KEY) === "1"; } catch (e) { return false; }
+}
+function bdayOn() {
+  if (bdaySeason(new Date())) return !bdayMute();
+  return bdayAny();
+}
+function toggleBdayAny() {
+  try { localStorage.setItem(BDAY_ANY_KEY, bdayAny() ? "0" : "1"); } catch (e) {}
+  applyBday();
+}
+function toggleBdayMute() {
+  if (!bdaySeason(new Date())) return;
+  try { localStorage.setItem(BDAY_MUTE_KEY, bdayMute() ? "0" : "1"); } catch (e) {}
+  applyBday();
+}
+function applyBday() {
+  var on = bdayOn();
+  document.documentElement.setAttribute("data-bday", on ? "1" : "0");
+  var layer = document.getElementById("bday-layer");
+  if (!on) {
+    if (layer && layer.parentNode) layer.parentNode.removeChild(layer);
+    return;
+  }
+  if (layer) return;
+  layer = document.createElement("div");
+  layer.id = "bday-layer";
+  layer.className = "bday-layer";
+  // Шары
+  var bal = document.createElement("div");
+  bal.className = "bday-balloons";
+  bal.setAttribute("aria-hidden", "true");
+  for (var i = 0; i < 7; i++) {
+    var b = document.createElement("span");
+    b.className = "bday-balloon";
+    b.style.left = (8 + i * 13) + "%";
+    b.style.animationDelay = (i * 0.4) + "s";
+    b.style.background = ["#d24b4b","#e8c547","#4aa3d8","#7bc47f","#c47bc4"][i % 5];
+    bal.appendChild(b);
+  }
+  // Ворон вместо гирлянды
+  var raven = document.createElement("button");
+  raven.type = "button";
+  raven.className = "bday-raven";
+  raven.setAttribute("aria-label", "Ворон над баком");
+  raven.innerHTML = "🦅";
+  raven.addEventListener("click", function (e) {
+    e.preventDefault();
+    e.stopPropagation();
+    try { noteAchFlag("bdayvoron"); } catch (err) {}
+  });
+  // Бутылки и кефир
+  var bottles = document.createElement("div");
+  bottles.className = "bday-bottles";
+  bottles.innerHTML = '<span class="bday-bot">🍾</span><span class="bday-kef" style="pointer-events:auto;cursor:pointer">🥛</span><span class="bday-bot">🍾</span>';
+  var kef = bottles.querySelector(".bday-kef");
+  if (kef) kef.addEventListener("click", function (e) {
+    e.preventDefault(); e.stopPropagation();
+    try { noteAchFlag("bdaykefir"); } catch (err) {}
+  });
+  // Шары кликабельны
+  var bals = bal.querySelectorAll(".bday-balloon");
+  for (var bi = 0; bi < bals.length; bi++) {
+    bals[bi].style.pointerEvents = "auto";
+    bals[bi].style.cursor = "pointer";
+    bals[bi].addEventListener("click", function (e) {
+      e.preventDefault(); e.stopPropagation();
+      try { noteAchFlag("bdayshar"); } catch (err) {}
+    });
+  }
+  // Коробки
+  var boxes = document.createElement("div");
+  boxes.className = "bday-boxes";
+  boxes.setAttribute("aria-hidden", "true");
+  boxes.innerHTML = '<span>📦</span><span>🎁</span><span>📦</span>';
+  layer.appendChild(bal);
+  layer.appendChild(raven);
+  layer.appendChild(bottles);
+  layer.appendChild(boxes);
+  document.body.appendChild(layer);
+  try {
+    if (bdaySeason(new Date()) && bdayOn()) noteAchFlag("bdayin");
+  } catch (e) {}
+}
 // nyHintAny: Подпись под «В любой день». Сезон этим пунктом не выключается.
 function nyHintAny() {
   if (nyAny() && !nySeason(new Date())) return "Включено руками. Праздник горит и вне календаря.";
@@ -5072,7 +5167,8 @@ function notesBlank() {
     day: mins >= 0 ? { on: true, mode: "clock", min: mins } : { on: true, mode: "span", min: -1 },
     dev: { on: false, mode: "clock", min: 480 },
     gem: { on: false, mode: "clock", min: 480 },
-    upd: { on: true, mode: "clock", min: 480 }
+    upd: { on: true, mode: "clock", min: 480 },
+    ann: { on: true, mode: "clock", min: 0 }
   };
 }
 // notesChan: Нормализует один канал плана: mode, минуты и дата. Мусор заменяет заготовкой.
@@ -5104,7 +5200,7 @@ function readNotesPlan() {
       writeNotesPlan(moved);
       return moved;
     }
-    return { day: notesChan(raw.day, fb.day), dev: dev, gem: gem, upd: upd };
+    return { day: notesChan(raw.day, fb.day), dev: dev, gem: gem, upd: upd, ann: notesChan(raw.ann, fb.ann) };
   } catch (e) { return fb; }
 }
 // writeNotesPlan: Пишет NOTES_PLAN_KEY. Часы двора зеркалит в NOTES_CLOCK_KEY или стирает его.
@@ -5160,7 +5256,7 @@ function syncNotesDev() {
 function notesLane(id, title, text, allowSpan, allowDate) {
   if ((id === "dev" || id === "gem") && !isDev()) return "";
   var plan = readNotesPlan();
-  var chan = plan[id];
+  var chan = plan[id] || { on: true, mode: "clock", min: 0 };
   var timed = chan.on && chan.mode !== "span";
   var shown = timed && chan.min >= 0 ? notesHHMM(chan.min) : "08:00";
   var html = '<div class="notes-lane">' +
@@ -5168,6 +5264,7 @@ function notesLane(id, title, text, allowSpan, allowDate) {
       '<span>' + title + '</span><span class="pill' + (chan.on ? " on" : "") + '">' + (chan.on ? "включено" : "выключено") + "</span></button>" +
     '<p class="subtle">' + text + "</p>";
   if (!chan.on) return html + "</div>";
+  if (id === "ann") return html + "</div>";
   if (allowSpan) {
     var own = chan.on && chan.mode !== "span";
     html += '<button type="button" class="set-switch" data-note-span="' + id + '" role="switch" aria-checked="' + (own ? "true" : "false") + '" style="margin-top:8px">' +
@@ -5239,6 +5336,18 @@ function renderSettings() {
       '<p class="subtle">' + (nySeason(new Date())
         ? "Только пока идут эти дни. Снимает снег и гирлянду до 14 января. В следующий сезон тема снова включится сама."
         : "Сейчас не 25 декабря — 14 января. Пункт серый и не нажимается. Откроется сам в эти дни.") + "</p>" +
+    "</section>" +
+    '<section class="set-card" data-tour="set-bday">' +
+      '<p class="set-head">' + setIco('<circle cx="12" cy="12" r="8"/><path d="M12 8v4l3 2"/>') + "День рождения Юрца</p>" +
+      '<p class="subtle">Только 15 января. Шары, бутылки, просроченный кефир, коробки и ворон вместо гирлянды. Тема оформления не трогается. Для проверки можно включить в любой день.</p>' +
+      '<button type="button" class="set-switch" id="bday-any" role="switch" aria-checked="' + (bdayAny() ? "true" : "false") + '">' +
+        "<span>В любой день</span><span class="pill" + (bdayAny() ? " on" : "") + '">' + (bdayAny() ? "включено" : "выключено") + "</span></button>" +
+      '<p class="subtle">Ручное включение вне 15 января. В сам день тема загорается сама, этот пункт на него не влияет.</p>' +
+      '<button type="button" class="set-switch' + (bdaySeason(new Date()) ? "" : " is-dim") + '" id="bday-mute" role="switch" aria-checked="' + (bdayMute() ? "true" : "false") + '"' + (bdaySeason(new Date()) ? "" : " disabled") + ' aria-disabled="' + (bdaySeason(new Date()) ? "false" : "true") + '">' +
+        "<span>Выключить 15 января</span><span class="pill" + (bdayMute() ? " on" : "") + '">' + (bdaySeason(new Date()) ? (bdayMute() ? "включено" : "выключено") : "недоступно") + "</span></button>" +
+      '<p class="subtle">' + (bdaySeason(new Date())
+        ? "Только в этот день. Снимает шары и ворона. В следующий год снова включится сама."
+        : "Сейчас не 15 января. Пункт серый. Откроется сам в этот день.") + "</p>" +
     "</section>" +
     fontCardHtml() +
     postcardSettingsHtml() +
@@ -5383,6 +5492,7 @@ function renderSettings() {
       '<p class="subtle" id="notes-perm" style="text-align:center;margin-top:8px">' + notesPermText(notesPermNow()) + "</p>" +
       notesLane("day", "Двор", "Один стук: то про сборник, то про игру. Выключишь своё время — стук через сутки после прошлого.", true) +
       notesLane("upd", "Обновления", "В выбранный час телефон проверяет GitHub. Если версия новее — придёт стук.", false) +
+      notesLane("ann", "Важные объявления", "В полночь 1 января — «С Новым годом». 15 января в 12:00 — «С днём рождения, Юрец». Канал отдельный.", false) +
       '<button type="button" class="set-switch" id="notes-boot" role="switch" aria-checked="' + (notesBootOn() ? "true" : "false") + '">' +
         "<span>Проверять обновления при запуске</span><span class=\"pill" + (notesBootOn() ? " on" : "") + '">' + (notesBootOn() ? "включено" : "выключено") + "</span></button>" +
       '<p class="subtle">Если выключить, при открытии сборника GitHub не спрашивается. Суточный стук канала «Обновления» остаётся.</p>' +
@@ -5392,7 +5502,8 @@ function renderSettings() {
         notesLane("dev", "Разработка в Grok", "Тот же чат, что кнопка «Разработка в Grok» в админке. Канал по умолчанию выключен.", false, true) +
         notesLane("gem", "Разработка в Gemini", "Тап откроет приложение Gemini. Пока без конкретного чата. Час и дата не связаны с Grok. Канал по умолчанию выключен.", false, true)
       : "") +
-      '<button type="button" class="btn wide gold" id="notes-test" style="margin-top:16px">Проверить все уведомления</button>' : "") +
+      '<button type="button" class="btn wide gold" id="notes-test" style="margin-top:16px">Проверить все уведомления</button>' +
+      '<button type="button" class="btn wide off" id="notes-test-ann" style="margin-top:8px">Проверить важные объявления</button>' : "") +
       (notesNote ? '<p class="bak-note">' + esc(notesNote) + "</p>" : "") +
     "</section>" +
     '<section class="set-card">' +
@@ -5941,6 +6052,8 @@ function bindSettings() {
   on($("#theme-system"), "click", function () { setTheme("system"); paint(); });
   on($("#ny-any"), "click", function () { toggleNyAny(); paint(); });
   on($("#ny-mute"), "click", function () { toggleNyMute(); paint(); });
+  on($("#bday-any"), "click", function () { toggleBdayAny(); paint(); });
+  on($("#bday-mute"), "click", function () { toggleBdayMute(); paint(); });
   bindFontCard();
   bindPostcard();
   bindSettingsSearch();
@@ -5987,6 +6100,10 @@ function bindSettings() {
   });
   on($("#notes-test"), "click", function () {
     notesNote = notesHint(notesRun("all"));
+    paint();
+  });
+  on($("#notes-test-ann"), "click", function () {
+    notesNote = notesHint(notesRun("ann"));
     paint();
   });
   // noteKeep: Внутри bindSettings: переносит дату канала, чтобы переключатель её не стёр.
@@ -11252,11 +11369,11 @@ var TOUR_STEPS = [
   { id: "zash", path: "/zashkvary", target: "zash-board", title: "Зашквары", text: "Медали. Часть за подвиг, часть за то, что просто ткнул не туда. Закрытая показывает подсказку, открытая — картинку, ор и дату. Двор выдаёт сам, руками список не отмечают. Если кнопки внизу нет — вход через «Инфо»." },
   { id: "chat", path: "/chat", target: "chat-box", title: "Юрец AI", text: "Пишешь — орёт в ответ. Есть «Разговор» и «SMS-ки». Чипы подставляют готовый вопрос. Шаринг сохраняет переписку. По умолчанию чат сгорает, когда закрыл сборник: хранение включается в настройках. Кнопку чата можно убрать сверху или снизу." },
   { id: "info", path: "/about", target: "about-links", title: "Инфо", text: "Канал, донат, журнал версий, идеи, паспорт и зашквары. Название саги можно потыкать — двор это замечает, но не говорит, сколько раз. Иконку приложения и подпись ярлыка меняют в настройках." },
-  { id: "set-find", path: "/settings", target: "set-search", title: "Поиск настроек", text: "Настроек много. Поле сверху прячет карточки, в которых нет твоих слов. «Ё» и «е» для него одно и то же. Несколько слов ищутся сразу все." },
-  { id: "set-look", path: "/settings", target: "set-theme", title: "Тема и шрифт", text: "Светлая, тёмная, чёрная, сепия или как в системе. Ниже — размер и стиль шрифта в читалке: стандартный, системный или один из обычных. Солнце в шапке крутит тему, не заходя сюда." },
-  { id: "set-post", path: "/settings", target: "set-post", title: "Открытка", text: "Шрифт, свой текст или цитата дня, чья картинка, JPG или PNG, папка в галерее. Можно выключить совсем. Фон и узор — случайные каждый раз или закреплённые. PNG тяжелее, JPG надёжнее." },
-  { id: "set-dock", path: "/settings", target: "set-dock", title: "Нижнее меню и быт", text: "Закладки, цитатник, зашквары и инфо можно убрать из нижнего ряда. По умолчанию цитатник и закладки спрятаны: цитатник всё равно открывается с цитаты дня, закладка ставится в рассказе. Рядом лежат звук, вибрация, «не гасить экран», полоса в тексте, виджет на стол и справка двора — файл, которым двор переезжает на другой телефон." },
-  { id: "medal", path: "/settings", target: "set-tour", title: "Медаль двора", text: "Обучение само больше не вылезет. Ещё раз — эта кнопка. Раз дошёл до конца, а не смахнул, двор выдаёт зашквар «Экскурсия». Он уже твой." }
+  { id: "set-find", path: "/settings", target: "set-search", bare: true, title: "Поиск настроек", text: "Настроек много. Поле сверху прячет карточки, в которых нет твоих слов. «Ё» и «е» для него одно и то же. Несколько слов ищутся сразу все." },
+  { id: "set-look", path: "/settings", target: "set-theme", bare: true, title: "Тема и шрифт", text: "Светлая, тёмная, чёрная, сепия или как в системе. Ниже — размер и стиль шрифта в читалке: стандартный, системный или один из обычных. Солнце в шапке крутит тему, не заходя сюда." },
+  { id: "set-post", path: "/settings", target: "set-post", bare: true, title: "Открытка", text: "Шрифт, свой текст или цитата дня, чья картинка, JPG или PNG, папка в галерее. Можно выключить совсем. Фон и узор — случайные каждый раз или закреплённые. PNG тяжелее, JPG надёжнее." },
+  { id: "set-dock", path: "/settings", target: "set-dock", bare: true, title: "Нижнее меню и быт", text: "Закладки, цитатник, зашквары и инфо можно убрать из нижнего ряда. По умолчанию цитатник и закладки спрятаны: цитатник всё равно открывается с цитаты дня, закладка ставится в рассказе. Рядом лежат звук, вибрация, «не гасить экран», полоса в тексте, виджет на стол и справка двора — файл, которым двор переезжает на другой телефон." },
+  { id: "medal", path: "/settings", target: "set-tour", bare: true, title: "Медаль двора", text: "Обучение само больше не вылезет. Ещё раз — эта кнопка. Раз дошёл до конца, а не смахнул, двор выдаёт зашквар «Экскурсия». Он уже твой." }
 ];
 
 
@@ -11407,7 +11524,7 @@ function drawTour() {
   }
   tourFocus(el);
   el = cur.target ? document.querySelector('[data-tour="' + cur.target + '"]') : null;
-  var hole = tourHole(el);
+  var hole = (cur && cur.bare) ? null : tourHole(el);
   var last = tourIdx >= TOUR_STEPS.length - 1;
   var root = document.getElementById("tour-root");
   if (!root) {
@@ -11732,6 +11849,7 @@ function boot() {
   }
   applyTheme();
   applyNy();
+  applyBday();
   syncNotesFlags();
   pushNotesPlan(readNotesPlan());
   peekNotesUpdate();

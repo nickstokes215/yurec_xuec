@@ -3245,6 +3245,48 @@ html[data-wide="1"] .av-diffs {
   padding: 4px 3px;
   font-size: 11px;
 }
+
+/* Обычный экран: кнопки читов снизу, под полем, чтобы нажать можно было. Складной data-wide=1 не трогаем. */
+html:not([data-wide="1"]) .av-shell.is-match {
+  display: flex;
+  flex-direction: column;
+}
+html:not([data-wide="1"]) .av-shell.is-match > .av-stage {
+  flex: 1 1 auto;
+  min-height: 0;
+}
+html:not([data-wide="1"]) .av-shell.is-match > .av-rail {
+  position: static !important;
+  top: auto !important;
+  right: auto !important;
+  left: auto !important;
+  bottom: auto !important;
+  display: flex;
+  flex-direction: column;
+  order: 5;
+  width: 100%;
+  max-height: none;
+  margin: 6px 0 0;
+  padding: 4px 0 2px;
+  overflow: visible;
+  pointer-events: auto;
+  z-index: 12;
+  flex-shrink: 0;
+  background: transparent;
+}
+html:not([data-wide="1"]) .av-shell.is-match:not(.has-side) > .av-rail { display: none !important; }
+html:not([data-wide="1"]) .av-shell.is-match .av-rail .av-gods:not([hidden]),
+html:not([data-wide="1"]) .av-shell.is-match .av-rail .ark-kit:not([hidden]) {
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  width: 100%;
+  gap: 6px;
+  padding: 2px 0 4px;
+}
+html:not([data-wide="1"]) .av-shell.is-match .av-rail .av-god {
+  min-height: 40px;
+  padding: 6px 4px;
+  font-size: 12px;
+}
 html[data-wide="1"] .av-shell.is-match {
   display: grid;
   flex: 1;
@@ -4593,3 +4635,45 @@ html[data-theme="eink"] .ny-boom { animation: none; opacity: 0; }
 
 
 
+
+/* День рождения Юрца. Только 15 января или ручной «В любой день». Шары, ворон, бутылки, коробки. */
+.bday-layer { position: fixed; inset: 0; z-index: 23; pointer-events: none; }
+.bday-balloons {
+  position: absolute; top: 18px; left: 0; right: 0; height: 80px;
+  display: flex; justify-content: space-around; align-items: flex-end;
+}
+.bday-balloon {
+  width: 18px; height: 22px; border-radius: 50% 50% 50% 50% / 60% 60% 40% 40%;
+  display: block; animation: bday-float 4.2s ease-in-out infinite;
+  box-shadow: inset -2px -3px 0 rgba(0,0,0,0.12);
+}
+.bday-balloon::after {
+  content: ""; position: absolute; bottom: -10px; left: 7px;
+  width: 1px; height: 12px; background: rgba(0,0,0,0.25);
+}
+.bday-raven {
+  pointer-events: auto; position: absolute; right: 14px; top: 42px;
+  font-size: 28px; background: transparent; border: 0; padding: 0;
+  animation: bday-fly 8s linear infinite;
+  filter: drop-shadow(0 2px 3px rgba(0,0,0,0.4));
+}
+.bday-bottles {
+  position: absolute; left: 12px;
+  bottom: calc(68px + env(safe-area-inset-bottom));
+  font-size: 22px; display: flex; gap: 4px;
+}
+.bday-boxes {
+  position: absolute; right: 10px;
+  bottom: calc(68px + env(safe-area-inset-bottom));
+  font-size: 20px; display: flex; gap: 3px;
+}
+body.av-nodock .bday-layer { display: none; }
+@keyframes bday-float {
+  0%, 100% { transform: translateY(0); }
+  50% { transform: translateY(-8px); }
+}
+@keyframes bday-fly {
+  0% { transform: translateX(0) rotate(0deg); }
+  50% { transform: translateX(-40px) rotate(-8deg); }
+  100% { transform: translateX(0) rotate(0deg); }
+}

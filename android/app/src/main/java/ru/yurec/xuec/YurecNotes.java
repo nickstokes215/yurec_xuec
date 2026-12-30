@@ -32,10 +32,12 @@ public class YurecNotes {
     private static final String CH_DAY = "yurec_daily";
     private static final String CH_DEV = "yurec_dev";
     private static final String CH_GEM = "yurec_gem";
+    private static final String CH_ANN = "yurec_announce";
     private static final String ACTION_DAILY = "ru.yurec.xuec.NOTES_DAILY";
     private static final String ACTION_DEV = "ru.yurec.xuec.NOTES_DEV";
     private static final String ACTION_GEM = "ru.yurec.xuec.NOTES_GEM";
     private static final String ACTION_UPD = "ru.yurec.xuec.NOTES_UPD";
+    private static final String ACTION_ANN = "ru.yurec.xuec.NOTES_ANN";
     private static final long DAY = 24L * 60L * 60L * 1000L;
     private static final String LATEST = "https://api.github.com/repos/nickstokes215/yurec_xuec/releases/latest";
     private static final String GEM_URL = "https://gemini.google.com";
@@ -148,6 +150,11 @@ public class YurecNotes {
             String[] day = LINES[0];
             post(ctx, CH_DAY, 702, day[0], day[1], day[2]);
         }
+        if (open || "ann".equals(kind)) {
+            post(ctx, CH_ANN, 705, "Проверка: важные объявления",
+                "Так выглядит канал «Важные объявления». Настоящие стуки: в полночь 1 января и 15 января в полдень.",
+                "/");
+        }
         if (!devOk(ctx)) {
             dropDevNotes(ctx);
             if ("dev".equals(kind) || "gem".equals(kind)) return "locked";
@@ -172,6 +179,7 @@ public class YurecNotes {
             scheduleChan(ctx, "dev", ACTION_DEV, 82, false);
             scheduleChan(ctx, "gem", ACTION_GEM, 84, false);
             scheduleChan(ctx, "upd", ACTION_UPD, 83, false);
+            scheduleAnn(ctx);
             return;
         }
         ensureChannels(ctx);
@@ -182,6 +190,7 @@ public class YurecNotes {
         scheduleChan(ctx, "dev", ACTION_DEV, 82, false);
         scheduleChan(ctx, "gem", ACTION_GEM, 84, false);
         scheduleChan(ctx, "upd", ACTION_UPD, 83, false);
+        scheduleAnn(ctx);
         if (bootOn(ctx) && chanOn(ctx, "upd", true)) checkUpdate(ctx);
     }
 
@@ -203,6 +212,7 @@ public class YurecNotes {
             scheduleChan(ctx, "dev", ACTION_DEV, 82, false);
             scheduleChan(ctx, "gem", ACTION_GEM, 84, false);
             scheduleChan(ctx, "upd", ACTION_UPD, 83, false);
+            scheduleAnn(ctx);
         }
     }
 
@@ -577,6 +587,10 @@ public class YurecNotes {
         NotificationChannel upd = new NotificationChannel(CH_UPD, "Обновления", NotificationManager.IMPORTANCE_DEFAULT);
         upd.setDescription("Новая сборка на GitHub. Скачать можно с официального источника автора.");
         nm.createNotificationChannel(upd);
+        NotificationChannel ann = new NotificationChannel(CH_ANN, "Важные объявления", NotificationManager.IMPORTANCE_DEFAULT);
+        ann.setDescription("С Новым годом в полночь 1 января и с днём рождения Юрца 15 января в полдень.");
+        ann.enableVibration(false);
+        nm.createNotificationChannel(ann);
         if (!devOk(ctx)) {
             dropDevNotes(ctx);
             return;
@@ -669,6 +683,42 @@ public class YurecNotes {
         return ctx.getSharedPreferences(PREF, Context.MODE_PRIVATE);
     }
 
+
+    private static void scheduleAnn(Context ctx) {
+        if (ctx == null || !masterOn(ctx) || !chanOn(ctx, "ann", true)) return;
+        PendingIntent pi = pingIntent(ctx, ACTION_ANN, 85);
+        try {
+            AlarmManager am = (AlarmManager) ctx.getSystemService(Context.ALARM_SERVICE);
+            if (am == null) return;
+            am.cancel(pi);
+            long when = nextAnnounce();
+            if (when <= 0L) return;
+            if (Build.VERSION.SDK_INT >= 23) am.setAndAllowWhileIdle(AlarmManager.RTC, when, pi);
+            else am.set(AlarmManager.RTC, when, pi);
+        } catch (Exception ignored) {}
+    }
+
+    private static long nextAnnounce() {
+        Calendar now = Calendar.getInstance();
+        int year = now.get(Calendar.YEAR);
+        // Jan 1 00:00
+        Calendar ny = Calendar.getInstance();
+        ny.set(year, Calendar.JANUARY, 1, 0, 0, 0);
+        ny.set(Calendar.MILLISECOND, 0);
+        // Jan 15 12:00
+        Calendar bd = Calendar.getInstance();
+        bd.set(year, Calendar.JANUARY, 15, 12, 0, 0);
+        bd.set(Calendar.MILLISECOND, 0);
+        long nym = ny.getTimeInMillis();
+        long bdm = bd.getTimeInMillis();
+        long nowm = now.getTimeInMillis() + 15000L;
+        if (nym > nowm) return nym;
+        if (bdm > nowm) return bdm;
+        // next year NY
+        ny.set(Calendar.YEAR, year + 1);
+        return ny.getTimeInMillis();
+    }
+
     public static class Ping extends BroadcastReceiver {
         @Override
         public void onReceive(Context ctx, Intent intent) {
@@ -702,6 +752,22 @@ public class YurecNotes {
                 if (chanOn(ctx, "upd", true)) checkUpdate(ctx);
                 reroll(ctx, "upd");
                 scheduleChan(ctx, "upd", ACTION_UPD, 83, true);
+            } else if (ACTION_ANN.equals(action)) {
+                if (chanOn(ctx, "ann", true)) {
+                    Calendar c = Calendar.getInstance();
+                    int m = c.get(Calendar.MONTH);
+                    int d = c.get(Calendar.DAY_OF_MONTH);
+                    if (m == Calendar.JANUARY && d == 1) {
+                        post(ctx, CH_ANN, 740, "С Новым годом, Шотман!",
+                            "Юрец уже орёт. Рюмка на месте, ёлка подождёт. Заходи во двор.",
+                            "/");
+                    } else if (m == Calendar.JANUARY && d == 15) {
+                        post(ctx, CH_ANN, 741, "С днём рождения, Юрец!",
+                            "15 января. Шары, кефир, ворон вместо гирлянды. Двор поздравляет.",
+                            "/");
+                    }
+                }
+                scheduleAnn(ctx);
             }
         }
     }
@@ -717,6 +783,7 @@ public class YurecNotes {
             scheduleChan(ctx, "dev", ACTION_DEV, 82, false);
             scheduleChan(ctx, "gem", ACTION_GEM, 84, false);
             scheduleChan(ctx, "upd", ACTION_UPD, 83, false);
+            scheduleAnn(ctx);
         }
     }
 }
