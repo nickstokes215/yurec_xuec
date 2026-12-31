@@ -1890,6 +1890,61 @@ function applyBday() {
     if (bdaySeason(new Date()) && bdayOn()) noteAchFlag("bdayin");
   } catch (e) {}
 }
+
+// Праздничные сценки Нового года и Дня рождения.
+// Просмотр всех новогодних даёт медаль. Приветствие с фото показывается один раз после принятия истории.
+var NY_ANIMS = [
+  { id: "tree", title: "Новогодняя ёлка", text: "Ёлка в углу. Иголка уже в пальце, но медаль ещё нет.", emoji: "🎄" },
+  { id: "cake", title: "Праздничный торт", text: "Свечи горят. Юрец орёт, что торт из кефира, но все делают вид, что не слышат.", emoji: "🎂" },
+  { id: "olivie", title: "Салат Оливье", text: "Горошек, картошка, майонез. Гоша уже смотрит, кто сколько положил.", emoji: "🥗" },
+  { id: "speech", title: "Новогодняя речь", text: "Телевизор орёт. Юрец орёт громче. Президент уже закончил, двор ещё нет.", emoji: "📺" },
+  { id: "salute", title: "Салют над Шотманом", text: "В небе цветное. Соседи уже стучат. Юрец говорит — это погоны.", emoji: "🎆" },
+  { id: "champagne", title: "Путинка в полночь", text: "Пробка улетела. Рюмка не ждала. С Новым годом, Шотман.", emoji: "🍾" }
+];
+var BDAY_ANIMS = [
+  { id: "bdaycake", title: "Торт на Шотмана", text: "Свечи кривые, кефир просрочен, но двор поёт. С днём рождения, Юрец.", emoji: "🎂" },
+  { id: "bdayraven", title: "Ворон с подарком", text: "Гоша принёс коробку. Внутри кефир. Юрец орёт, что так и надо.", emoji: "🦅" }
+];
+function nyAnimsSeen() {
+  try { return JSON.parse(localStorage.getItem("yurec-ny-anims") || "[]"); } catch (e) { return []; }
+}
+function markNyAnim(id) {
+  var seen = nyAnimsSeen();
+  if (seen.indexOf(id) < 0) seen.push(id);
+  try { localStorage.setItem("yurec-ny-anims", JSON.stringify(seen)); } catch (e) {}
+  if (seen.length >= NY_ANIMS.length) {
+    try { noteAchFlag("nyallanim"); } catch (e2) {}
+  }
+}
+function showHolidayAnim(list, id) {
+  var item = null, i;
+  for (i = 0; i < list.length; i++) if (list[i].id === id) item = list[i];
+  if (!item) return;
+  var root = document.createElement("div");
+  root.className = "holiday-anim";
+  root.innerHTML = '<div class="ha-scene">' + item.emoji + '</div><h3>' + esc(item.title) + '</h3><p>' + esc(item.text) + '</p><button type="button" class="btn wide gold" id="ha-close">Закрыть</button>';
+  document.body.appendChild(root);
+  try { lockModal(true); } catch (e) {}
+  document.getElementById("ha-close").onclick = function () {
+    if (root.parentNode) root.parentNode.removeChild(root);
+    try { lockModal(false); } catch (e2) {}
+  };
+  if (list === NY_ANIMS) markNyAnim(id);
+}
+function showNyGreeting() {
+  if (document.getElementById("ny-greeting")) return;
+  var root = document.createElement("div");
+  root.id = "ny-greeting";
+  root.className = "ny-greeting";
+  root.innerHTML = '<img src="ny-greeting.jpg" alt="С Новым годом" /><div class="ny-greet-text">С НОВЫМ ГОДОМ</div><button type="button" class="btn wide gold" id="ny-greet-ok">Во двор</button>';
+  document.body.appendChild(root);
+  try { lockModal(true); } catch (e) {}
+  document.getElementById("ny-greet-ok").onclick = function () {
+    if (root.parentNode) root.parentNode.removeChild(root);
+    try { lockModal(false); } catch (e2) {}
+    try { noteAchFlag("nyprivet"); } catch (e3) {}
+  };
+}
 // nyHintAny: Подпись под «В любой день». Сезон этим пунктом не выключается.
 function nyHintAny() {
   if (nyAny() && !nySeason(new Date())) return "Включено руками. Праздник горит и вне календаря.";
@@ -5336,6 +5391,10 @@ function renderSettings() {
       '<p class="subtle">' + (nySeason(new Date())
         ? "Только пока идут эти дни. Снимает снег и гирлянду до 14 января. В следующий сезон тема снова включится сама."
         : "Сейчас не 25 декабря — 14 января. Пункт серый и не нажимается. Откроется сам в эти дни.") + "</p>" +
+      '<p class="subtle" style="margin-top:10px">Сценки Нового года. Посмотри все — двор выдаст зашквар.</p>' +
+      '<div style="display:flex;flex-wrap:wrap;gap:6px;margin-top:6px">' +
+        NY_ANIMS.map(function(a){ return '<button type="button" class="btn off" data-ny-anim="'+a.id+'">'+a.title+'</button>'; }).join("") +
+      '</div>' +
     "</section>" +
     '<section class="set-card" data-tour="set-bday">' +
       '<p class="set-head">' + setIco('<circle cx="12" cy="12" r="8"/><path d="M12 8v4l3 2"/>') + "День рождения Юрца</p>" +
@@ -5348,6 +5407,10 @@ function renderSettings() {
       '<p class="subtle">' + (bdaySeason(new Date())
         ? "Только в этот день. Снимает шары и ворона. В следующий год снова включится сама."
         : "Сейчас не 15 января. Пункт серый. Откроется сам в этот день.") + "</p>" +
+      '<p class="subtle" style="margin-top:10px">Сценки Дня рождения.</p>' +
+      '<div style="display:flex;flex-wrap:wrap;gap:6px;margin-top:6px">' +
+        BDAY_ANIMS.map(function(a){ return '<button type="button" class="btn off" data-bday-anim="'+a.id+'">'+a.title+'</button>'; }).join("") +
+      '</div>' +
     "</section>" +
     fontCardHtml() +
     postcardSettingsHtml() +
@@ -6054,6 +6117,12 @@ function bindSettings() {
   on($("#ny-mute"), "click", function () { toggleNyMute(); paint(); });
   on($("#bday-any"), "click", function () { toggleBdayAny(); paint(); });
   on($("#bday-mute"), "click", function () { toggleBdayMute(); paint(); });
+  document.querySelectorAll("[data-ny-anim]").forEach(function(btn){
+    btn.onclick = function(){ showHolidayAnim(NY_ANIMS, btn.getAttribute("data-ny-anim")); };
+  });
+  document.querySelectorAll("[data-bday-anim]").forEach(function(btn){
+    btn.onclick = function(){ showHolidayAnim(BDAY_ANIMS, btn.getAttribute("data-bday-anim")); };
+  });
   bindFontCard();
   bindPostcard();
   bindSettingsSearch();
@@ -11622,7 +11691,17 @@ function showNews() {
   try { lockModal(true); } catch (eLock) {}
   var ok = document.getElementById("news-ok");
   var all = document.getElementById("news-all");
-  if (ok) ok.onclick = function () { markNews(); closeNews(); };
+  if (ok) ok.onclick = function () {
+    markNews();
+    closeNews();
+    try {
+      var ver = (APP && APP.version) || "";
+      if (ver === "2.05" && !localStorage.getItem("yurec-ny-greet-shown")) {
+        localStorage.setItem("yurec-ny-greet-shown", "1");
+        window.setTimeout(showNyGreeting, 300);
+      }
+    } catch (eG) {}
+  };
   if (all) all.onclick = function () { markNews(); closeNews(); go("/changelog"); };
 }
 // maybeNews: Показывает новость, если версия ещё не в NEWS_KEY. Экскурсия важнее и помечает новость сама.

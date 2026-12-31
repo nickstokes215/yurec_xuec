@@ -4677,3 +4677,37 @@ body.av-nodock .bday-layer { display: none; }
   50% { transform: translateX(-40px) rotate(-8deg); }
   100% { transform: translateX(0) rotate(0deg); }
 }
+
+/* Приветствие Нового года: фото + надпись после принятия истории */
+.ny-greeting {
+  position: fixed; inset: 0; z-index: 80;
+  background: #0a0c10;
+  display: flex; flex-direction: column; align-items: center; justify-content: center;
+  animation: ny-greet-in 0.8s ease-out;
+}
+.ny-greeting img {
+  max-width: 92vw; max-height: 62vh; object-fit: contain;
+  border-radius: 16px; box-shadow: 0 8px 40px rgba(0,0,0,0.6);
+  animation: ny-greet-zoom 1.2s ease-out;
+}
+.ny-greeting .ny-greet-text {
+  margin-top: 18px; font-size: 1.8rem; font-weight: 800; letter-spacing: 0.08em;
+  color: #e8c547; text-shadow: 0 2px 12px rgba(232,197,71,0.5);
+  animation: ny-greet-text 1s ease-out 0.4s both;
+}
+.ny-greeting .btn { margin-top: 16px; }
+@keyframes ny-greet-in { from { opacity: 0; } to { opacity: 1; } }
+@keyframes ny-greet-zoom { from { transform: scale(0.92); opacity: 0.6; } to { transform: scale(1); opacity: 1; } }
+@keyframes ny-greet-text { from { transform: translateY(12px); opacity: 0; } to { transform: none; opacity: 1; } }
+
+/* Праздничные сценки */
+.holiday-anim {
+  position: fixed; inset: 0; z-index: 75;
+  background: rgba(10,12,16,0.92);
+  display: flex; flex-direction: column; align-items: center; justify-content: center;
+  color: #f4e4a1; text-align: center; padding: 20px;
+}
+.holiday-anim .ha-scene { font-size: 4rem; margin-bottom: 12px; animation: ha-pop 0.6s ease-out; }
+.holiday-anim h3 { margin: 0 0 8px; font-size: 1.4rem; }
+.holiday-anim p { max-width: 320px; margin: 0 0 16px; opacity: 0.85; }
+@keyframes ha-pop { from { transform: scale(0.4); opacity: 0; } to { transform: scale(1); opacity: 1; } }
