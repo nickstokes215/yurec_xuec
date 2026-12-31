@@ -5341,10 +5341,10 @@ function renderSettings() {
       '<p class="set-head">' + setIco('<circle cx="12" cy="12" r="8"/><path d="M12 8v4l3 2"/>') + "День рождения Юрца</p>" +
       '<p class="subtle">Только 15 января. Шары, бутылки, просроченный кефир, коробки и ворон вместо гирлянды. Тема оформления не трогается. Для проверки можно включить в любой день.</p>' +
       '<button type="button" class="set-switch" id="bday-any" role="switch" aria-checked="' + (bdayAny() ? "true" : "false") + '">' +
-        "<span>В любой день</span><span class="pill" + (bdayAny() ? " on" : "") + '">' + (bdayAny() ? "включено" : "выключено") + "</span></button>" +
+        "<span>В любой день</span><span class=\"pill" + (bdayAny() ? " on" : "") + '">' + (bdayAny() ? "включено" : "выключено") + "</span></button>" +
       '<p class="subtle">Ручное включение вне 15 января. В сам день тема загорается сама, этот пункт на него не влияет.</p>' +
       '<button type="button" class="set-switch' + (bdaySeason(new Date()) ? "" : " is-dim") + '" id="bday-mute" role="switch" aria-checked="' + (bdayMute() ? "true" : "false") + '"' + (bdaySeason(new Date()) ? "" : " disabled") + ' aria-disabled="' + (bdaySeason(new Date()) ? "false" : "true") + '">' +
-        "<span>Выключить 15 января</span><span class="pill" + (bdayMute() ? " on" : "") + '">' + (bdaySeason(new Date()) ? (bdayMute() ? "включено" : "выключено") : "недоступно") + "</span></button>" +
+        "<span>Выключить 15 января</span><span class=\"pill" + (bdayMute() ? " on" : "") + '">' + (bdaySeason(new Date()) ? (bdayMute() ? "включено" : "выключено") : "недоступно") + "</span></button>" +
       '<p class="subtle">' + (bdaySeason(new Date())
         ? "Только в этот день. Снимает шары и ворона. В следующий год снова включится сама."
         : "Сейчас не 15 января. Пункт серый. Откроется сам в этот день.") + "</p>" +
