@@ -1558,6 +1558,9 @@ function shell(inner, active, mediaCat, flags) {
       '<a href="#/videos/songs" class="' + onMedia("songs") + '" aria-label="Песни">' +
         navIco('<path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/>') +
         "<span>Песни</span></a>" +
+      '<a href="#/videos/cards" class="' + onMedia("cards") + '" aria-label="Открытки">' +
+        navIco('<path d="M4 4h16v16H4z"/><path d="M4 8h16"/><circle cx="8" cy="12" r="1.5"/>') +
+        "<span>Открытки</span></a>" +
       '<a href="#/videos/press" class="' + onMedia("press") + '" aria-label="Газета">' +
         navIco('<path d="M4 22h16a2 2 0 0 0 2-2V4a2 2 0 0 0-2-2H8a2 2 0 0 0-2 2v16a2 2 0 0 1-2 2Zm0 0a2 2 0 0 1-2-2v-9c0-1.1.9-2 2-2h2"/><path d="M18 14h-8M15 18h-5M10 6h8v4h-8V6Z"/>') +
         "<span>Газета</span></a>" +
@@ -2076,6 +2079,77 @@ function maybeShout() {
   });
   var timer = setTimeout(function () { if (b.parentNode) b.parentNode.removeChild(b); }, 10000);
   document.body.appendChild(b);
+}
+
+// Праздничные открытки. Массив: id, title, showOn (MM-DD), image, text, medal.
+// Автопоказ только в свой день. Ручной просмотр в Медиа → Открытки выдаёт медаль в любой день.
+var POSTCARDS = [
+  {
+    id: "ny31",
+    title: "С Новым годом, Шотман",
+    showOn: "12-31",
+    image: "ny-greeting.jpg",
+    medal: "nyprivet",
+    text: "Юрец за новогодним столом. Ворон на плече, Путинка в руке, овощи с помойки уже в тазу. Двор открылся, ор пошёл. С Новым годом, Шотман. Ёлка подождёт, рюмка нет."
+  },
+  {
+    id: "nyjan1",
+    title: "Чокнулся с вороном",
+    showOn: "01-01",
+    image: "postcards/ny-jan1.jpg",
+    medal: "nyjan1",
+    text: "Юрец затарился овощами с помойки ещё вчера и сегодня на полном серьёзе пытается чокнуться «Ревэлом» с вороном на своём плече. На столе вместо нормального оливье грустят гнилые картошка, свёкла и капуста. С облезлой ёлки сыплются последние иголки, советский ковёр держит на себе остатки новогоднего чуда, а Гоша смотрит на бутылку так, будто уже всё понял. С Новым годом, Шотман. Рюмка не ждала, ворон тоже."
+  }
+];
+function postcardById(id) {
+  var i;
+  for (i = 0; i < POSTCARDS.length; i++) if (POSTCARDS[i].id === id) return POSTCARDS[i];
+  return null;
+}
+function todayMMDD() {
+  var d = new Date();
+  var m = d.getMonth() + 1, day = d.getDate();
+  return (m < 10 ? "0" : "") + m + "-" + (day < 10 ? "0" : "") + day;
+}
+function postcardShown(id) {
+  try { return localStorage.getItem("yurec-pc-shown-" + id) === "1"; } catch (e) { return false; }
+}
+function markPostcardShown(id) {
+  try { localStorage.setItem("yurec-pc-shown-" + id, "1"); } catch (e) {}
+}
+// awardPostcardMedal: Выдаёт медаль открытки, если ещё не было. Дубли не ставит.
+function awardPostcardMedal(pc) {
+  if (!pc || !pc.medal) return;
+  try { noteAchFlag(pc.medal); } catch (e) {}
+}
+function showPostcard(pc, fromAuto) {
+  if (!pc || document.getElementById("pc-root")) return;
+  if (fromAuto) markPostcardShown(pc.id);
+  awardPostcardMedal(pc);
+  var root = document.createElement("div");
+  root.id = "pc-root";
+  root.className = "ny-greeting";
+  root.innerHTML = '<img src="' + esc(pc.image) + '" alt="' + esc(pc.title) + '" />' +
+    '<div class="ny-greet-text">' + esc(pc.title) + '</div>' +
+    '<p class="subtle" style="max-width:340px;margin:8px 16px;text-align:center;color:#e8d9b0">' + esc(pc.text) + '</p>' +
+    '<button type="button" class="btn wide gold" id="pc-ok">Во двор</button>';
+  document.body.appendChild(root);
+  try { lockModal(true); } catch (e) {}
+  document.getElementById("pc-ok").onclick = function () {
+    if (root.parentNode) root.parentNode.removeChild(root);
+    try { lockModal(false); } catch (e2) {}
+  };
+}
+function maybeShowPostcard() {
+  var today = todayMMDD();
+  var i, pc;
+  for (i = 0; i < POSTCARDS.length; i++) {
+    pc = POSTCARDS[i];
+    if (pc.showOn === today && !postcardShown(pc.id)) {
+      window.setTimeout(function () { showPostcard(pc, true); }, 600);
+      return;
+    }
+  }
 }
 // readPostcard: Настройки открытки из yurec-postcard: шрифт, текст, фото, формат, путь. Дыры заполняет сама.
 function readPostcard() {
@@ -3299,6 +3373,7 @@ function mediaCats() {
     { id: "video", kind: "episode", label: "Видео", kicker: "Радуга", image: "media/tile-video.jpg", hint: "серии" },
     { id: "shorts", kind: "short", label: "Shorts", kicker: "Лента", image: "media/tile-shorts.jpg", hint: "шортсы" },
     { id: "songs", kind: "song", label: "Песни", kicker: "Магнитофон", image: "media/tile-songs.jpg", hint: "песни" },
+    { id: "cards", kind: "cards", label: "Открытки", kicker: "Почта зашквара", image: "", hint: "открытки" },
     { id: "press", kind: "press", label: "Газета", kicker: "Пресса", image: "media/tile-press.jpg", hint: "выпуски" },
     { id: "call", kind: "call", label: "Звонки", kicker: "Трубка", image: "media/tile-calls.jpg", hint: "записи" },
     { id: "other", kind: "other", label: "Другое", kicker: "Альбом", image: "media/tile-other.jpg", hint: "приколы" }
@@ -3311,6 +3386,7 @@ function mediaByCat(id) {
   for (i = 0; i < cats.length; i++) if (cats[i].id === id) cat = cats[i];
   if (!cat) return list;
   if (id === "press") return PRESS.slice();
+  if (id === "cards") return POSTCARDS.slice();
   for (i = 0; i < videos.length; i++) if (videos[i].kind === cat.kind) list.push(videos[i]);
   return list;
 }
@@ -3319,6 +3395,7 @@ function ruMediaCount(n, id) {
   if (id === "video") return n === 1 ? "1 серия" : (n < 5 ? n + " серии" : n + " серий");
   if (id === "shorts") return n === 1 ? "1 шортс" : n + " шортсов";
   if (id === "songs") return n === 1 ? "1 песня" : (n < 5 ? n + " песни" : n + " песен");
+  if (id === "cards") return n === 1 ? "1 открытка" : (n < 5 ? n + " открытки" : n + " открыток");
   if (id === "press") return n === 1 ? "1 выпуск" : (n < 5 ? n + " выпуска" : n + " выпусков");
   if (id === "call") return n === 1 ? "1 звонок" : (n < 5 ? n + " звонка" : n + " звонков");
   return n === 1 ? "1 прикол" : (n < 5 ? n + " прикола" : n + " приколов");
@@ -3374,10 +3451,21 @@ function renderMediaHub() {
   for (var i = 0; i < cats.length; i++) {
     var c = cats[i];
     var n = mediaByCat(c.id).length;
-    html += '<a class="mtile" href="#/videos/' + c.id + '">' +
-      '<img src="' + esc(c.image) + '" alt="" />' +
-      '<div class="cap"><div class="kicker">' + esc(c.kicker) + "</div><b>" + esc(c.label) +
-      "</b><span>" + ruMediaCount(n, c.id) + "</span></div></a>";
+    if (c.id === "cards") {
+      html += '<a class="mtile mtile-cards" href="#/videos/cards">' +
+        '<div class="pc-cover" aria-hidden="true">' +
+          '<div class="pc-stamp">ПОЧТА<br>ЗАШКВАРА</div>' +
+          '<div class="pc-raven">🦅</div>' +
+          '<div class="pc-ring"></div>' +
+        '</div>' +
+        '<div class="cap"><div class="kicker">' + esc(c.kicker) + "</div><b>" + esc(c.label) +
+        "</b><span>Открыток: " + n + "</span></div></a>";
+    } else {
+      html += '<a class="mtile" href="#/videos/' + c.id + '">' +
+        '<img src="' + esc(c.image) + '" alt="" />' +
+        '<div class="cap"><div class="kicker">' + esc(c.kicker) + "</div><b>" + esc(c.label) +
+        "</b><span>" + ruMediaCount(n, c.id) + "</span></div></a>";
+    }
   }
   html += "</div>";
   return shell(html, "videos");
@@ -3420,6 +3508,34 @@ function renderMediaCard(v, i) {
   return html;
 }
 
+// renderPostcards: Архив открыток. Ручной просмотр выдаёт медаль в любой день.
+function renderPostcards() {
+  var html = '<div class="sticky-sort media-sort">' +
+    "<div><a class=\"back\" href=\"#/videos\">← Медиа</a>" +
+    "<h2>Открытки</h2></div>" +
+    '<p class="subtle">Праздничные открытки двора. Откроешь — медаль в зашкварах, даже если не тот день.</p></div>' +
+    '<div class="board">';
+  var i, pc;
+  for (i = 0; i < POSTCARDS.length; i++) {
+    pc = POSTCARDS[i];
+    html += '<a class="vcard" href="#/videos/cards/' + esc(pc.id) + '">' +
+      '<div class="pad"><div class="kicker">' + esc(pc.showOn) + '</div><h2>' + esc(pc.title) + '</h2></div></a>';
+  }
+  html += "</div>";
+  return shell(html, "videos", "cards");
+}
+// renderPostcardView: Одна открытка. Выдаёт медаль принудительно.
+function renderPostcardView(id) {
+  var pc = postcardById(id);
+  if (!pc) return renderPostcards();
+  awardPostcardMedal(pc);
+  var html = '<a class="back" href="#/videos/cards">← К открыткам</a>' +
+    '<p class="kicker" style="margin-top:12px">' + esc(pc.showOn) + '</p>' +
+    '<h2 style="font-size:24px;margin-top:4px">' + esc(pc.title) + '</h2>' +
+    '<img src="' + esc(pc.image) + '" alt="" style="width:100%;border-radius:16px;margin-top:12px" />' +
+    '<p class="subtle" style="margin-top:12px;line-height:1.5">' + esc(pc.text) + '</p>';
+  return shell(html, "videos", "cards");
+}
 // renderVideos: Раздел медиа по catId. Без id зовёт хаб. Сортировка и канал сверху.
 function renderVideos(catId) {
   if (!catId) return renderMediaHub();
@@ -3427,6 +3543,7 @@ function renderVideos(catId) {
   var cat = null, i;
   for (i = 0; i < cats.length; i++) if (cats[i].id === catId) cat = cats[i];
   if (!cat) return renderMediaHub();
+  if (catId === "cards") return renderPostcards();
   var list = applyMediaOrder(searchMediaList(mediaByCat(catId)));
   var ch = channelForCat(catId);
   var html = '<div class="sticky-sort media-sort">' +
@@ -11045,7 +11162,9 @@ function paint() {
     return;
   }
   var vm = r.match(/^\/videos\/([^/]+)/);
-  if (vm) { yxPut(root, renderVideos(decodeURIComponent(vm[1])), same); bindMedia(); }
+  var vmc = r.match(/^\/videos\/cards\/([^/]+)/);
+  if (vmc) { yxPut(root, renderPostcardView(decodeURIComponent(vmc[1])), same); bindMedia(); }
+  else if (vm) { yxPut(root, renderVideos(decodeURIComponent(vm[1])), same); bindMedia(); }
   else if (r.indexOf("/videos") === 0) { yxPut(root, renderVideos(), same); bindMedia(); }
   else if (r.indexOf("/press/") === 0) {
     yxPut(root, renderPressIssue(decodeURIComponent((r.split("/")[2] || "").split("?")[0])), same);
@@ -11929,6 +12048,7 @@ function boot() {
   applyTheme();
   applyNy();
   applyBday();
+  maybeShowPostcard();
   syncNotesFlags();
   pushNotesPlan(readNotesPlan());
   peekNotesUpdate();
