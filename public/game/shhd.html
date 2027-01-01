@@ -1,0 +1,1662 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <title>ШХД: Зима — Бывшая квартира Юрца • ул. Шотмана, д. 1 (58.8 м²)</title>
+  <style>
+    * { box-sizing: border-box; user-select: none; -webkit-user-select: none; margin: 0; padding: 0; }
+    html, body { width: 100%; height: 100%; overflow: hidden; background: #0d131c; font-family: 'Courier New', monospace; color: #e8e2d5; touch-action: none; }
+    #gameCanvas { display: block; width: 100%; height: 100%; }
+
+    /* Стартовый экран */
+    #overlay {
+      position: fixed; inset: 0; z-index: 50;
+      background: radial-gradient(circle at center, rgba(20, 29, 43, 0.90), rgba(8, 12, 18, 0.97));
+      display: flex; flex-direction: column; align-items: center; justify-content: center;
+      padding: 20px; text-align: center;
+    }
+    #overlay.hidden { display: none; }
+    .title-box {
+      max-width: 560px; width: 100%;
+      background: rgba(18, 24, 34, 0.94);
+      border: 2px solid #7d8b7b;
+      border-radius: 10px;
+      padding: 22px 18px;
+      box-shadow: 0 12px 38px rgba(0,0,0,0.78);
+    }
+    .title-box h1 { font-size: 21px; color: #f2d59b; letter-spacing: 1px; margin-bottom: 6px; }
+    .title-box .sub { font-size: 13px; color: #a7b8c9; margin-bottom: 12px; }
+    .title-box .hint {
+      font-size: 12px; color: #c7cfc6; line-height: 1.5; margin-bottom: 16px;
+      text-align: left; background: rgba(0,0,0,0.34); padding: 10px 12px; border-radius: 6px;
+    }
+    #startBtn {
+      display: inline-block; width: 100%; padding: 14px 18px;
+      font-size: 16px; font-weight: bold; font-family: inherit;
+      color: #111; background: linear-gradient(180deg, #f3d79c, #c89d54);
+      border: 2px solid #ffe7b8; border-radius: 8px; cursor: pointer;
+      box-shadow: 0 4px 16px rgba(243, 215, 156, 0.35);
+      transition: transform 0.12s ease;
+    }
+    #startBtn:active { transform: scale(0.98); }
+    #loadStatus { font-size: 12px; color: #9ab3c9; margin-top: 10px; min-height: 16px; }
+
+    /* Верхний HUD */
+    #hud { position: fixed; inset: 0; pointer-events: none; z-index: 20; display: none; }
+    #hud.active { display: block; }
+    #topBar {
+      position: absolute; top: 10px; left: 10px; right: 10px;
+      display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px;
+    }
+    #zoneBadge {
+      background: rgba(14, 20, 28, 0.80); border: 1px solid rgba(200, 185, 155, 0.45);
+      border-radius: 8px; padding: 6px 12px; font-size: 13px; color: #f3dfb8;
+    }
+    .hud-btns { display: flex; gap: 6px; pointer-events: auto; }
+    .hud-btn {
+      background: rgba(20, 28, 38, 0.86); color: #efe7d6;
+      border: 1px solid rgba(215, 195, 155, 0.55); border-radius: 8px;
+      padding: 8px 12px; font-size: 12px; font-family: inherit; cursor: pointer;
+    }
+    .hud-btn:active { background: rgba(70, 86, 102, 0.9); }
+
+    /* Прицел и подсказка */
+    #crosshair {
+      position: absolute; top: 50%; left: 50%; width: 6px; height: 6px;
+      margin: -3px 0 0 -3px; border-radius: 50%;
+      background: rgba(255, 244, 214, 0.85); box-shadow: 0 0 4px #000;
+    }
+    #interactPrompt {
+      position: absolute; top: 55%; left: 50%; transform: translateX(-50%);
+      background: rgba(12, 18, 26, 0.88); border: 1px solid #d7be8a;
+      border-radius: 8px; padding: 6px 12px; font-size: 13px; color: #ffe9bc;
+      display: none; white-space: nowrap;
+    }
+    #toast {
+      position: absolute; bottom: 185px; left: 50%; transform: translateX(-50%);
+      background: rgba(12, 18, 26, 0.90); border: 1px solid #96b09f;
+      border-radius: 8px; padding: 6px 14px; font-size: 12px; color: #dceee2;
+      opacity: 0; transition: opacity 0.25s; pointer-events: none;
+    }
+
+    /* Мини-карта */
+    #minimapWrap {
+      position: absolute; right: 10px; bottom: 10px;
+      background: rgba(12, 17, 24, 0.86); border: 1px solid rgba(200, 185, 155, 0.5);
+      border-radius: 8px; padding: 4px; pointer-events: none;
+    }
+    #minimap { display: block; width: 162px; height: 192px; border-radius: 4px; }
+
+    /* Мобильное управление */
+    #joyZone {
+      position: absolute; left: 16px; bottom: 72px; width: 112px; height: 112px;
+      border-radius: 50%; background: rgba(255, 255, 255, 0.08);
+      border: 2px solid rgba(230, 215, 185, 0.35); pointer-events: auto;
+    }
+    #joyKnob {
+      position: absolute; left: 34px; top: 34px; width: 44px; height: 44px;
+      border-radius: 50%; background: rgba(240, 216, 168, 0.65);
+      border: 2px solid #fff3d6;
+    }
+    #mobileActions {
+      position: absolute; left: 16px; bottom: 14px; display: flex; gap: 8px; pointer-events: auto;
+    }
+    .act-btn {
+      background: rgba(26, 36, 48, 0.88); color: #f6e4bc;
+      border: 1px solid #d5ba86; border-radius: 8px;
+      padding: 10px 12px; font-size: 12px; font-weight: bold; font-family: inherit;
+    }
+
+    /* Меню телепортации */
+    #tpModal {
+      position: fixed; inset: 0; z-index: 40; background: rgba(6, 10, 16, 0.78);
+      display: none; align-items: center; justify-content: center; padding: 16px;
+    }
+    #tpModal.open { display: flex; }
+    .tp-box {
+      width: 100%; max-width: 390px; background: #151d28;
+      border: 2px solid #8a9b88; border-radius: 10px; padding: 16px;
+    }
+    .tp-box h3 { font-size: 15px; color: #f2d59b; margin-bottom: 10px; text-align: center; }
+    .tp-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+    .tp-item {
+      background: #222e3d; color: #efe7d6; border: 1px solid #6a7d8f;
+      border-radius: 6px; padding: 9px 6px; font-size: 12px; font-family: inherit; cursor: pointer;
+    }
+    .tp-close {
+      margin-top: 10px; width: 100%; padding: 9px; background: #4a2d2d;
+      color: #ffdcdc; border: 1px solid #a06666; border-radius: 6px; cursor: pointer; font-family: inherit;
+    }
+  </style>
+</head>
+<body>
+  <canvas id="gameCanvas"></canvas>
+
+  <div id="overlay">
+    <div class="title-box">
+      <h1>ШХД: ЗИМА • УЛ. ШОТМАНА, Д. 1</h1>
+      <div class="sub">Бывшая квартира Юрца (58.8 м²) • Поздний СССР</div>
+      <div class="hint">
+        <b>ПК:</b> WASD — ходьба, мышь (или зажатая ЛКМ) — обзор, <b>E</b> — двери/вода/шторы, <b>Space</b> — прыжок (на кровати и диван), <b>L</b> — свет, <b>T</b> — телепорт.<br>
+        <b>Телефон:</b> джойстик слева, свайп справа — обзор, кнопки снизу и сверху.
+      </div>
+      <button id="startBtn" type="button">ВОЙТИ В ПОДЪЕЗД / НАЧАТЬ</button>
+      <div id="loadStatus">Загрузка 3D-движка Three.js r128...</div>
+    </div>
+  </div>
+
+  <div id="hud">
+    <div id="topBar">
+      <div id="zoneBadge">Парадная • 1 этаж</div>
+      <div class="hud-btns">
+        <button id="btnLight" class="hud-btn" type="button">Свет (L)</button>
+        <button id="btnTp" class="hud-btn" type="button">Телепорт (T)</button>
+      </div>
+    </div>
+    <div id="crosshair"></div>
+    <div id="interactPrompt">[E] Открыть</div>
+    <div id="toast"></div>
+    <div id="minimapWrap"><canvas id="minimap" width="162" height="192"></canvas></div>
+    <div id="joyZone"><div id="joyKnob"></div></div>
+    <div id="mobileActions">
+      <button id="btnUse" class="act-btn" type="button">ВЗАИМОД.</button>
+      <button id="btnJump" class="act-btn" type="button">↑ ПРЫЖОК</button>
+    </div>
+  </div>
+
+  <div id="tpModal">
+    <div class="tp-box">
+      <h3>Телепорт по 11 зонам (58.8 м²)</h3>
+      <div class="tp-grid" id="tpGrid"></div>
+      <button id="tpClose" class="tp-close" type="button">Закрыть</button>
+    </div>
+  </div>
+
+  <script>
+    /* Резервный загрузчик Three.js r128 и гарантированный запуск */
+    (function bootApplication() {
+      var statusEl = document.getElementById('loadStatus');
+      var startBtn = document.getElementById('startBtn');
+      var initialized = false;
+      var ready = false;
+      var onStartFn = null;
+
+      function handleStart(ev) {
+        if (ev) { try { ev.preventDefault(); } catch (e) {} }
+        if (!ready) {
+          if (statusEl) statusEl.textContent = 'Сцена ещё загружается, секунду...';
+          return;
+        }
+        if (onStartFn) onStartFn();
+      }
+
+      if (startBtn) {
+        startBtn.onclick = handleStart;
+        startBtn.addEventListener('click', handleStart);
+        startBtn.addEventListener('touchend', handleStart, { passive: false });
+      }
+
+      function loadScript(url, ok, fail) {
+        var s = document.createElement('script');
+        s.src = url;
+        s.onload = ok;
+        s.onerror = fail;
+        document.head.appendChild(s);
+      }
+
+      function startEngine() {
+        if (initialized) return;
+        initialized = true;
+        try {
+          onStartFn = buildWorld();
+          ready = true;
+          if (statusEl) statusEl.textContent = 'Готово! Нажмите кнопку выше.';
+        } catch (err) {
+          if (statusEl) statusEl.textContent = 'Ошибка: ' + err.message;
+        }
+      }
+
+      if (window.THREE) {
+        startEngine();
+      } else {
+        loadScript(
+          'https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js',
+          startEngine,
+          function () {
+            if (statusEl) statusEl.textContent = 'Подключаю резервный CDN Three.js...';
+            loadScript(
+              'https://unpkg.com/three@0.128.0/build/three.min.js',
+              startEngine,
+              function () {
+                if (statusEl) statusEl.textContent = 'Не удалось загрузить Three.js. Проверьте сеть.';
+              }
+            );
+          }
+        );
+      }
+
+      function buildWorld() {
+        var H = 2.70;
+        var EYE_H = 1.62;
+        var canvas = document.getElementById('gameCanvas');
+        var overlay = document.getElementById('overlay');
+        var hud = document.getElementById('hud');
+        var zoneBadge = document.getElementById('zoneBadge');
+        var interactPrompt = document.getElementById('interactPrompt');
+        var toastEl = document.getElementById('toast');
+        var minimapCanvas = document.getElementById('minimap');
+        var mCtx = minimapCanvas.getContext('2d');
+
+        var scene = new THREE.Scene();
+        scene.background = new THREE.Color(0x16202e);
+        scene.fog = new THREE.FogExp2(0x16202e, 0.018);
+
+        var camera = new THREE.PerspectiveCamera(68, window.innerWidth / window.innerHeight, 0.08, 170);
+        var renderer = new THREE.WebGLRenderer({ canvas: canvas, antialias: true, logarithmicDepthBuffer: true });
+        renderer.setSize(window.innerWidth, window.innerHeight);
+        renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+        renderer.toneMapping = THREE.ACESFilmicToneMapping;
+        renderer.toneMappingExposure = 0.96;
+
+        var hemiLight = new THREE.HemisphereLight(0xdce6f2, 0x3b352c, 0.44);
+        scene.add(hemiLight);
+
+        /* Спавн в Парадной у лифта */
+        var player = { x: 3.40, y: 0, vy: 0, onGround: true, z: 14.80, yaw: -0.35, pitch: 0, radius: 0.22, speed: 2.35 };
+        camera.position.set(player.x, EYE_H, player.z);
+
+        var segColliders = [];
+        var boxColliders = [];
+        var jumpSurfaces = [];
+        var interactables = [];
+        var doors = [];
+        var curtains = [];
+        var waterBasins = [];
+        var roomLights = [];
+        var lightsOn = true;
+        var isPlaying = false;
+        var toastTimer = 0;
+
+        function showToast(msg) {
+          toastEl.textContent = msg;
+          toastEl.style.opacity = '1';
+          toastTimer = 2.4;
+        }
+
+        /* Web Audio API (независимый try/catch) */
+        var audioCtx = null;
+        function playTone(freq, dur, vol, type) {
+          try {
+            if (!audioCtx) {
+              var AC = window.AudioContext || window.webkitAudioContext;
+              if (AC) audioCtx = new AC();
+            }
+            if (!audioCtx) return;
+            if (audioCtx.state === 'suspended') audioCtx.resume();
+            var o = audioCtx.createOscillator();
+            var g = audioCtx.createGain();
+            o.type = type || 'sine';
+            o.frequency.value = freq;
+            g.gain.setValueAtTime(vol || 0.05, audioCtx.currentTime);
+            g.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + dur);
+            o.connect(g);
+            g.connect(audioCtx.destination);
+            o.start();
+            o.stop(audioCtx.currentTime + dur);
+          } catch (e) {}
+        }
+
+        /* Процедурные текстуры */
+        function makeTex(w, h, fn, rx, ry) {
+          var c = document.createElement('canvas');
+          c.width = w; c.height = h;
+          fn(c.getContext('2d'), w, h);
+          var t = new THREE.CanvasTexture(c);
+          t.wrapS = THREE.RepeatWrapping;
+          t.wrapT = THREE.RepeatWrapping;
+          if (rx || ry) t.repeat.set(rx || 1, ry || 1);
+          return t;
+        }
+
+        var TEX = {
+          stairWall: makeTex(256, 256, function (ctx, w, h) {
+            ctx.fillStyle = '#ddd8cc'; ctx.fillRect(0, 0, w, h * 0.48);
+            ctx.fillStyle = '#3c6e55'; ctx.fillRect(0, h * 0.48, w, h * 0.52);
+            ctx.fillStyle = '#294d3b'; ctx.fillRect(0, h * 0.47, w, 6);
+            for (var i = 0; i < 420; i++) {
+              ctx.fillStyle = 'rgba(0,0,0,0.04)';
+              ctx.fillRect(Math.random() * w, Math.random() * h, 4, 4);
+            }
+          }, 1, 1),
+          stairFloor: makeTex(256, 256, function (ctx, w, h) {
+            ctx.fillStyle = '#6c7072'; ctx.fillRect(0, 0, w, h);
+            for (var i = 0; i < 900; i++) {
+              ctx.fillStyle = i % 2 ? 'rgba(28,28,26,0.13)' : 'rgba(210,205,195,0.08)';
+              ctx.fillRect(Math.random() * w, Math.random() * h, 5, 5);
+            }
+          }, 3, 3),
+          tileKitchen: makeTex(256, 256, function (ctx, w, h) {
+            ctx.fillStyle = '#8d7d68'; ctx.fillRect(0, 0, w, h);
+            var s = 64;
+            for (var y = 0; y < h; y += s) {
+              for (var x = 0; x < w; x += s) {
+                ctx.fillStyle = ((x + y) / s) % 2 === 0 ? '#a1907a' : '#7d6e5a';
+                ctx.fillRect(x + 2, y + 2, s - 4, s - 4);
+              }
+            }
+          }, 3, 3),
+          tileBath: makeTex(256, 256, function (ctx, w, h) {
+            ctx.fillStyle = '#9db7ba'; ctx.fillRect(0, 0, w, h);
+            ctx.strokeStyle = '#6c8285'; ctx.lineWidth = 2;
+            for (var i = 0; i < w; i += 32) {
+              ctx.beginPath(); ctx.moveTo(i, 0); ctx.lineTo(i, h); ctx.stroke();
+              ctx.beginPath(); ctx.moveTo(0, i); ctx.lineTo(w, i); ctx.stroke();
+            }
+          }, 2, 2),
+          linoLiv: makeTex(256, 256, function (ctx, w, h) {
+            ctx.fillStyle = '#7c5739'; ctx.fillRect(0, 0, w, h);
+            ctx.fillStyle = '#69472d';
+            for (var y = 0; y < h; y += 32) {
+              for (var x = 0; x < w; x += 64) {
+                ctx.fillRect(x + (y % 64 ? 16 : 0), y + 2, 48, 28);
+              }
+            }
+          }, 3, 3),
+          linoPar: makeTex(256, 256, function (ctx, w, h) {
+            ctx.fillStyle = '#8d6c4b'; ctx.fillRect(0, 0, w, h);
+            ctx.strokeStyle = 'rgba(70,45,25,0.22)'; ctx.lineWidth = 3;
+            for (var i = 0; i < w; i += 24) {
+              ctx.beginPath(); ctx.moveTo(i, 0); ctx.lineTo(i, h); ctx.stroke();
+            }
+          }, 2, 2),
+          linoMy: makeTex(256, 256, function (ctx, w, h) {
+            ctx.fillStyle = '#6c685e'; ctx.fillRect(0, 0, w, h);
+            for (var i = 0; i < 600; i++) {
+              ctx.fillStyle = i % 2 ? 'rgba(255,255,255,0.06)' : 'rgba(0,0,0,0.08)';
+              ctx.fillRect(Math.random() * w, Math.random() * h, 6, 3);
+            }
+          }, 2, 2),
+          wpLiv: makeTex(256, 256, function (ctx, w, h) {
+            ctx.fillStyle = '#c5b79c'; ctx.fillRect(0, 0, w, h);
+            ctx.fillStyle = 'rgba(135,105,65,0.18)';
+            for (var x = 0; x < w; x += 32) ctx.fillRect(x, 0, 8, h);
+          }, 3, 1),
+          wpPar: makeTex(256, 256, function (ctx, w, h) {
+            ctx.fillStyle = '#b9c2b2'; ctx.fillRect(0, 0, w, h);
+            ctx.fillStyle = 'rgba(85,105,78,0.16)';
+            for (var y = 16; y < h; y += 32) {
+              for (var x = 16; x < w; x += 32) {
+                ctx.beginPath(); ctx.arc(x, y, 6, 0, Math.PI * 2); ctx.fill();
+              }
+            }
+          }, 3, 1),
+          wpMy: makeTex(256, 256, function (ctx, w, h) {
+            ctx.fillStyle = '#b5bdc4'; ctx.fillRect(0, 0, w, h);
+            ctx.strokeStyle = 'rgba(70,85,100,0.16)'; ctx.lineWidth = 2;
+            for (var x = 0; x < w; x += 24) {
+              ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, h); ctx.stroke();
+            }
+          }, 3, 1),
+          wpCorr: makeTex(256, 256, function (ctx, w, h) {
+            ctx.fillStyle = '#bda98d'; ctx.fillRect(0, 0, w, h);
+            for (var i = 0; i < 400; i++) {
+              ctx.fillStyle = 'rgba(90,70,45,0.08)';
+              ctx.fillRect(Math.random() * w, Math.random() * h, 10, 4);
+            }
+          }, 2, 1),
+          glass: makeTex(128, 128, function (ctx, w, h) {
+            ctx.fillStyle = 'rgba(180,210,235,0.24)'; ctx.fillRect(0, 0, w, h);
+            ctx.strokeStyle = 'rgba(235,248,255,0.38)'; ctx.lineWidth = 3;
+            ctx.beginPath(); ctx.moveTo(8, 24); ctx.lineTo(44, 8); ctx.stroke();
+            ctx.beginPath(); ctx.moveTo(74, 118); ctx.lineTo(118, 70); ctx.stroke();
+          }, 1, 1),
+          carpet: makeTex(256, 256, function (ctx, w, h) {
+            ctx.fillStyle = '#7b2220'; ctx.fillRect(0, 0, w, h);
+            ctx.strokeStyle = '#d4aa62'; ctx.lineWidth = 10; ctx.strokeRect(14, 14, w - 28, h - 28);
+            ctx.strokeStyle = '#253540'; ctx.lineWidth = 6; ctx.strokeRect(32, 32, w - 64, h - 64);
+            ctx.fillStyle = '#c89b4f'; ctx.fillRect(w / 2 - 22, h / 2 - 22, 44, 44);
+          }, 1, 1),
+          panelHouse: makeTex(256, 256, function (ctx, w, h) {
+            ctx.fillStyle = '#7c848c'; ctx.fillRect(0, 0, w, h);
+            ctx.strokeStyle = '#4e555c'; ctx.lineWidth = 2;
+            for (var y = 0; y < h; y += 32) {
+              ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(w, y); ctx.stroke();
+              for (var x = 8; x < w; x += 32) {
+                var lit = ((x * 7 + y * 13) % 5 === 0);
+                ctx.fillStyle = lit ? '#e8c47a' : '#263240';
+                ctx.fillRect(x, y + 6, 18, 20);
+              }
+            }
+          }, 2, 2)
+        };
+
+        function makeSignTex(text, bg, fg, w, h, fontSize, border) {
+          var c = document.createElement('canvas');
+          c.width = w || 256; c.height = h || 96;
+          var ctx = c.getContext('2d');
+          if (bg) {
+            ctx.fillStyle = bg; ctx.fillRect(0, 0, c.width, c.height);
+            if (border) { ctx.strokeStyle = border; ctx.lineWidth = 6; ctx.strokeRect(4, 4, c.width - 8, c.height - 8); }
+          }
+          ctx.fillStyle = fg || '#ffffff';
+          ctx.font = 'bold ' + (fontSize || 38) + 'px Courier New, monospace';
+          ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+          var lines = text.split('\n');
+          for (var i = 0; i < lines.length; i++) {
+            var yOff = (i - (lines.length - 1) / 2) * (fontSize || 38) * 1.15;
+            ctx.fillText(lines[i], c.width / 2, c.height / 2 + yOff);
+          }
+          return new THREE.CanvasTexture(c);
+        }
+
+        /* Базовые материалы */
+        var mStairW = new THREE.MeshStandardMaterial({ map: TEX.stairWall, roughness: 0.9 });
+        var mWpLiv = new THREE.MeshStandardMaterial({ map: TEX.wpLiv, roughness: 0.9 });
+        var mWpPar = new THREE.MeshStandardMaterial({ map: TEX.wpPar, roughness: 0.9 });
+        var mWpMy = new THREE.MeshStandardMaterial({ map: TEX.wpMy, roughness: 0.9 });
+        var mWpCorr = new THREE.MeshStandardMaterial({ map: TEX.wpCorr, roughness: 0.9 });
+        var mTileBath = new THREE.MeshStandardMaterial({ map: TEX.tileBath, roughness: 0.55 });
+        var mCeilSolid = new THREE.MeshStandardMaterial({ color: 0xd6d0c4, roughness: 0.95, side: THREE.DoubleSide });
+        var mWood = new THREE.MeshStandardMaterial({ color: 0x734a28, roughness: 0.72 });
+        var mDarkWood = new THREE.MeshStandardMaterial({ color: 0x452b18, roughness: 0.65 });
+        var mWhiteWood = new THREE.MeshStandardMaterial({ color: 0xe6e2d8, roughness: 0.6 });
+        var mChrome = new THREE.MeshStandardMaterial({ color: 0xc2c8cc, roughness: 0.28, metalness: 0.75 });
+        var mBrass = new THREE.MeshStandardMaterial({ color: 0xc9a44b, roughness: 0.35, metalness: 0.7 });
+        var mGlass = new THREE.MeshStandardMaterial({ map: TEX.glass, transparent: true, opacity: 0.58, roughness: 0.15, side: THREE.DoubleSide });
+        var mWater = new THREE.MeshStandardMaterial({ color: 0x5ca0b8, transparent: true, opacity: 0.72, roughness: 0.12 });
+
+        function toMat(m) {
+          if (m && m.isMaterial) return m;
+          return new THREE.MeshStandardMaterial({ color: m || 0x888888, roughness: 0.8 });
+        }
+
+        function addBox(x, y, z, w, h, d, mat, collide, rotY) {
+          var mesh = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), toMat(mat));
+          mesh.position.set(x, y, z);
+          if (rotY) mesh.rotation.y = rotY;
+          scene.add(mesh);
+          if (collide) {
+            boxColliders.push({ minX: x - w / 2, maxX: x + w / 2, minZ: z - d / 2, maxZ: z + d / 2 });
+          }
+          return mesh;
+        }
+
+        function addWall(x1, z1, x2, z2, mat, yMin, yMax, noCollide) {
+          var dx = x2 - x1, dz = z2 - z1;
+          var len = Math.sqrt(dx * dx + dz * dz);
+          if (len < 0.01) return null;
+          var hMin = yMin || 0;
+          var hMax = yMax || H;
+          var mesh = new THREE.Mesh(new THREE.BoxGeometry(len, hMax - hMin, 0.10), toMat(mat));
+          mesh.position.set((x1 + x2) / 2, (hMin + hMax) / 2, (z1 + z2) / 2);
+          mesh.rotation.y = -Math.atan2(dz, dx);
+          scene.add(mesh);
+          if (!noCollide && hMin < 1.5) {
+            segColliders.push({ x1: x1, z1: z1, x2: x2, z2: z2 });
+          }
+          return mesh;
+        }
+
+        function addFloor(x1, z1, x2, z2, texOrColor, noCeil) {
+          var w = x2 - x1, d = z2 - z1;
+          var mat = (texOrColor && texOrColor.isTexture)
+            ? new THREE.MeshStandardMaterial({ map: texOrColor, roughness: 0.85 })
+            : toMat(texOrColor);
+          var fl = new THREE.Mesh(new THREE.PlaneGeometry(w, d), mat);
+          fl.rotation.x = -Math.PI / 2;
+          fl.position.set((x1 + x2) / 2, 0, (z1 + z2) / 2);
+          scene.add(fl);
+          if (!noCeil) {
+            var cl = new THREE.Mesh(new THREE.PlaneGeometry(w, d), mCeilSolid);
+            cl.rotation.x = Math.PI / 2;
+            cl.position.set((x1 + x2) / 2, H, (z1 + z2) / 2);
+            scene.add(cl);
+          }
+        }
+
+        function addCarpet(x, z, w, d, rotY) {
+          var m = new THREE.Mesh(new THREE.PlaneGeometry(w, d), new THREE.MeshStandardMaterial({ map: TEX.carpet, roughness: 0.95 }));
+          m.rotation.x = -Math.PI / 2;
+          if (rotY) m.rotation.z = rotY;
+          m.position.set(x, 0.008, z);
+          scene.add(m);
+        }
+
+        function addDecal(text, x, y, z, rotY, w, h, bg, fg, fontSize, border) {
+          var t = makeSignTex(text, bg, fg, 256, 96, fontSize, border);
+          var mat = new THREE.MeshBasicMaterial({ map: t, transparent: !bg, side: THREE.DoubleSide });
+          var mesh = new THREE.Mesh(new THREE.PlaneGeometry(w, h), mat);
+          mesh.position.set(x, y, z);
+          mesh.rotation.y = rotY;
+          scene.add(mesh);
+          return mesh;
+        }
+
+        function addWindowPane(x, y, z, w, h, rotY) {
+          var g = new THREE.Group();
+          g.position.set(x, y, z);
+          g.rotation.y = rotY || 0;
+          g.add(new THREE.Mesh(new THREE.PlaneGeometry(w, h), mGlass));
+          g.add(new THREE.Mesh(new THREE.BoxGeometry(0.04, h, 0.05), mWhiteWood));
+          g.add(new THREE.Mesh(new THREE.BoxGeometry(w, 0.04, 0.05), mWhiteWood));
+          scene.add(g);
+        }
+
+        function addLightFixture(type, x, y, z, color, intensity, dist) {
+          var g = new THREE.Group();
+          g.position.set(x, y, z);
+          if (type === 'bareBulb') {
+            var cord = new THREE.Mesh(new THREE.CylinderGeometry(0.008, 0.008, 0.14, 6), mDarkWood);
+            cord.position.y = -0.07; g.add(cord);
+            var bulb = new THREE.Mesh(new THREE.SphereGeometry(0.045, 10, 10), new THREE.MeshBasicMaterial({ color: 0xfff0c2 }));
+            bulb.position.y = -0.16; g.add(bulb);
+          } else if (type === 'fan') {
+            var rod = new THREE.Mesh(new THREE.CylinderGeometry(0.025, 0.025, 0.24, 8), mBrass);
+            rod.position.y = -0.12; g.add(rod);
+            var hub = new THREE.Mesh(new THREE.CylinderGeometry(0.11, 0.11, 0.08, 12), mDarkWood);
+            hub.position.y = -0.24; g.add(hub);
+            for (var i = 0; i < 5; i++) {
+              var bl = new THREE.Mesh(new THREE.BoxGeometry(0.56, 0.016, 0.10), mWood);
+              var a = (i / 5) * Math.PI * 2;
+              bl.position.set(Math.cos(a) * 0.31, -0.24, Math.sin(a) * 0.31);
+              bl.rotation.y = -a;
+              g.add(bl);
+            }
+            var lamp = new THREE.Mesh(new THREE.SphereGeometry(0.09, 10, 10), new THREE.MeshBasicMaterial({ color: 0xffe9b5 }));
+            lamp.position.y = -0.32; g.add(lamp);
+          } else if (type === 'chandelierPar') {
+            var st1 = new THREE.Mesh(new THREE.CylinderGeometry(0.015, 0.015, 0.22, 8), mBrass);
+            st1.position.y = -0.11; g.add(st1);
+            for (var c1 = 0; c1 < 3; c1++) {
+              var ca = (c1 / 3) * Math.PI * 2;
+              var cup = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.09, 0.12, 10), new THREE.MeshStandardMaterial({ color: 0xf0deb4, roughness: 0.5 }));
+              cup.position.set(Math.cos(ca) * 0.16, -0.24, Math.sin(ca) * 0.16); g.add(cup);
+            }
+          } else if (type === 'chandelierMy') {
+            var st2 = new THREE.Mesh(new THREE.CylinderGeometry(0.015, 0.015, 0.20, 8), mChrome);
+            st2.position.y = -0.10; g.add(st2);
+            var globe = new THREE.Mesh(new THREE.SphereGeometry(0.13, 12, 12), new THREE.MeshStandardMaterial({ color: 0xe6e0d0, roughness: 0.4 }));
+            globe.position.y = -0.25; g.add(globe);
+          } else {
+            var stem = new THREE.Mesh(new THREE.CylinderGeometry(0.015, 0.015, 0.22, 8), mBrass);
+            stem.position.y = -0.11; g.add(stem);
+            var shade = new THREE.Mesh(new THREE.CylinderGeometry(0.10, 0.22, 0.14, 14), new THREE.MeshStandardMaterial({ color: 0xe8d5a8, roughness: 0.6 }));
+            shade.position.y = -0.24; g.add(shade);
+          }
+          scene.add(g);
+          var pl = new THREE.PointLight(color || 0xffd79a, intensity || 0.75, dist || 6.5);
+          pl.position.set(x, y - 0.36, z);
+          scene.add(pl);
+          roomLights.push({ light: pl, base: intensity || 0.75 });
+        }
+
+        function addPlantPot(x, y, z, scale, leafColor) {
+          var s = scale || 1;
+          var g = new THREE.Group();
+          g.position.set(x, y, z);
+          var pot = new THREE.Mesh(new THREE.CylinderGeometry(0.075 * s, 0.055 * s, 0.13 * s, 10), new THREE.MeshStandardMaterial({ color: 0x9c5533, roughness: 0.85 }));
+          pot.position.y = 0.065 * s; g.add(pot);
+          var lMat = new THREE.MeshStandardMaterial({ color: leafColor || 0x3b6e3c, roughness: 0.8 });
+          for (var i = 0; i < 6; i++) {
+            var a = (i / 6) * Math.PI * 2;
+            var leaf = new THREE.Mesh(new THREE.ConeGeometry(0.032 * s, 0.18 * s, 5), lMat);
+            leaf.position.set(Math.cos(a) * 0.04 * s, 0.17 * s, Math.sin(a) * 0.04 * s);
+            leaf.rotation.z = -Math.cos(a) * 0.45;
+            leaf.rotation.x = Math.sin(a) * 0.45;
+            g.add(leaf);
+          }
+          scene.add(g);
+        }
+
+        /* Интерактивные двери */
+        function makeDoor(cfg) {
+          var pivot = new THREE.Group();
+          pivot.position.set(cfg.hx, 0, cfg.hz);
+          var baseRot = cfg.baseRot || 0;
+          var openDelta = cfg.openDelta || Math.PI / 2;
+          var w = cfg.width || 0.80;
+          var dh = 2.04;
+          var panel = new THREE.Mesh(new THREE.BoxGeometry(w, dh, 0.045), toMat(cfg.mat || mWhiteWood));
+          panel.position.set(w / 2, dh / 2, 0);
+          pivot.add(panel);
+
+          if (cfg.hasGlass) {
+            var gl = new THREE.Mesh(new THREE.BoxGeometry(w * 0.62, 0.86, 0.052), mGlass);
+            gl.position.set(w / 2, 1.38, 0);
+            pivot.add(gl);
+          }
+          if (cfg.peephole) {
+            var peep = new THREE.Mesh(new THREE.CylinderGeometry(0.016, 0.016, 0.055, 8), mBrass);
+            peep.rotation.x = Math.PI / 2;
+            peep.position.set(w / 2, 1.54, 0);
+            pivot.add(peep);
+          }
+          var handle = new THREE.Mesh(new THREE.BoxGeometry(0.11, 0.025, 0.09), mBrass);
+          handle.position.set(w - 0.11, 0.96, 0);
+          pivot.add(handle);
+
+          var isOpen = !!cfg.startOpen;
+          pivot.rotation.y = isOpen ? baseRot + openDelta : baseRot;
+          scene.add(pivot);
+
+          var dObj = {
+            name: cfg.name, pivot: pivot, hx: cfg.hx, hz: cfg.hz, width: w,
+            baseRot: baseRot, openDelta: openDelta, isOpen: isOpen,
+            locked: !!cfg.locked, autoClose: !!cfg.autoClose, autoTimer: 0,
+            priority: cfg.priority || 1, partner: null,
+            toggle: function (fromPartner) {
+              if (this.locked) {
+                playTone(120, 0.12, 0.06, 'sawtooth');
+                showToast(this.name + ': заперто');
+                return;
+              }
+              this.isOpen = !this.isOpen;
+              this.autoTimer = this.isOpen && this.autoClose ? 10.0 : 0;
+              playTone(this.isOpen ? 240 : 180, 0.10, 0.05, 'triangle');
+              if (this.partner && !fromPartner) this.partner.toggle(true);
+            }
+          };
+          doors.push(dObj);
+          interactables.push({
+            type: 'door',
+            priority: dObj.priority,
+            getPos: function () {
+              var a = pivot.rotation.y;
+              return new THREE.Vector3(cfg.hx + Math.cos(a) * (w * 0.5), 1.1, cfg.hz - Math.sin(a) * (w * 0.5));
+            },
+            getLabel: function () {
+              if (dObj.locked) return '[E] ' + dObj.name + ' (заперто)';
+              return '[E] ' + (dObj.isOpen ? 'Закрыть: ' : 'Открыть: ') + dObj.name;
+            },
+            use: function () { dObj.toggle(false); }
+          });
+          return dObj;
+        }
+
+        function addCurtain(name, x, z, width, rotY) {
+          var g = new THREE.Group();
+          g.position.set(x, 2.38, z);
+          g.rotation.y = rotY || 0;
+          var mesh = new THREE.Mesh(
+            new THREE.BoxGeometry(width, 2.18, 0.03),
+            new THREE.MeshStandardMaterial({ color: 0xc9be9f, roughness: 0.92, transparent: true, opacity: 0.86 })
+          );
+          mesh.position.y = -1.09;
+          g.add(mesh);
+          scene.add(g);
+          var cObj = { open: false, mesh: mesh };
+          curtains.push(cObj);
+          interactables.push({
+            type: 'curtain',
+            priority: 0,
+            getPos: function () { return new THREE.Vector3(x, 1.35, z); },
+            getLabel: function () { return '[E] ' + (cObj.open ? 'Задёрнуть: ' : 'Раздвинуть: ') + name; },
+            use: function () {
+              cObj.open = !cObj.open;
+              cObj.mesh.scale.x = cObj.open ? 0.28 : 1.0;
+              playTone(320, 0.08, 0.04, 'sine');
+            }
+          });
+        }
+
+        function addWaterSource(name, x, z, w, d, yMin, yMax) {
+          var mesh = new THREE.Mesh(new THREE.BoxGeometry(w, 0.02, d), mWater);
+          mesh.position.set(x, yMin, z);
+          mesh.visible = false;
+          scene.add(mesh);
+          var wb = { mesh: mesh, filling: false, level: 0, yMin: yMin, yMax: yMax };
+          waterBasins.push(wb);
+          interactables.push({
+            type: 'water',
+            priority: 1,
+            getPos: function () { return new THREE.Vector3(x, 0.95, z); },
+            getLabel: function () { return '[E] ' + (wb.filling ? 'Выключить воду: ' : 'Включить воду: ') + name; },
+            use: function () {
+              wb.filling = !wb.filling;
+              playTone(wb.filling ? 520 : 280, 0.12, 0.05, 'sine');
+              showToast(wb.filling ? 'Вода набирается...' : 'Кран закрыт');
+            }
+          });
+        }
+
+        /* ==============================================================
+           ПОЛЫ И ПОТОЛКИ ПО ТОЧНЫМ КООРДИНАТАМ 58.8 м² + ПАРАДНАЯ
+           ============================================================== */
+        addFloor(0.20, 0.00, 6.79, 0.80, 0x6a6e70);
+        addFloor(0.20, 0.80, 3.40, 3.87, TEX.linoPar);
+        addFloor(3.55, 0.80, 6.75, 3.87, TEX.linoMy);
+        addFloor(0.20, 4.02, 5.36, 7.02, TEX.linoLiv);
+        addFloor(0.20, 7.17, 1.98, 10.37, TEX.tileKitchen);
+        addFloor(1.98, 7.17, 3.45, 8.00, TEX.tileKitchen);
+        addFloor(2.10, 8.15, 3.97, 10.37, TEX.tileBath);
+        addFloor(3.55, 7.17, 5.36, 10.45, TEX.tileKitchen);
+        addFloor(4.05, 10.55, 5.36, 12.12, TEX.tileKitchen);
+        addFloor(3.55, 10.72, 3.95, 11.92, 0x5c5346);
+        addFloor(2.00, 12.25, 7.00, 16.50, TEX.stairFloor, true);
+
+        /* ==============================================================
+           1. БАЛКОН (x: 0.20..6.79, z: 0.00..0.80)
+           ============================================================== */
+        addWall(0.20, 0.00, 0.20, 0.80, mWhiteWood);
+        addWall(6.79, 0.00, 6.79, 0.80, mWhiteWood);
+        addWall(0.20, 0.00, 6.79, 0.00, mWhiteWood, 0, 1.05, false);
+        for (var bw = 0; bw < 5; bw++) {
+          var bwx = 0.86 + bw * 1.32;
+          addWindowPane(bwx, 1.85, 0.05, 1.28, 1.58, 0);
+          /* Старые мятые слегка грязные горизонтальные жалюзи */
+          for (var bl = 0; bl < 5; bl++) {
+            addBox(bwx, 2.52 - bl * 0.075, 0.11, 1.18, 0.032, 0.012, bl % 2 ? 0xc2b9a4 : 0xb5ac98, false, (bl % 2 ? 0.04 : -0.035));
+          }
+        }
+        /* Хлам на балконе: банки, лыжи, старый табурет, коробки, гладильная доска */
+        addBox(0.55, 0.26, 0.42, 0.50, 0.50, 0.44, 0x8a6d48, true);
+        addBox(1.10, 0.22, 0.42, 0.34, 0.44, 0.34, mWood, true);
+        addBox(4.75, 0.76, 0.42, 1.15, 0.04, 0.34, 0x9aa4ad, true);
+        addBox(6.35, 0.28, 0.42, 0.58, 0.56, 0.46, 0x7d6242, true);
+        addBox(5.85, 0.88, 0.68, 0.06, 1.70, 0.02, 0x8f5628, false);
+        for (var bj = 0; bj < 3; bj++) {
+          var bJar = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.06, 0.16, 8), mGlass);
+          bJar.position.set(0.45 + bj * 0.15, 0.59, 0.42); scene.add(bJar);
+        }
+
+        /* ==============================================================
+           2. КОМНАТА РОДИТЕЛЕЙ (9.8 м², x: 0.20..3.40, z: 0.80..3.87)
+           ============================================================== */
+        addWall(0.20, 0.80, 0.20, 3.87, mWpPar);
+        addWall(3.40, 0.80, 3.40, 3.87, mWpPar);
+        addWall(0.20, 0.80, 0.45, 0.80, mWpPar);
+        addWall(0.45, 0.80, 1.55, 0.80, mWpPar, 0, 0.82, false);
+        addWall(0.45, 0.80, 1.55, 0.80, mWpPar, 2.22, H, true);
+        addWall(1.55, 0.80, 1.65, 0.80, mWpPar);
+        addWall(1.65, 0.80, 2.35, 0.80, mWpPar, 2.06, H, true);
+        addWall(2.35, 0.80, 3.40, 0.80, mWpPar);
+        addWindowPane(1.00, 1.52, 0.82, 1.08, 1.38, 0);
+        addBox(1.00, 0.83, 0.90, 1.12, 0.04, 0.22, mWhiteWood, false);
+        addPlantPot(0.68, 0.85, 0.92, 0.9, 0x3b6e3c);
+        addPlantPot(1.02, 0.85, 0.92, 1.0, 0x2e5e32);
+        addPlantPot(1.34, 0.85, 0.92, 0.82, 0x4e8040);
+
+        /* Балконная дверь открывается СПРАВА НАЛЕВО вовнутрь комнаты + приоритет на дверь */
+        makeDoor({ name: 'Балкон', hx: 1.65, hz: 0.84, baseRot: 0, openDelta: -Math.PI / 2, width: 0.70, hasGlass: true, priority: 3 });
+        /* Шторы закрывают и окно, и балконную дверь (доп. штора справа ближе к углу) */
+        addCurtain('Штора (левая)', 0.98, 1.00, 1.15, 0);
+        addCurtain('Штора (правая)', 2.86, 1.00, 0.95, 0);
+
+        /* Южная стена с дверью в Гостиную (x: 1.35..2.15) */
+        addWall(0.20, 3.87, 1.35, 3.87, mWpPar);
+        addWall(2.15, 3.87, 3.40, 3.87, mWpPar);
+        addWall(1.35, 3.87, 2.15, 3.87, mWpPar, 2.06, H, true);
+        makeDoor({ name: 'Комната родителей', hx: 1.35, hz: 3.92, baseRot: 0, openDelta: -Math.PI / 2, width: 0.80 });
+
+        /* Восточная стена: двуспальная кровать (запрыгиваемая) + тумбочка */
+        addBox(2.38, 0.24, 2.38, 1.86, 0.46, 1.46, 0xc9bfa8, false);
+        addBox(3.32, 0.56, 2.38, 0.08, 0.68, 1.50, mWood, true);
+        addBox(3.05, 0.26, 1.38, 0.46, 0.52, 0.40, mWood, true);
+        jumpSurfaces.push({ minX: 1.45, maxX: 3.30, minZ: 1.65, maxZ: 3.11, topY: 0.48 });
+
+        /* Западная стена: пианино, телевизор "Радуга" с салфеткой и реалистичная пальма (~1.65 м) справа от ТВ */
+        addBox(0.50, 0.64, 3.10, 0.52, 1.28, 1.32, 0x181716, true);
+        addBox(0.77, 0.72, 3.10, 0.14, 0.04, 1.12, 0xf2f0ea, false);
+        addBox(0.50, 0.36, 2.05, 0.48, 0.72, 0.66, mWood, true);
+        addBox(0.50, 0.94, 2.05, 0.42, 0.44, 0.56, mDarkWood, false);
+        addBox(0.50, 1.17, 2.05, 0.44, 0.01, 0.52, 0xf2eee4, false);
+
+        (function buildRealisticPalm(px, pz) {
+          var pg = new THREE.Group();
+          pg.position.set(px, 0, pz);
+          var tub = new THREE.Mesh(new THREE.CylinderGeometry(0.20, 0.16, 0.34, 12), mWood);
+          tub.position.y = 0.17; pg.add(tub);
+          var soil = new THREE.Mesh(new THREE.CylinderGeometry(0.185, 0.185, 0.03, 12), new THREE.MeshStandardMaterial({ color: 0x3b2c20 }));
+          soil.position.y = 0.33; pg.add(soil);
+          var tMat = new THREE.MeshStandardMaterial({ color: 0x6b533b, roughness: 0.9 });
+          var lMat = new THREE.MeshStandardMaterial({ color: 0x366938, roughness: 0.88, side: THREE.DoubleSide });
+          for (var tr = 0; tr < 3; tr++) {
+            var a = (tr / 3) * Math.PI * 2;
+            var trunk = new THREE.Mesh(new THREE.CylinderGeometry(0.024, 0.038, 0.96, 7), tMat);
+            trunk.position.set(Math.cos(a) * 0.05, 0.78, Math.sin(a) * 0.05);
+            trunk.rotation.z = -Math.cos(a) * 0.12; trunk.rotation.x = Math.sin(a) * 0.12;
+            pg.add(trunk);
+          }
+          for (var fr = 0; fr < 16; fr++) {
+            var fa = (fr / 16) * Math.PI * 2;
+            var tier = fr % 3;
+            var frond = new THREE.Mesh(new THREE.PlaneGeometry(0.14, 0.68), lMat);
+            frond.position.set(Math.cos(fa) * (0.22 + tier * 0.06), 1.24 + tier * 0.12, Math.sin(fa) * (0.22 + tier * 0.06));
+            frond.rotation.y = -fa + Math.PI / 2;
+            frond.rotation.x = 0.55 + tier * 0.18;
+            pg.add(frond);
+          }
+          scene.add(pg);
+          boxColliders.push({ minX: px - 0.22, maxX: px + 0.22, minZ: pz - 0.22, maxZ: pz + 0.22 });
+        })(0.54, 1.32);
+
+        /* Трельяж с зеркалом у южной стены + советская люстра */
+        addBox(2.75, 0.38, 3.60, 0.92, 0.76, 0.42, mWood, true);
+        addBox(2.75, 1.12, 3.78, 0.78, 0.72, 0.03, mGlass, false);
+        addLightFixture('chandelierPar', 1.80, H, 2.35, 0xffd594, 0.78, 6.5);
+
+        /* ==============================================================
+           3. МОЯ КОМНАТА (9.8 м², x: 3.55..6.75, z: 0.80..3.87)
+           ============================================================== */
+        addWall(3.55, 0.80, 3.55, 3.87, mWpMy);
+        addWall(6.75, 0.80, 6.75, 3.87, mWpMy);
+        addWall(3.55, 0.80, 4.35, 0.80, mWpMy);
+        addWall(4.35, 0.80, 5.95, 0.80, mWpMy, 0, 0.82, false);
+        addWall(4.35, 0.80, 5.95, 0.80, mWpMy, 2.22, H, true);
+        addWall(5.95, 0.80, 6.75, 0.80, mWpMy);
+        addWindowPane(5.15, 1.52, 0.82, 1.58, 1.38, 0);
+        addCurtain('Штора в моей комнате', 5.15, 0.98, 1.66, 0);
+
+        addWall(3.55, 3.87, 4.15, 3.87, mWpMy);
+        addWall(4.95, 3.87, 6.75, 3.87, mWpMy);
+        addWall(4.15, 3.87, 4.95, 3.87, mWpMy, 2.06, H, true);
+        makeDoor({ name: 'Моя комната', hx: 4.15, hz: 3.92, baseRot: 0, openDelta: -Math.PI / 2, width: 0.80 });
+
+        /* Мятая незаправленная кровать (запрыгиваемая), спортивки под ней, носки */
+        addBox(5.78, 0.24, 1.85, 1.76, 0.44, 1.34, 0xa8b4c4, false);
+        addBox(5.65, 0.48, 1.92, 1.24, 0.08, 0.96, 0x7b8ea6, false, 0.18);
+        addBox(4.78, 0.03, 1.95, 0.38, 0.04, 0.22, 0x26354d, false, 0.3);
+        addBox(4.45, 0.02, 2.65, 0.14, 0.02, 0.08, 0x3a3c40, false, 0.8);
+        addBox(4.85, 0.02, 2.95, 0.16, 0.02, 0.09, 0x4a4844, false, -0.5);
+        jumpSurfaces.push({ minX: 4.90, maxX: 6.66, minZ: 1.18, maxZ: 2.52, topY: 0.46 });
+
+        /* Секретер со стулом и лампой (ЮВ), шкаф (З), своя люстра */
+        addBox(5.96, 0.40, 3.48, 1.32, 0.78, 0.62, mWood, true);
+        addBox(5.80, 0.88, 3.55, 0.14, 0.24, 0.14, mBrass, false);
+        addBox(5.96, 0.24, 2.86, 0.44, 0.48, 0.44, mDarkWood, true);
+        addBox(3.86, 0.98, 2.65, 0.54, 1.96, 1.18, mDarkWood, true);
+        addLightFixture('chandelierMy', 5.15, H, 2.35, 0xffd79a, 0.76, 6.5);
+
+        /* ==============================================================
+           4. ГОСТИНАЯ / БОЛЬШАЯ КОМНАТА (15.5 м², x: 0.20..5.36, z: 4.02..7.02)
+           ============================================================== */
+        addWall(0.20, 4.02, 0.20, 4.75, mWpLiv);
+        addWall(0.20, 4.75, 0.20, 6.35, mWpLiv, 0, 0.82, false);
+        addWall(0.20, 4.75, 0.20, 6.35, mWpLiv, 2.22, H, true);
+        addWall(0.20, 6.35, 0.20, 7.02, mWpLiv);
+        addWindowPane(0.22, 1.52, 5.55, 1.58, 1.38, Math.PI / 2);
+        addBox(0.30, 0.82, 5.55, 0.24, 0.04, 1.66, mWhiteWood, false);
+        addPlantPot(0.30, 0.84, 5.05, 0.92, 0x3b6e3c);
+        addPlantPot(0.30, 0.84, 5.55, 1.12, 0x2f5934);
+        addPlantPot(0.30, 0.84, 6.05, 0.82, 0x5c8c42);
+
+        addWall(5.36, 4.02, 5.36, 7.02, mWpLiv);
+        addWall(0.20, 4.02, 1.35, 4.02, mWpLiv);
+        addWall(2.15, 4.02, 4.15, 4.02, mWpLiv);
+        addWall(4.95, 4.02, 5.36, 4.02, mWpLiv);
+        addWall(1.35, 4.02, 2.15, 4.02, mWpLiv, 2.06, H, true);
+        addWall(4.15, 4.02, 4.95, 4.02, mWpLiv, 2.06, H, true);
+
+        addWall(0.20, 7.02, 3.90, 7.02, mWpLiv);
+        addWall(4.75, 7.02, 5.36, 7.02, mWpLiv);
+        addWall(3.90, 7.02, 4.75, 7.02, mWpLiv, 2.06, H, true);
+        /* Входная дверь из Коридора — ОБЫЧНАЯ ГЛУХАЯ */
+        makeDoor({ name: 'Гостиная', hx: 3.90, hz: 7.02, baseRot: 0, openDelta: Math.PI / 2, width: 0.85, hasGlass: false });
+
+        /* Советский потолочный вентилятор в центре (не менять!) */
+        addLightFixture('fan', 2.78, H, 5.52, 0xffd594, 0.86, 8.5);
+        addCarpet(2.75, 5.52, 2.40, 1.70, 0);
+
+        /* Сервант с сервизом, хрусталём и советскими прелестями наверху + кресло-качалка */
+        addBox(3.15, 0.42, 4.26, 1.38, 0.84, 0.44, mDarkWood, true);
+        addBox(3.15, 1.24, 4.26, 1.34, 0.78, 0.36, mWood, false);
+        addBox(3.15, 1.24, 4.45, 1.26, 0.72, 0.02, mGlass, false);
+        for (var cs = 0; cs < 5; cs++) {
+          var cup = new THREE.Mesh(new THREE.CylinderGeometry(0.045, 0.035, 0.08, 8), new THREE.MeshStandardMaterial({ color: cs % 2 ? 0xc2382c : 0xeae8e0 }));
+          cup.position.set(2.72 + cs * 0.21, 1.02, 4.28); scene.add(cup);
+        }
+        addBox(3.15, 1.64, 4.26, 1.06, 0.01, 0.30, 0xf2eee4, false);
+        addBox(2.80, 1.74, 4.26, 0.24, 0.18, 0.10, mDarkWood, false);
+        var vase = new THREE.Mesh(new THREE.CylinderGeometry(0.07, 0.05, 0.24, 10), mGlass);
+        vase.position.set(3.20, 1.76, 4.26); scene.add(vase);
+        addBox(3.56, 1.70, 4.26, 0.24, 0.06, 0.08, mWood, false);
+        addBox(3.56, 1.84, 4.26, 0.02, 0.24, 0.14, 0xf0ead8, false);
+        /* Кресло-качалка рядом с сервантом */
+        addBox(3.75, 0.36, 4.96, 0.62, 0.12, 0.58, 0x6b3a2e, true, -0.35);
+        addBox(3.88, 0.68, 4.76, 0.62, 0.58, 0.12, 0x6b3a2e, false, -0.35);
+
+        /* СЗ угол: диагональная стенка с телевизором + овальный журнальный столик */
+        addBox(0.84, 0.68, 4.62, 1.15, 1.36, 0.42, mDarkWood, true, 0.78);
+        addBox(0.88, 1.02, 4.67, 0.52, 0.40, 0.32, 0x222428, false, 0.78);
+        var ovalT = new THREE.Mesh(new THREE.CylinderGeometry(0.42, 0.42, 0.04, 16), mWood);
+        ovalT.scale.set(1.3, 1, 0.75); ovalT.position.set(1.36, 0.52, 5.24); scene.add(ovalT);
+
+        /* Южная стена: сложенный стол-книжка слева от входа + ровный целый диван-книжка (запрыгиваемый) */
+        addBox(3.48, 0.38, 6.72, 0.36, 0.76, 0.82, mWood, true);
+        addBox(2.05, 0.24, 6.52, 2.10, 0.44, 0.88, 0x4b5159, false);
+        addBox(2.05, 0.62, 6.90, 2.10, 0.48, 0.14, 0x424850, false);
+        addBox(1.48, 0.52, 6.58, 0.36, 0.16, 0.32, 0x8f3a2e, false, 0.2);
+        addBox(2.58, 0.52, 6.58, 0.36, 0.16, 0.32, 0x3b587a, false, -0.2);
+        jumpSurfaces.push({ minX: 1.00, maxX: 3.10, minZ: 6.08, maxZ: 6.92, topY: 0.46 });
+        /* Большой шкаф вдоль восточной стены */
+        addBox(5.06, 1.02, 5.52, 0.52, 2.04, 1.76, mDarkWood, true);
+
+        /* ==============================================================
+           5. КУХНЯ (6.9 м², Г-ОБРАЗНАЯ)
+           ============================================================== */
+        addWall(0.20, 7.17, 0.20, 8.05, mWpCorr);
+        addWall(0.20, 8.05, 0.20, 9.55, mWpCorr, 0, 0.82, false);
+        addWall(0.20, 8.05, 0.20, 9.55, mWpCorr, 2.22, H, true);
+        addWall(0.20, 9.55, 0.20, 10.37, mWpCorr);
+        addWall(0.20, 10.37, 2.10, 10.37, mWpCorr);
+        addWall(0.20, 7.17, 3.45, 7.17, mWpCorr);
+        addWindowPane(0.22, 1.52, 8.80, 1.48, 1.38, Math.PI / 2);
+        addBox(0.32, 0.82, 8.80, 0.26, 0.04, 1.54, mWhiteWood, false);
+        /* Много цветочных горшков на подоконнике в два ряда + отодвинутая тюль */
+        for (var fp = 0; fp < 8; fp++) {
+          addPlantPot(0.28 + (fp % 2) * 0.09, 0.84, 8.14 + fp * 0.19, 0.82, fp % 2 ? 0x356938 : 0x4b7d3b);
+        }
+        addCurtain('Тюль на кухне', 0.48, 8.80, 1.58, Math.PI / 2);
+
+        /* Дверь в Коридор со стеклом — ОТКРЫТА ПО УМОЛЧАНИЮ */
+        makeDoor({ name: 'Кухня', hx: 3.45, hz: 7.17, baseRot: Math.PI / 2, openDelta: -Math.PI / 2, width: 0.83, hasGlass: true, startOpen: true });
+
+        /* Полный гарнитур, угловая советская мойка с водой, плита 4 конфорки + вытяжка, холодильник + БОЛЬШОЙ радиоприёмник */
+        addBox(1.82, 0.42, 8.95, 0.50, 0.84, 1.45, mWhiteWood, true);
+        for (var uc = 0; uc < 6; uc++) {
+          var ux = uc < 4 ? 1.88 : (1.60 - (uc - 4) * 0.48);
+          var uz = uc < 4 ? (8.35 + uc * 0.46) : 10.18;
+          addBox(ux, 1.94, uz, 0.34, 0.64, 0.42, mWhiteWood, false);
+        }
+        addBox(1.78, 0.42, 10.05, 0.54, 0.84, 0.54, mWhiteWood, true);
+        addBox(1.78, 0.85, 10.05, 0.50, 0.04, 0.50, mChrome, false);
+        addBox(1.98, 0.98, 10.05, 0.14, 0.04, 0.04, mChrome, false);
+        addWaterSource('Мойка на кухне', 1.78, 10.05, 0.38, 0.38, 0.84, 0.88);
+
+        /* Газовая плита с 4 конфорками, духовкой и вытяжкой по центру южного торца */
+        addBox(1.06, 0.42, 10.05, 0.58, 0.84, 0.58, mWhiteWood, true);
+        addBox(1.06, 0.38, 9.75, 0.46, 0.42, 0.03, 0x26282b, false);
+        var burners = [[-0.14,-0.14],[0.14,-0.14],[-0.14,0.14],[0.14,0.14]];
+        for (var br = 0; br < 4; br++) {
+          var bMesh = new THREE.Mesh(new THREE.CylinderGeometry(0.072, 0.072, 0.025, 12), new THREE.MeshStandardMaterial({ color: 0x1a1c1e }));
+          bMesh.position.set(1.06 + burners[br][0], 0.855, 10.05 + burners[br][1]); scene.add(bMesh);
+        }
+        addBox(1.06, 1.68, 10.05, 0.62, 0.18, 0.54, mChrome, false);
+        addBox(1.06, 2.18, 10.18, 0.22, 0.88, 0.22, mChrome, false);
+
+        /* Холодильник и БОЛЬШОЙ советский радиоприёмник наверху */
+        addBox(0.56, 0.82, 7.52, 0.60, 1.64, 0.60, 0xeaece8, true);
+        addBox(0.56, 1.84, 7.52, 0.54, 0.34, 0.32, mDarkWood, false);
+        addBox(0.84, 1.84, 7.52, 0.02, 0.14, 0.40, 0xd8c89e, false);
+
+        /* Белый стол с выдвижным ящиком, 3 правильные табуретки, кружка, газета и таблетки */
+        addBox(0.76, 0.74, 8.80, 0.66, 0.04, 1.00, mWhiteWood, true);
+        addBox(0.76, 0.65, 8.80, 0.52, 0.12, 0.44, 0xdcd8ce, false);
+        var tLegs = [[-0.27,-0.43],[0.27,-0.43],[-0.27,0.43],[0.27,0.43]];
+        for (var tl = 0; tl < 4; tl++) addBox(0.76 + tLegs[tl][0], 0.37, 8.80 + tLegs[tl][1], 0.045, 0.74, 0.045, mWhiteWood, false);
+        function addStool(sx, sz) {
+          var g = new THREE.Group(); g.position.set(sx, 0, sz);
+          var seat = new THREE.Mesh(new THREE.BoxGeometry(0.32, 0.03, 0.32), mWood);
+          seat.position.y = 0.455; g.add(seat);
+          var ls = [[-0.12,-0.12],[0.12,-0.12],[-0.12,0.12],[0.12,0.12]];
+          for (var i = 0; i < 4; i++) {
+            var leg = new THREE.Mesh(new THREE.BoxGeometry(0.032, 0.44, 0.032), mWood);
+            leg.position.set(ls[i][0], 0.22, ls[i][1]); g.add(leg);
+          }
+          scene.add(g);
+        }
+        addStool(0.76, 8.12); addStool(0.76, 9.48); addStool(1.24, 8.80);
+        addBox(0.72, 0.77, 8.60, 0.24, 0.01, 0.32, 0xe4decb, false, 0.15);
+        var mug = new THREE.Mesh(new THREE.CylinderGeometry(0.04, 0.038, 0.09, 10), new THREE.MeshStandardMaterial({ color: 0xb83a2c }));
+        mug.position.set(0.88, 0.805, 8.92); scene.add(mug);
+        addBox(0.66, 0.77, 9.06, 0.09, 0.014, 0.06, 0xd8e0e8, false, -0.2);
+        addLightFixture('shade', 1.12, H, 8.80, 0xffe0a8, 0.78, 6.0);
+
+        /* ==============================================================
+           6. ТУАЛЕТ (1.3 м²) И ВАННАЯ (2.5 м²) С ДИАГОНАЛЬНОЙ СТЕНОЙ
+           ============================================================== */
+        addWall(2.10, 8.15, 2.10, 10.37, mTileBath);
+        addWall(2.10, 8.15, 3.34, 8.15, mTileBath);
+        addWall(2.10, 9.00, 3.58, 9.00, mTileBath);
+        addWall(2.10, 10.37, 3.97, 10.37, mTileBath);
+
+        /* Диагональная стена от (3.34, 8.15) к (3.97, 10.37) с дверями НАРУЖУ */
+        var diagAng = -Math.atan2(10.37 - 8.15, 3.97 - 3.34);
+        addWall(3.34, 8.15, 3.38, 8.28, mTileBath);
+        addWall(3.55, 8.89, 3.58, 9.00, mTileBath);
+        addWall(3.38, 8.28, 3.55, 8.89, mTileBath, 2.06, H, true);
+        makeDoor({ name: 'Туалет', hx: 3.38, hz: 8.28, baseRot: diagAng, openDelta: Math.PI / 2, width: 0.64 });
+
+        /* Широкий вход в Ванную (0.85 м) + дверь наружу */
+        addWall(3.83, 9.86, 3.97, 10.37, mTileBath);
+        addWall(3.58, 9.00, 3.83, 9.86, mTileBath, 2.06, H, true);
+        makeDoor({ name: 'Ванная', hx: 3.58, hz: 9.00, baseRot: diagAng, openDelta: Math.PI / 2, width: 0.85 });
+
+        /* Реалистичный компакт-унитаз, навесной шкафчик, голая лампочка */
+        var wcMat = new THREE.MeshStandardMaterial({ color: 0xebeae4, roughness: 0.22 });
+        var wcFoot = new THREE.Mesh(new THREE.CylinderGeometry(0.14, 0.16, 0.34, 12), wcMat);
+        wcFoot.position.set(2.48, 0.17, 8.58); scene.add(wcFoot);
+        var wcBowl = new THREE.Mesh(new THREE.CylinderGeometry(0.20, 0.13, 0.18, 14), wcMat);
+        wcBowl.position.set(2.52, 0.36, 8.58); scene.add(wcBowl);
+        addBox(2.28, 0.68, 8.58, 0.18, 0.38, 0.38, wcMat, false);
+        addBox(2.26, 1.68, 8.58, 0.24, 0.72, 0.68, mWood, false);
+        addLightFixture('bareBulb', 2.78, H, 8.58, 0xffd89c, 0.64, 4.0);
+
+        /* Ванная: ванна, тазик на дне, сушилка над ванной, змеевик, тряпки, химия, раковина с водой */
+        var tubMat = new THREE.MeshStandardMaterial({ color: 0xe3e6e4, roughness: 0.26 });
+        addBox(2.94, 0.05, 10.00, 1.56, 0.08, 0.62, tubMat, true);
+        addBox(2.94, 0.30, 9.71, 1.56, 0.48, 0.05, tubMat, false);
+        addBox(2.94, 0.30, 10.29, 1.56, 0.48, 0.05, tubMat, false);
+        addBox(2.18, 0.30, 10.00, 0.05, 0.48, 0.62, tubMat, false);
+        addBox(3.70, 0.30, 10.00, 0.05, 0.48, 0.62, tubMat, false);
+        addWaterSource('Ванна', 2.94, 10.00, 1.46, 0.52, 0.12, 0.46);
+
+        var basin = new THREE.Mesh(new THREE.CylinderGeometry(0.18, 0.14, 0.13, 14), new THREE.MeshStandardMaterial({ color: 0x3b7ab0, roughness: 0.4 }));
+        basin.position.set(3.30, 0.155, 10.00); scene.add(basin);
+
+        addBox(2.94, 2.00, 9.71, 1.54, 0.025, 0.025, mChrome, false);
+        addBox(2.50, 1.24, 9.71, 0.68, 1.48, 0.02, 0xc2d4d8, false);
+        for (var dr = 0; dr < 3; dr++) addBox(2.94, 2.24, 9.84 + dr * 0.15, 1.48, 0.015, 0.015, mChrome, false);
+        addBox(2.68, 1.98, 9.99, 0.36, 0.48, 0.03, 0xd8dce0, false);
+        addBox(3.20, 2.00, 10.14, 0.30, 0.44, 0.03, 0xc98888, false);
+
+        for (var zm = 0; zm < 3; zm++) addBox(3.18, 1.15 + zm * 0.20, 9.06, 0.54, 0.03, 0.05, mChrome, false);
+        addBox(3.24, 1.26, 9.09, 0.24, 0.36, 0.03, 0x5c8c64, false);
+
+        addBox(2.34, 0.78, 9.32, 0.38, 0.10, 0.48, tubMat, true);
+        addBox(2.34, 0.86, 9.32, 0.30, 0.02, 0.38, 0xd0d6d6, false);
+        addBox(2.20, 0.94, 9.32, 0.12, 0.04, 0.04, mChrome, false);
+        addWaterSource('Раковина в ванной', 2.34, 9.32, 0.28, 0.36, 0.80, 0.85);
+        addBox(2.64, 0.14, 9.12, 0.12, 0.24, 0.08, 0x2d6ea6, false);
+        addBox(2.80, 0.12, 9.12, 0.09, 0.22, 0.07, 0xd9c23b, false);
+        addLightFixture('bareBulb', 2.98, H, 9.65, 0xffd89c, 0.70, 4.5);
+
+        /* ==============================================================
+           7. КОРИДОР (5.2 м², x: 3.55..5.36, z: 7.17..10.45)
+           ============================================================== */
+        addWall(5.36, 7.17, 5.36, 10.45, mWpCorr);
+        addCarpet(4.45, 8.85, 0.80, 2.30, 0.16);
+
+        /* Дисковый телефон ТА-68 на табуретке */
+        addBox(5.06, 0.24, 9.48, 0.34, 0.48, 0.34, mWood, true);
+        addBox(5.06, 0.54, 9.48, 0.18, 0.11, 0.20, 0x202226, false);
+        var dial = new THREE.Mesh(new THREE.CylinderGeometry(0.055, 0.055, 0.015, 12), mWhiteWood);
+        dial.position.set(4.98, 0.59, 9.48); dial.rotation.z = 0.6; scene.add(dial);
+        addBox(5.06, 0.62, 9.48, 0.05, 0.04, 0.24, 0x1a1c1e, false);
+
+        /* Реалистичный велосипед вдоль восточной стены */
+        (function buildBike() {
+          var bg = new THREE.Group(); bg.position.set(5.12, 0, 8.50);
+          var wMat = new THREE.MeshStandardMaterial({ color: 0x1c1e20, roughness: 0.85 });
+          var fMat = new THREE.MeshStandardMaterial({ color: 0x2a5c3f, roughness: 0.45, metalness: 0.4 });
+          var wh1 = new THREE.Mesh(new THREE.TorusGeometry(0.30, 0.025, 8, 18), wMat);
+          wh1.rotation.y = Math.PI / 2; wh1.position.set(0, 0.32, -0.44); bg.add(wh1);
+          var wh2 = wh1.clone(); wh2.position.set(0, 0.32, 0.44); bg.add(wh2);
+          var bar1 = new THREE.Mesh(new THREE.CylinderGeometry(0.016, 0.016, 0.88, 6), fMat);
+          bar1.rotation.x = Math.PI / 2; bar1.position.set(0, 0.62, 0); bg.add(bar1);
+          var seat = new THREE.Mesh(new THREE.BoxGeometry(0.11, 0.04, 0.22), mDarkWood);
+          seat.position.set(0, 0.78, -0.18); bg.add(seat);
+          var hbar = new THREE.Mesh(new THREE.CylinderGeometry(0.014, 0.014, 0.44, 6), mChrome);
+          hbar.rotation.z = Math.PI / 2; hbar.position.set(0, 0.88, 0.38); bg.add(hbar);
+          scene.add(bg);
+          boxColliders.push({ minX: 4.94, maxX: 5.32, minZ: 7.98, maxZ: 9.02 });
+        })();
+
+        /* Раскрытая стремянка строго внутри стены с ведром краски под ней */
+        (function buildLadder() {
+          var lg = new THREE.Group(); lg.position.set(5.02, 0, 7.52);
+          for (var side = -1; side <= 1; side += 2) {
+            var leg = new THREE.Mesh(new THREE.BoxGeometry(0.04, 1.48, 0.36), mWood);
+            leg.position.set(side * 0.14, 0.72, 0); leg.rotation.z = -side * 0.18; lg.add(leg);
+          }
+          for (var st = 0; st < 4; st++) {
+            var step = new THREE.Mesh(new THREE.BoxGeometry(0.32 - st * 0.05, 0.025, 0.34), mWood);
+            step.position.set(0, 0.30 + st * 0.30, 0); lg.add(step);
+          }
+          var bucket = new THREE.Mesh(new THREE.CylinderGeometry(0.10, 0.085, 0.20, 10), mChrome);
+          bucket.position.set(0, 0.10, 0); lg.add(bucket);
+          var paint = new THREE.Mesh(new THREE.CircleGeometry(0.09, 10), new THREE.MeshStandardMaterial({ color: 0x45735c }));
+          paint.rotation.x = -Math.PI / 2; paint.position.set(0, 0.202, 0); lg.add(paint);
+          scene.add(lg);
+          boxColliders.push({ minX: 4.84, maxX: 5.26, minZ: 7.28, maxZ: 7.76 });
+        })();
+
+        /* Старый советский хлам вдоль восточной стены: лыжи, чемодан, газеты, сапоги */
+        for (var sk = 0; sk < 2; sk++) {
+          addBox(5.24, 0.86, 10.22 + sk * 0.08, 0.06, 1.70, 0.02, 0x8f5628, false);
+          var pole = new THREE.Mesh(new THREE.CylinderGeometry(0.008, 0.008, 1.30, 6), mChrome);
+          pole.position.set(5.24, 0.65, 10.14 + sk * 0.04); scene.add(pole);
+        }
+        addBox(5.14, 0.22, 7.90, 0.20, 0.42, 0.50, 0x5c3c24, true);
+        addBox(5.14, 0.13, 9.08, 0.24, 0.24, 0.30, 0xd8d0be, false);
+        addBox(5.16, 0.14, 9.84, 0.16, 0.26, 0.10, 0x1e2022, false);
+        addBox(5.16, 0.14, 9.98, 0.16, 0.26, 0.10, 0x1e2022, false);
+        addLightFixture('shade', 4.45, H, 8.85, 0xffc985, 0.68, 6.0);
+
+        /* ==============================================================
+           8. ПРИХОЖАЯ (2.1 м²) И КЛАДОВКА (0.5 м²)
+           ============================================================== */
+        addWall(5.36, 10.45, 5.36, 12.12, mWpCorr);
+        addWall(4.05, 10.45, 4.05, 10.96, mWpCorr);
+        addWall(4.05, 11.68, 4.05, 12.12, mWpCorr);
+        addWall(4.05, 10.96, 4.05, 11.68, mWpCorr, 2.06, H, true);
+        addWall(3.55, 10.72, 4.05, 10.72, mWpCorr);
+        addWall(3.55, 11.92, 4.05, 11.92, mWpCorr);
+        addWall(3.55, 10.72, 3.55, 11.92, mWpCorr);
+
+        /* Две маленькие распашные двери Кладовки — синхронно НАРУЖУ в Прихожую (+X) */
+        var pDoorL = makeDoor({ name: 'Кладовка', hx: 4.09, hz: 11.68, baseRot: Math.PI / 2, openDelta: -Math.PI / 2, width: 0.36, mat: mWood });
+        var pDoorR = makeDoor({ name: 'Кладовка', hx: 4.09, hz: 10.96, baseRot: -Math.PI / 2, openDelta: Math.PI / 2, width: 0.36, mat: mWood });
+        pDoorL.partner = pDoorR; pDoorR.partner = pDoorL;
+
+        addCarpet(4.70, 11.25, 0.85, 0.90, 0);
+        addBox(4.70, 0.012, 11.85, 0.65, 0.012, 0.40, 0x2c2e30, false);
+        addBox(5.24, 1.74, 11.78, 0.12, 0.24, 0.18, 0x222426, false);
+        addBox(5.16, 0.42, 11.15, 0.30, 0.84, 0.72, mWood, true);
+        addLightFixture('bareBulb', 4.70, H, 11.30, 0xffd291, 0.66, 5.0);
+
+        /* Наполнение Кладовки: 4 полки с банками, кабачки, овощи, мешок, коробки внизу */
+        for (var ps = 0; ps < 4; ps++) {
+          var py = 0.65 + ps * 0.44;
+          addBox(3.74, py, 11.32, 0.34, 0.03, 1.12, mWood, false);
+          for (var pj = 0; pj < 4; pj++) {
+            var jCol = (ps + pj) % 3 === 0 ? 0xa8382c : ((ps + pj) % 3 === 1 ? 0x5c803b : 0xd6a645);
+            var jar = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.06, 0.17, 8), new THREE.MeshStandardMaterial({ color: jCol, roughness: 0.3 }));
+            jar.position.set(3.74, py + 0.10, 10.90 + pj * 0.27); scene.add(jar);
+          }
+        }
+        addBox(3.76, 0.16, 11.62, 0.30, 0.30, 0.34, 0x8f714c, false);
+        var sack = new THREE.Mesh(new THREE.SphereGeometry(0.18, 10, 8), new THREE.MeshStandardMaterial({ color: 0x8c7b5c, roughness: 0.95 }));
+        sack.position.set(3.76, 0.16, 11.00); scene.add(sack);
+        var zuc = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.06, 0.24, 8), new THREE.MeshStandardMaterial({ color: 0x587a38 }));
+        zuc.rotation.z = Math.PI / 2; zuc.position.set(3.76, 0.06, 11.30); scene.add(zuc);
+
+        /* ==============================================================
+           9. ПАРАДНАЯ (x: 2.00..7.00, z: 12.25..16.50, спавн X=3.40, Z=14.80)
+           ============================================================== */
+        /* Сплошной объёмный потолок + закрытый короб над лестничной шахтой */
+        addBox(3.75, H + 0.09, 14.38, 3.55, 0.18, 4.30, mCeilSolid, false);
+        addBox(6.25, H + 0.09, 14.12, 1.54, 0.18, 3.80, mCeilSolid, false);
+        addBox(7.45, 5.45, 17.75, 4.20, 0.20, 3.75, mCeilSolid, false);
+        addWall(5.50, 16.00, 7.00, 16.00, mStairW, H, 5.50, true);
+        addWall(5.50, 16.00, 5.50, 16.50, mStairW, H, 5.50, true);
+        addWall(7.00, 16.00, 7.00, 16.50, mStairW, H, 5.50, true);
+
+        /* Стены Парадной */
+        addWall(2.00, 12.25, 4.30, 12.25, mStairW);
+        addWall(5.10, 12.25, 7.00, 12.25, mStairW);
+        addWall(4.30, 12.25, 5.10, 12.25, mStairW, 2.06, H, true);
+        addWall(2.00, 12.25, 2.00, 16.50, mStairW);
+        addWall(2.00, 16.50, 5.50, 16.50, mStairW);
+        addWall(7.00, 12.25, 7.00, 16.50, mStairW);
+
+        /* Двери: №4 (открывается НАРУЖУ +Z), №1 напротив, №3 и №2 на восточной стене */
+        makeDoor({ name: 'Квартира №4 (Вход)', hx: 4.30, hz: 12.29, baseRot: 0, openDelta: -Math.PI / 2, width: 0.80, mat: mDarkWood, peephole: true, autoClose: true, priority: 2 });
+        makeDoor({ name: 'Квартира №1', hx: 4.30, hz: 16.42, baseRot: 0, openDelta: -Math.PI / 2, width: 0.80, mat: mDarkWood, peephole: true, locked: true });
+        makeDoor({ name: 'Квартира №3', hx: 6.92, hz: 12.95, baseRot: -Math.PI / 2, openDelta: Math.PI / 2, width: 0.80, mat: mDarkWood, peephole: true, locked: true });
+        makeDoor({ name: 'Квартира №2', hx: 6.92, hz: 14.40, baseRot: -Math.PI / 2, openDelta: Math.PI / 2, width: 0.80, mat: mDarkWood, peephole: true, locked: true });
+
+        /* Эмалированные таблички «КВ. 1»–«КВ. 4» */
+        addDecal('КВ. 4', 4.70, 2.26, 12.32, 0, 0.34, 0.14, '#1b3f6b', '#f4f0e4', 44, '#c48f5a');
+        addDecal('КВ. 1', 4.70, 2.26, 16.42, Math.PI, 0.34, 0.14, '#1b3f6b', '#f4f0e4', 44, '#c48f5a');
+        addDecal('КВ. 3', 6.92, 2.26, 13.35, -Math.PI / 2, 0.34, 0.14, '#1b3f6b', '#f4f0e4', 44, '#c48f5a');
+        addDecal('КВ. 2', 6.92, 2.26, 14.80, -Math.PI / 2, 0.34, 0.14, '#1b3f6b', '#f4f0e4', 44, '#c48f5a');
+
+        /* Западная стена: реалистичный лифт, почта, доска объявлений */
+        addBox(2.14, 1.06, 14.85, 0.18, 2.12, 1.38, 0x3b444b, true);
+        addBox(2.24, 1.04, 14.55, 0.04, 1.98, 0.56, 0x5c666e, false);
+        addBox(2.24, 1.04, 15.15, 0.04, 1.98, 0.56, 0x5c666e, false);
+        addDecal('1', 2.26, 2.28, 14.85, Math.PI / 2, 0.24, 0.18, '#1a1e22', '#ff8c38', 54, '#555');
+        addBox(2.25, 1.18, 14.02, 0.04, 0.16, 0.09, 0x2a2e32, false);
+        addBox(2.27, 1.18, 14.02, 0.02, 0.04, 0.04, 0xe8d584, false);
+
+        addBox(2.18, 1.32, 13.15, 0.22, 0.88, 1.12, 0x4b5c69, true);
+        for (var mb = 0; mb < 6; mb++) {
+          var mby = 1.54 - Math.floor(mb / 3) * 0.42, mbz = 12.79 + (mb % 3) * 0.36;
+          addBox(2.30, mby, mbz, 0.02, 0.34, 0.30, 0x5a6e7d, false);
+          if (mb % 2 === 0) addBox(2.34, mby + 0.11, mbz, 0.08, 0.012, 0.14, 0xe6dec8, false, 0.2);
+        }
+        addDecal('ПОЧТА', 2.08, 1.94, 13.15, Math.PI / 2, 0.62, 0.18, '#233c52', '#f2e8cf', 42, '#b8a57a');
+
+        addBox(3.05, 1.48, 12.31, 0.96, 0.72, 0.04, 0x6e5235, false);
+        addBox(2.85, 1.55, 12.34, 0.26, 0.30, 0.01, 0xeae2cc, false, 0.04);
+        addBox(3.26, 1.42, 12.34, 0.28, 0.24, 0.01, 0xd8e2c8, false, -0.05);
+        addDecal('ДОСКА', 3.05, 1.98, 12.32, 0, 0.56, 0.16, '#4d3724', '#f2e6c8', 40, '#b59a6a');
+
+        /* Двухмаршевая декоративная лестница за угол + настоящее сквозное окно на улицу */
+        segColliders.push({ x1: 5.50, z1: 16.35, x2: 7.00, z2: 16.35 });
+        for (var st1 = 0; st1 < 8; st1++) addBox(6.25, 0.11 + st1 * 0.20, 16.62 + st1 * 0.28, 1.44, 0.20, 0.28, 0x7b7f82, false);
+        addBox(6.25, 1.62, 19.15, 1.50, 0.18, 1.15, 0x727679, false);
+        for (var st2 = 0; st2 < 7; st2++) addBox(7.22 + st2 * 0.28, 1.72 + st2 * 0.20, 19.15, 0.28, 0.20, 1.12, 0x7b7f82, false);
+        addBox(5.58, 1.30, 17.60, 0.05, 0.05, 2.30, 0x3b2a1e, false);
+        addWall(5.50, 16.50, 5.50, 19.75, mStairW, 0, 5.50, true);
+        addWall(7.00, 16.50, 7.00, 18.55, mStairW, 0, 5.50, true);
+        addWall(9.20, 18.55, 9.20, 19.75, mStairW, 0, 5.50, true);
+        addWall(5.50, 19.75, 5.80, 19.75, mStairW, 0, 5.50, true);
+        addWall(6.70, 19.75, 9.20, 19.75, mStairW, 0, 5.50, true);
+        addWall(5.80, 19.75, 6.70, 19.75, mStairW, 0, 2.15, true);
+        addWall(5.80, 19.75, 6.70, 19.75, mStairW, 3.65, 5.50, true);
+        addWindowPane(6.25, 2.90, 19.75, 0.90, 1.50, 0);
+
+        /* Граффити и мусор в Парадной */
+        addDecal('ЮРЕЦ-ЛОХ', 3.80, 1.48, 12.33, 0, 0.85, 0.28, null, '#222222', 42);
+        addDecal('ЗДЕСЬ БЫЛ ВАСЯ\nДМБ-89', 3.65, 1.42, 16.40, Math.PI, 0.95, 0.36, null, '#1e2838', 32);
+        addDecal('ХУЙ', 6.92, 1.38, 15.72, -Math.PI / 2, 0.56, 0.28, null, '#1f1d1b', 54);
+        addDecal('ЦОЙ ЖИВ!', 2.65, 1.52, 16.40, Math.PI, 0.82, 0.28, null, '#202020', 42);
+        addDecal('ЗЕНИТ — ЧЕМПИОН!', 5.95, 1.56, 12.33, 0, 1.05, 0.28, null, '#183f6e', 30);
+
+        var butts = [[2.7,13.7],[3.5,14.4],[5.1,13.3],[5.7,15.5],[4.2,15.8],[3.1,15.3]];
+        for (var bi = 0; bi < butts.length; bi++) {
+          addBox(butts[bi][0], 0.008, butts[bi][1], 0.045, 0.012, 0.012, 0xe8e0d0, false, bi * 1.1);
+          addBox(butts[bi][0] + 0.02, 0.008, butts[bi][1], 0.015, 0.013, 0.013, 0xd48a3b, false, bi * 1.1);
+        }
+        addBox(2.90, 0.014, 15.70, 0.08, 0.024, 0.05, 0xb8352a, false, 0.5);
+        var bottles = [[2.55,16.05],[5.35,16.00],[6.62,12.50],[2.50,12.60]];
+        for (var bti = 0; bti < bottles.length; bti++) {
+          var btMesh = new THREE.Mesh(new THREE.CylinderGeometry(0.032, 0.036, 0.18, 8), new THREE.MeshStandardMaterial({ color: 0x2e6e3e, transparent: true, opacity: 0.72 }));
+          btMesh.position.set(bottles[bti][0], 0.035, bottles[bti][1]);
+          btMesh.rotation.z = Math.PI / 2; btMesh.rotation.y = bti * 1.3; scene.add(btMesh);
+          addBox(bottles[bti][0] + 0.09, 0.005, bottles[bti][1] + 0.05, 0.04, 0.008, 0.03, 0x3b8c50, false, 0.7);
+        }
+        addLightFixture('bareBulb', 4.45, H, 14.30, 0xffc985, 0.80, 8.0);
+
+        /* ==============================================================
+           10. ЗИМНИЙ ДВОР ЗА ОКНАМИ И СНЕГ
+           ============================================================== */
+        var snowG = new THREE.Mesh(new THREE.PlaneGeometry(150, 150), new THREE.MeshStandardMaterial({ color: 0xcbd5e0, roughness: 0.95 }));
+        snowG.rotation.x = -Math.PI / 2; snowG.position.set(3, -3.2, 8); scene.add(snowG);
+        var road = new THREE.Mesh(new THREE.PlaneGeometry(7, 95), new THREE.MeshStandardMaterial({ color: 0x363b42, roughness: 0.9 }));
+        road.rotation.x = -Math.PI / 2; road.position.set(-10, -3.16, 8); scene.add(road);
+
+        var pMat = new THREE.MeshStandardMaterial({ map: TEX.panelHouse, roughness: 0.85 });
+        var houses = [[-26, -4, 14, 24, 28], [-26, 26, 14, 22, 24], [6, -24, 34, 24, 14], [14, 35, 28, 22, 14]];
+        for (var hi = 0; hi < houses.length; hi++) {
+          addBox(houses[hi][0], houses[hi][3] / 2 - 3.2, houses[hi][1], houses[hi][2], houses[hi][3], houses[hi][4], pMat, false);
+        }
+        var trees = [[-5,-6],[-6,4],[-5,14],[10,-8],[4,25],[8,26],[-14,10]];
+        for (var ti = 0; ti < trees.length; ti++) {
+          var tx = trees[ti][0], tz = trees[ti][1];
+          addBox(tx, -1.2, tz, 0.35, 4.0, 0.35, 0x453528, false);
+          var cr = new THREE.Mesh(new THREE.ConeGeometry(1.8, 4.5, 7), new THREE.MeshStandardMaterial({ color: 0x2c4a38, roughness: 0.9 }));
+          cr.position.set(tx, 2.2, tz); scene.add(cr);
+        }
+        /* Фонари, детская площадка и машины */
+        addBox(-6.5, -2.1, -1.5, 2.4, 2.2, 0.12, 0xb84838, false);
+        addBox(-6.2, -0.5, 6.0, 0.14, 5.4, 0.14, 0x3a4046, false);
+        addBox(-11.2, -2.5, 4.5, 1.8, 1.2, 3.6, 0x3b5878, false);
+        addBox(-11.2, -2.5, 11.5, 1.8, 1.2, 3.6, 0x8c3a32, false);
+
+        var snowGeo = new THREE.BufferGeometry();
+        var snowPos = new Float32Array(700 * 3);
+        for (var si = 0; si < 700; si++) {
+          snowPos[si * 3] = (Math.random() - 0.5) * 48;
+          snowPos[si * 3 + 1] = Math.random() * 18 - 2;
+          snowPos[si * 3 + 2] = (Math.random() - 0.5) * 48 + 8;
+        }
+        snowGeo.setAttribute('position', new THREE.BufferAttribute(snowPos, 3));
+        scene.add(new THREE.Points(snowGeo, new THREE.PointsMaterial({ color: 0xffffff, size: 0.11, transparent: true, opacity: 0.85 })));
+
+        var dustGeo = new THREE.BufferGeometry();
+        var dustPos = new Float32Array(180 * 3);
+        for (var di = 0; di < 180; di++) {
+          dustPos[di * 3] = 0.3 + Math.random() * 6.3;
+          dustPos[di * 3 + 1] = 0.4 + Math.random() * 2.0;
+          dustPos[di * 3 + 2] = 0.9 + Math.random() * 11.0;
+        }
+        dustGeo.setAttribute('position', new THREE.BufferAttribute(dustPos, 3));
+        scene.add(new THREE.Points(dustGeo, new THREE.PointsMaterial({ color: 0xffe8b8, size: 0.025, transparent: true, opacity: 0.45 })));
+
+        /* ==============================================================
+           ТЕЛЕПОРТ, ЗОНЫ И ДВУХРЕЖИМНАЯ МИНИ-КАРТА
+           ============================================================== */
+        var tpPoints = [
+          { name: 'Парадная', x: 3.40, z: 14.80, yaw: -0.35 },
+          { name: 'Прихожая', x: 4.70, z: 11.45, yaw: 0 },
+          { name: 'Кладовка', x: 3.76, z: 11.32, yaw: -1.57 },
+          { name: 'Коридор', x: 4.45, z: 8.85, yaw: 0 },
+          { name: 'Туалет', x: 2.85, z: 8.58, yaw: 1.57 },
+          { name: 'Ванная', x: 2.95, z: 9.48, yaw: 1.57 },
+          { name: 'Кухня', x: 1.32, z: 8.80, yaw: 1.57 },
+          { name: 'Гостиная', x: 2.75, z: 5.52, yaw: 0 },
+          { name: 'Родители', x: 1.15, z: 2.38, yaw: -1.57 },
+          { name: 'Моя комната', x: 4.45, z: 2.38, yaw: -1.57 },
+          { name: 'Балкон', x: 1.95, z: 0.42, yaw: -1.57 }
+        ];
+
+        var tpModal = document.getElementById('tpModal');
+        var tpGrid = document.getElementById('tpGrid');
+        for (var tpi = 0; tpi < tpPoints.length; tpi++) {
+          (function (pt) {
+            var b = document.createElement('button');
+            b.className = 'tp-item'; b.type = 'button'; b.textContent = pt.name;
+            b.onclick = function () {
+              player.x = pt.x; player.z = pt.z; player.y = 0; player.vy = 0; player.yaw = pt.yaw;
+              tpModal.classList.remove('open');
+              showToast('Телепорт: ' + pt.name);
+            };
+            tpGrid.appendChild(b);
+          })(tpPoints[tpi]);
+        }
+        document.getElementById('btnTp').onclick = function () { tpModal.classList.toggle('open'); };
+        document.getElementById('tpClose').onclick = function () { tpModal.classList.remove('open'); };
+
+        function toggleLights() {
+          lightsOn = !lightsOn;
+          for (var i = 0; i < roomLights.length; i++) {
+            roomLights[i].light.intensity = lightsOn ? roomLights[i].base : 0.08;
+          }
+          hemiLight.intensity = lightsOn ? 0.44 : 0.16;
+          playTone(lightsOn ? 460 : 220, 0.06, 0.05, 'square');
+          showToast(lightsOn ? 'Свет включён' : 'Свет выключен');
+        }
+        document.getElementById('btnLight').onclick = toggleLights;
+
+        function getZoneName(x, z) {
+          if (z >= 12.20) return 'Парадная • 1 этаж';
+          if (z >= 10.50) return x < 4.02 ? 'Кладовка (0.5 м²)' : 'Прихожая (2.1 м²)';
+          if (z >= 7.12) {
+            if (x < 2.05 || (x < 3.45 && z < 8.05)) return 'Кухня (6.9 м²)';
+            if (x < 3.60 && z < 9.00) return 'Туалет (1.3 м²)';
+            if (x < 3.97 && z >= 9.00) return 'Ванная (2.5 м²)';
+            return 'Коридор (5.2 м²)';
+          }
+          if (z >= 3.96) return 'Гостиная (15.5 м²)';
+          if (z >= 0.80) return x < 3.48 ? 'Комната родителей (9.8 м²)' : 'Моя комната (9.8 м²)';
+          return 'Балкон (5.3 м²)';
+        }
+
+        function drawMinimap() {
+          mCtx.fillStyle = '#0f1620'; mCtx.fillRect(0, 0, 162, 192);
+          var inStair = player.z >= 12.20;
+          mCtx.strokeStyle = '#9db4c0'; mCtx.lineWidth = 1.5;
+          mCtx.font = '9px Courier New'; mCtx.textAlign = 'center';
+
+          if (inStair) {
+            var sc = 23, ox = 16, oz = 24;
+            function mx(v) { return ox + (v - 1.8) * sc; }
+            function mz(v) { return oz + (v - 12.0) * sc; }
+            mCtx.fillStyle = 'rgba(60,110,85,0.28)';
+            mCtx.fillRect(mx(2.0), mz(12.25), 5.0 * sc, 4.25 * sc);
+            mCtx.strokeRect(mx(2.0), mz(12.25), 5.0 * sc, 4.25 * sc);
+            mCtx.fillStyle = '#f2d59b';
+            mCtx.fillText('КВ.4', mx(4.70), mz(12.60));
+            mCtx.fillText('КВ.1', mx(4.70), mz(16.25));
+            mCtx.fillText('КВ.3', mx(6.55), mz(13.35));
+            mCtx.fillText('КВ.2', mx(6.55), mz(14.80));
+            mCtx.fillText('ЛИФТ', mx(2.55), mz(14.85));
+            mCtx.fillText('ЛЕСТН.', mx(6.20), mz(17.05));
+          } else {
+            var sc2 = 14.2, ox2 = 24, oz2 = 8;
+            function ax(v) { return ox2 + v * sc2; }
+            function az(v) { return oz2 + v * sc2; }
+            mCtx.strokeRect(ax(0.20), az(0), 6.59 * sc2, 0.80 * sc2);
+            mCtx.strokeRect(ax(0.20), az(0.80), 3.20 * sc2, 3.07 * sc2);
+            mCtx.strokeRect(ax(3.55), az(0.80), 3.20 * sc2, 3.07 * sc2);
+            mCtx.strokeRect(ax(0.20), az(4.02), 5.16 * sc2, 3.00 * sc2);
+            /* Единый Г-образный контур Кухни */
+            mCtx.beginPath();
+            mCtx.moveTo(ax(0.20), az(7.17)); mCtx.lineTo(ax(3.45), az(7.17));
+            mCtx.lineTo(ax(3.45), az(8.00)); mCtx.lineTo(ax(1.98), az(8.00));
+            mCtx.lineTo(ax(1.98), az(10.37)); mCtx.lineTo(ax(0.20), az(10.37));
+            mCtx.closePath(); mCtx.stroke();
+            /* Санузел с диагональной стеной */
+            mCtx.beginPath();
+            mCtx.moveTo(ax(2.10), az(8.15)); mCtx.lineTo(ax(3.34), az(8.15));
+            mCtx.lineTo(ax(3.97), az(10.37)); mCtx.lineTo(ax(2.10), az(10.37));
+            mCtx.closePath(); mCtx.stroke();
+            mCtx.beginPath(); mCtx.moveTo(ax(2.10), az(9.00)); mCtx.lineTo(ax(3.58), az(9.00)); mCtx.stroke();
+            /* Коридор, Прихожая, Кладовка */
+            mCtx.strokeRect(ax(4.05), az(10.55), 1.31 * sc2, 1.57 * sc2);
+            mCtx.strokeRect(ax(3.55), az(10.72), 0.40 * sc2, 1.20 * sc2);
+            mCtx.beginPath(); mCtx.moveTo(ax(5.36), az(7.17)); mCtx.lineTo(ax(5.36), az(10.45)); mCtx.stroke();
+
+            mCtx.fillStyle = '#dcd4c0';
+            mCtx.fillText('Балкон', ax(3.5), az(0.58));
+            mCtx.fillText('Родит.', ax(1.8), az(2.4));
+            mCtx.fillText('Моя', ax(5.1), az(2.4));
+            mCtx.fillText('Гостиная', ax(2.75), az(5.6));
+            mCtx.fillText('Кухня', ax(1.15), az(9.1));
+            mCtx.fillText('Ван.', ax(2.95), az(9.85));
+            mCtx.fillText('Кор.', ax(4.55), az(8.85));
+            mCtx.fillText('Прих.', ax(4.70), az(11.45));
+          }
+
+          var px = inStair ? (16 + (player.x - 1.8) * 23) : (24 + player.x * 14.2);
+          var pz = inStair ? (24 + (player.z - 12.0) * 23) : (8 + player.z * 14.2);
+          mCtx.fillStyle = '#ff6b4a';
+          mCtx.beginPath(); mCtx.arc(px, pz, 3.6, 0, Math.PI * 2); mCtx.fill();
+          mCtx.strokeStyle = '#ffe58f';
+          mCtx.beginPath(); mCtx.moveTo(px, pz);
+          mCtx.lineTo(px - Math.sin(player.yaw) * 9, pz - Math.cos(player.yaw) * 9);
+          mCtx.stroke();
+        }
+
+        /* Двойной проход коллизий */
+        function resolveCollisions() {
+          for (var pass = 0; pass < 2; pass++) {
+            for (var i = 0; i < segColliders.length; i++) {
+              var s = segColliders[i];
+              var vx = s.x2 - s.x1, vz = s.z2 - s.z1;
+              var l2 = vx * vx + vz * vz;
+              if (l2 < 1e-6) continue;
+              var t = Math.max(0, Math.min(1, ((player.x - s.x1) * vx + (player.z - s.z1) * vz) / l2));
+              var cx = s.x1 + t * vx, cz = s.z1 + t * vz;
+              var dx = player.x - cx, dz = player.z - cz;
+              var d = Math.sqrt(dx * dx + dz * dz);
+              var minD = player.radius + 0.05;
+              if (d < minD && d > 1e-5) {
+                player.x += (dx / d) * (minD - d);
+                player.z += (dz / d) * (minD - d);
+              }
+            }
+            for (var j = 0; j < boxColliders.length; j++) {
+              var b = boxColliders[j];
+              var nx = Math.max(b.minX, Math.min(player.x, b.maxX));
+              var nz = Math.max(b.minZ, Math.min(player.z, b.maxZ));
+              var bdx = player.x - nx, bdz = player.z - nz;
+              var bd = Math.sqrt(bdx * bdx + bdz * bdz);
+              if (bd < player.radius && bd > 1e-5) {
+                player.x += (bdx / bd) * (player.radius - bd);
+                player.z += (bdz / bd) * (player.radius - bd);
+              }
+            }
+          }
+        }
+
+        function doJump() {
+          if (player.onGround) {
+            player.vy = 4.2;
+            player.onGround = false;
+            playTone(160, 0.08, 0.04, 'sine');
+          }
+        }
+
+        /* Управление (ПК + Android) */
+        var keys = {};
+        var joyVec = { x: 0, y: 0 };
+        var dragging = false, lastMX = 0, lastMY = 0;
+
+        window.addEventListener('keydown', function (e) {
+          keys[e.code] = true;
+          if (!isPlaying) return;
+          if (e.code === 'KeyE') useNearest();
+          if (e.code === 'Space') { e.preventDefault(); doJump(); }
+          if (e.code === 'KeyL') toggleLights();
+          if (e.code === 'KeyT') tpModal.classList.toggle('open');
+        });
+        window.addEventListener('keyup', function (e) { keys[e.code] = false; });
+
+        canvas.addEventListener('mousedown', function (e) {
+          if (!isPlaying) return;
+          dragging = true; lastMX = e.clientX; lastMY = e.clientY;
+          try { if (canvas.requestPointerLock) canvas.requestPointerLock(); } catch (err) {}
+        });
+        window.addEventListener('mouseup', function () { dragging = false; });
+        window.addEventListener('mousemove', function (e) {
+          if (!isPlaying) return;
+          if (document.pointerLockElement === canvas) {
+            player.yaw -= e.movementX * 0.0022;
+            player.pitch = Math.max(-1.35, Math.min(1.35, player.pitch - e.movementY * 0.0022));
+          } else if (dragging) {
+            player.yaw -= (e.clientX - lastMX) * 0.004;
+            player.pitch = Math.max(-1.35, Math.min(1.35, player.pitch - (e.clientY - lastMY) * 0.004));
+            lastMX = e.clientX; lastMY = e.clientY;
+          }
+        });
+
+        var joyZone = document.getElementById('joyZone');
+        var joyKnob = document.getElementById('joyKnob');
+        var joyId = null, lookId = null, lookX = 0, lookY = 0;
+
+        joyZone.addEventListener('touchstart', function (e) {
+          e.preventDefault();
+          joyId = e.changedTouches[0].identifier;
+        }, { passive: false });
+        joyZone.addEventListener('touchmove', function (e) {
+          e.preventDefault();
+          for (var i = 0; i < e.changedTouches.length; i++) {
+            var t = e.changedTouches[i];
+            if (t.identifier === joyId) {
+              var r = joyZone.getBoundingClientRect();
+              var dx = t.clientX - (r.left + r.width / 2);
+              var dy = t.clientY - (r.top + r.height / 2);
+              var dist = Math.min(36, Math.sqrt(dx * dx + dy * dy));
+              var ang = Math.atan2(dy, dx);
+              joyKnob.style.left = (34 + Math.cos(ang) * dist) + 'px';
+              joyKnob.style.top = (34 + Math.sin(ang) * dist) + 'px';
+              joyVec.x = (Math.cos(ang) * dist) / 36;
+              joyVec.y = (Math.sin(ang) * dist) / 36;
+            }
+          }
+        }, { passive: false });
+        function resetJoy() { joyId = null; joyVec.x = 0; joyVec.y = 0; joyKnob.style.left = '34px'; joyKnob.style.top = '34px'; }
+        joyZone.addEventListener('touchend', resetJoy);
+        joyZone.addEventListener('touchcancel', resetJoy);
+
+        canvas.addEventListener('touchstart', function (e) {
+          if (!isPlaying) return;
+          var t = e.changedTouches[0]; lookId = t.identifier; lookX = t.clientX; lookY = t.clientY;
+        }, { passive: true });
+        canvas.addEventListener('touchmove', function (e) {
+          if (!isPlaying) return;
+          for (var i = 0; i < e.changedTouches.length; i++) {
+            var t = e.changedTouches[i];
+            if (t.identifier === lookId) {
+              player.yaw -= (t.clientX - lookX) * 0.0055;
+              player.pitch = Math.max(-1.35, Math.min(1.35, player.pitch - (t.clientY - lookY) * 0.0055));
+              lookX = t.clientX; lookY = t.clientY;
+            }
+          }
+        }, { passive: true });
+        canvas.addEventListener('touchend', function () { lookId = null; });
+
+        var activeTarget = null;
+        function findNearestInteractable() {
+          var best = null, bestScore = 999;
+          for (var i = 0; i < interactables.length; i++) {
+            var it = interactables[i];
+            var p = it.getPos();
+            var d = Math.hypot(p.x - player.x, p.z - player.z);
+            if (d < 1.85) {
+              var score = d - (it.priority || 0) * 0.45;
+              if (score < bestScore) { bestScore = score; best = it; }
+            }
+          }
+          return best;
+        }
+        function useNearest() { if (activeTarget) activeTarget.use(); }
+
+        document.getElementById('btnUse').onclick = useNearest;
+        document.getElementById('btnJump').onclick = doJump;
+
+        window.addEventListener('resize', function () {
+          camera.aspect = window.innerWidth / window.innerHeight;
+          camera.updateProjectionMatrix();
+          renderer.setSize(window.innerWidth, window.innerHeight);
+        });
+
+        /* Главный цикл анимации */
+        var lastTime = performance.now();
+        function animate(now) {
+          requestAnimationFrame(animate);
+          var dt = Math.min(0.05, (now - lastTime) / 1000);
+          lastTime = now;
+
+          if (isPlaying) {
+            var fwd = (keys['KeyW'] || keys['ArrowUp'] ? 1 : 0) - (keys['KeyS'] || keys['ArrowDown'] ? 1 : 0) - joyVec.y;
+            var str = (keys['KeyD'] || keys['ArrowRight'] ? 1 : 0) - (keys['KeyA'] || keys['ArrowLeft'] ? 1 : 0) + joyVec.x;
+            var len = Math.hypot(fwd, str);
+            if (len > 1) { fwd /= len; str /= len; }
+
+            var sinY = Math.sin(player.yaw), cosY = Math.cos(player.yaw);
+            player.x += (-sinY * fwd + cosY * str) * player.speed * dt;
+            player.z += (-cosY * fwd - sinY * str) * player.speed * dt;
+            resolveCollisions();
+
+            var floorY = 0;
+            for (var ji = 0; ji < jumpSurfaces.length; ji++) {
+              var js = jumpSurfaces[ji];
+              if (player.x >= js.minX && player.x <= js.maxX && player.z >= js.minZ && player.z <= js.maxZ) {
+                if (player.y >= js.topY - 0.25) floorY = Math.max(floorY, js.topY);
+              }
+            }
+            player.vy -= 12.0 * dt;
+            player.y += player.vy * dt;
+            if (player.y <= floorY) { player.y = floorY; player.vy = 0; player.onGround = true; }
+            if (player.y > 0.80) { player.y = 0.80; player.vy = 0; }
+
+            camera.position.set(player.x, EYE_H + player.y, player.z);
+            camera.rotation.order = 'YXZ';
+            camera.rotation.y = player.yaw;
+            camera.rotation.x = player.pitch;
+
+            for (var di2 = 0; di2 < doors.length; di2++) {
+              var d = doors[di2];
+              var targetR = d.isOpen ? d.baseRot + d.openDelta : d.baseRot;
+              d.pivot.rotation.y += (targetR - d.pivot.rotation.y) * Math.min(1, dt * 8);
+              if (d.autoClose && d.isOpen && d.autoTimer > 0) {
+                d.autoTimer -= dt;
+                if (d.autoTimer <= 0) d.isOpen = false;
+              }
+            }
+
+            for (var wi = 0; wi < waterBasins.length; wi++) {
+              var wb = waterBasins[wi];
+              if (wb.filling && wb.level < 1) wb.level = Math.min(1, wb.level + dt * 0.28);
+              if (!wb.filling && wb.level > 0) wb.level = Math.max(0, wb.level - dt * 0.14);
+              wb.mesh.visible = wb.level > 0.02;
+              wb.mesh.position.y = wb.yMin + (wb.yMax - wb.yMin) * wb.level;
+            }
+
+            activeTarget = findNearestInteractable();
+            if (activeTarget) {
+              interactPrompt.style.display = 'block';
+              interactPrompt.textContent = activeTarget.getLabel();
+            } else {
+              interactPrompt.style.display = 'none';
+            }
+
+            zoneBadge.textContent = getZoneName(player.x, player.z);
+            drawMinimap();
+
+            if (toastTimer > 0) {
+              toastTimer -= dt;
+              if (toastTimer <= 0) toastEl.style.opacity = '0';
+            }
+          }
+
+          var sp = snowGeo.attributes.position.array;
+          for (var s = 0; s < 700; s++) {
+            sp[s * 3 + 1] -= dt * 1.45;
+            if (sp[s * 3 + 1] < -3.0) sp[s * 3 + 1] = 15.0;
+          }
+          snowGeo.attributes.position.needsUpdate = true;
+
+          renderer.render(scene, camera);
+        }
+
+        requestAnimationFrame(animate);
+
+        return function startSession() {
+          isPlaying = true;
+          overlay.classList.add('hidden');
+          hud.classList.add('active');
+          playTone(300, 0.12, 0.05, 'sine');
+          try { if (canvas.requestPointerLock) canvas.requestPointerLock(); } catch (e) {}
+        };
+      }
+    })();
+  </script>
+</body>
+</html>

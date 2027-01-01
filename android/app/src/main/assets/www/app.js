@@ -7951,6 +7951,15 @@ function ytProgress() {
     return { n: n, best: best };
   } catch (e) { return { n: 0, best: 0 }; }
 }
+
+// renderShhd: Секретная игра «Бывшая квартира Юрца». Не в хабе. Только по ссылке из карточки квартиры.
+function renderShhd() {
+  try { noteAchFlag("shhdfound"); } catch (e) {}
+  var html = '<a class="back" href="#/characters/kvartira">← К квартире</a>' +
+    '<iframe src="game/shhd.html" style="width:100%;height:calc(100vh - 120px);border:0;border-radius:12px;margin-top:8px" allow="autoplay"></iframe>';
+  return shell(html, "game");
+}
+function bindShhd() {}
 // renderGamesHub: Хаб игр: плитки в порядке orderedGameIds и полоски прогресса.
 function renderGamesHub() {
   var questOpen = 0, questTotal = LEVELS.length, i, lvl, ends;
@@ -10126,7 +10135,11 @@ function renderCharacter(id) {
   html += '<p class="subtle" style="margin-top:12px">' + esc(c.aka) + "</p>";
   html += '<button class="block" id="cquote" style="width:100%;text-align:left;margin-top:16px"><div class="kicker">Голос · жми</div>' +
     '<p class="muted" style="font-family:var(--serif);font-size:17px;line-height:1.55;margin-top:8px">«' + esc(quote) + "»</p></button>";
-  html += '<p class="muted" style="font-family:var(--serif);font-size:16px;line-height:1.6;margin-top:18px">' + esc(c.bio) + "</p>";
+  var bioHtml = esc(c.bio);
+  if (id === "kvartira") {
+    bioHtml = bioHtml.replace("здесь", '<a href="#/game/shhd" style="color:var(--gold);text-decoration:underline">здесь</a>');
+  }
+  html += '<p class="muted" style="font-family:var(--serif);font-size:16px;line-height:1.6;margin-top:18px">' + bioHtml + "</p>";
   return shell(html, "chars");
 }
 
@@ -11285,6 +11298,9 @@ function paint() {
     yxPut(root, renderQuestHub(), same);
   } else if (r === "/game/crosswords" || r === "/game/crosswords/") {
     yxPut(root, renderCrosswordsHub(), same);
+  } else if (r === "/game/shhd" || r === "/game/shhd/") {
+    yxPut(root, renderShhd(), same);
+    bindShhd();
   } else if (r.indexOf("/game/") === 0) {
     var lid = decodeURIComponent((r.split("/")[2] || "").split("?")[0]);
     if (getCrossword(lid)) {
