@@ -1547,7 +1547,9 @@ function shell(inner, active, mediaCat, flags) {
   function onMedia(id) { return mediaCat === id ? "on" : ""; }
   var isMedia = active === "videos";
   var sub = "";
-  if (isMedia) {
+  var showMediaBar = true;
+  try { showMediaBar = localStorage.getItem("yurec-media-bar") !== "0"; } catch (e) {}
+  if (isMedia && showMediaBar) {
     sub = '<nav class="subnav" aria-label="Разделы медиа">' +
       '<a href="#/videos/video" class="' + onMedia("video") + '" aria-label="Видео">' +
         navIco('<rect x="2" y="2" width="20" height="20" rx="2.5"/><path d="M7 2v20M17 2v20M2 7h5M2 12h20M2 17h5M17 7h5M17 17h5"/>') +
@@ -3373,7 +3375,7 @@ function mediaCats() {
     { id: "video", kind: "episode", label: "Видео", kicker: "Радуга", image: "media/tile-video.jpg", hint: "серии" },
     { id: "shorts", kind: "short", label: "Shorts", kicker: "Лента", image: "media/tile-shorts.jpg", hint: "шортсы" },
     { id: "songs", kind: "song", label: "Песни", kicker: "Магнитофон", image: "media/tile-songs.jpg", hint: "песни" },
-    { id: "cards", kind: "cards", label: "Открытки", kicker: "Почта зашквара", image: "", hint: "открытки" },
+    { id: "cards", kind: "cards", label: "Открытки", kicker: "Почта зашквара", image: "media/tile-cards.jpg", hint: "открытки" },
     { id: "press", kind: "press", label: "Газета", kicker: "Пресса", image: "media/tile-press.jpg", hint: "выпуски" },
     { id: "call", kind: "call", label: "Звонки", kicker: "Трубка", image: "media/tile-calls.jpg", hint: "записи" },
     { id: "other", kind: "other", label: "Другое", kicker: "Альбом", image: "media/tile-other.jpg", hint: "приколы" }
@@ -3452,12 +3454,8 @@ function renderMediaHub() {
     var c = cats[i];
     var n = mediaByCat(c.id).length;
     if (c.id === "cards") {
-      html += '<a class="mtile mtile-cards" href="#/videos/cards">' +
-        '<div class="pc-cover" aria-hidden="true">' +
-          '<div class="pc-stamp">ПОЧТА<br>ЗАШКВАРА</div>' +
-          '<div class="pc-raven">🦅</div>' +
-          '<div class="pc-ring"></div>' +
-        '</div>' +
+      html += '<a class="mtile" href="#/videos/cards">' +
+        '<img src="' + esc(c.image) + '" alt="" />' +
         '<div class="cap"><div class="kicker">' + esc(c.kicker) + "</div><b>" + esc(c.label) +
         "</b><span>Открыток: " + n + "</span></div></a>";
     } else {
@@ -3518,8 +3516,9 @@ function renderPostcards() {
   var i, pc;
   for (i = 0; i < POSTCARDS.length; i++) {
     pc = POSTCARDS[i];
-    html += '<a class="vcard" href="#/videos/cards/' + esc(pc.id) + '">' +
-      '<div class="pad"><div class="kicker">' + esc(pc.showOn) + '</div><h2>' + esc(pc.title) + '</h2></div></a>';
+    html += '<a class="vcard" href="#/videos/cards/' + esc(pc.id) + '" style="display:flex;gap:12px;align-items:center">' +
+      '<img src="' + esc(pc.image) + '" alt="" style="width:72px;height:72px;object-fit:cover;border-radius:10px;flex-shrink:0" />' +
+      '<div class="pad" style="flex:1"><div class="kicker">' + esc(pc.showOn) + '</div><h2 style="margin:0">' + esc(pc.title) + '</h2></div></a>';
   }
   html += "</div>";
   return shell(html, "videos", "cards");
@@ -5463,6 +5462,32 @@ function notesLane(id, title, text, allowSpan, allowDate) {
   html += '<button type="button" class="btn wide off" data-note-test="' + id + '" style="margin-top:8px">Проверить «' + title + "»</button></div>";
   return html;
 }
+
+// notesDiagHtml: Диагностика уведомлений для разработчика. Список всех возможных стуков.
+function notesDiagHtml() {
+  if (!isDev()) return "";
+  var html = '<section class="set-card" id="set-notes-diag">' +
+    '<p class="set-head">' + setIco('<path d="M12 2v4M12 18v4M4.9 4.9l2.8 2.8M16.3 16.3l2.8 2.8M2 12h4M18 12h4M4.9 19.1l2.8-2.8M16.3 7.7l2.8-2.8"/>') + "Диагностика уведомлений</p>" +
+    '<p class="subtle">Что может стукнуть и когда. Только для разработчика.</p>' +
+    '<div class="notes-diag">';
+  var items = [
+    { ch: "Важные объявления", when: "1 января, 00:00", text: "С Новым годом, Шотман!", fixed: true },
+    { ch: "Важные объявления", when: "15 января, 12:00", text: "С днём рождения, Юрец!", fixed: true },
+    { ch: "Двор", when: "раз в сутки", text: "Случайная строка о сборнике или игре", fixed: false },
+    { ch: "Обновления", when: "в выбранный час", text: "Проверка GitHub на новую версию", fixed: false },
+    { ch: "Разработка в Grok", when: "в выбранный час", text: "Ссылка на чат разработчика", fixed: false },
+    { ch: "Разработка в Gemini", when: "в выбранный час", text: "Ссылка на Gemini", fixed: false }
+  ];
+  for (var i = 0; i < items.length; i++) {
+    var it = items[i];
+    html += '<div class="notes-diag-row">' +
+      '<div class="kicker">' + esc(it.ch) + '</div>' +
+      '<b>' + esc(it.text) + '</b>' +
+      '<span class="subtle">' + esc(it.when) + (it.fixed ? " (фиксировано)" : "") + '</span></div>';
+  }
+  html += '</div></section>';
+  return html;
+}
 // renderSettings: Весь экран настроек: тема, док, шрифт, звук, виджеты, открытка, бэкап, уведомления.
 function renderSettings() {
   var choice = readTheme();
@@ -5685,6 +5710,13 @@ function renderSettings() {
       '<button type="button" class="btn wide gold" id="notes-test" style="margin-top:16px">Проверить все уведомления</button>' +
       '<button type="button" class="btn wide off" id="notes-test-ann" style="margin-top:8px">Проверить важные объявления</button>' : "") +
       (notesNote ? '<p class="bak-note">' + esc(notesNote) + "</p>" : "") +
+    "</section>" +
+    notesDiagHtml() +
+    '<section class="set-card">' +
+      '<p class="set-head">' + setIco('<rect x="3" y="3" width="18" height="18" rx="2"/><path d="M3 9h18"/>') + "Бар медиа</p>" +
+      '<p class="subtle">Второй ряд кнопок в разделе Медиа. Можно спрятать, если мешает.</p>' +
+      '<button type="button" class="set-switch" id="media-bar" role="switch" aria-checked="' + (localStorage.getItem("yurec-media-bar") !== "0" ? "true" : "false") + '">' +
+        "<span>Показывать бар в Медиа</span><span class=\"pill" + (localStorage.getItem("yurec-media-bar") !== "0" ? " on" : "") + '\">' + (localStorage.getItem("yurec-media-bar") !== "0" ? "включено" : "выключено") + "</span></button>" +
     "</section>" +
     '<section class="set-card">' +
       '<p class="set-head">' + setIco('<path d="M12 3v12m0 0l-4-4m4 4l4-4M5 21h14"/>') + "Скачать и поставить</p>" +
@@ -6282,6 +6314,12 @@ function bindSettings() {
   on($("#notes-boot"), "click", function () {
     try { localStorage.setItem("yurec-upd-boot", notesBootOn() ? "0" : "1"); } catch (e) {}
     syncNotesFlags();
+    paint();
+  });
+  on($("#media-bar"), "click", function () {
+    var cur = true;
+    try { cur = localStorage.getItem("yurec-media-bar") !== "0"; } catch (e) {}
+    try { localStorage.setItem("yurec-media-bar", cur ? "0" : "1"); } catch (e2) {}
     paint();
   });
   on($("#notes-test"), "click", function () {
