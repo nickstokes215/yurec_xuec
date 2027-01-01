@@ -4746,3 +4746,32 @@ body.av-nodock .bday-layer { display: none; }
 .notes-diag-row .kicker { font-size: 10px; margin-bottom: 2px; }
 .notes-diag-row b { display: block; font-size: 14px; margin-bottom: 2px; }
 .notes-diag-row .subtle { font-size: 12px; }
+
+/* Складной OnePlus Open: контент не растягивается на всю ширину */
+html[data-wide="1"] .app {
+  max-width: 720px;
+  margin-inline: auto;
+}
+html[data-wide="1"] .mgrid {
+  grid-template-columns: 1fr 1fr 1fr;
+  gap: 16px;
+}
+html[data-wide="1"] .board {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 16px;
+}
+html[data-wide="1"] .set-card {
+  max-width: 640px;
+  margin-inline: auto;
+}
+html[data-wide="1"] .top,
+html[data-wide="1"] .nav,
+html[data-wide="1"] .subnav {
+  max-width: 720px;
+  margin-inline: auto;
+}
+html[data-wide="1"] .sticky-sort {
+  max-width: 720px;
+  margin-inline: auto;
+}

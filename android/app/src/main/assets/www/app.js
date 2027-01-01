@@ -1921,6 +1921,22 @@ function markNyAnim(id) {
     try { noteAchFlag("nyallanim"); } catch (e2) {}
   }
 }
+
+// holidaySpot: Триггер сценки при посещении раздела. Не в настройках — в самом дворе.
+var HOLIDAY_SPOTS = ["/videos", "/characters", "/game", "/citats", "/about"];
+function maybePlayHolidayAnim(path) {
+  if (!path) return;
+  var hit = false, i;
+  for (i = 0; i < HOLIDAY_SPOTS.length; i++) if (path.indexOf(HOLIDAY_SPOTS[i]) === 0) hit = true;
+  if (!hit) return;
+  var seen = nyAnimsSeen();
+  if (seen.length >= NY_ANIMS.length) return;
+  var unseen = [];
+  for (i = 0; i < NY_ANIMS.length; i++) if (seen.indexOf(NY_ANIMS[i].id) < 0) unseen.push(NY_ANIMS[i]);
+  if (!unseen.length) return;
+  var pick = unseen[Math.floor(Math.random() * unseen.length)];
+  window.setTimeout(function(){ showHolidayAnim(NY_ANIMS, pick.id); }, 400);
+}
 function showHolidayAnim(list, id) {
   var item = null, i;
   for (i = 0; i < list.length; i++) if (list[i].id === id) item = list[i];
@@ -5533,10 +5549,7 @@ function renderSettings() {
       '<p class="subtle">' + (nySeason(new Date())
         ? "Только пока идут эти дни. Снимает снег и гирлянду до 14 января. В следующий сезон тема снова включится сама."
         : "Сейчас не 25 декабря — 14 января. Пункт серый и не нажимается. Откроется сам в эти дни.") + "</p>" +
-      '<p class="subtle" style="margin-top:10px">Сценки Нового года. Посмотри все — двор выдаст зашквар.</p>' +
-      '<div style="display:flex;flex-wrap:wrap;gap:6px;margin-top:6px">' +
-        NY_ANIMS.map(function(a){ return '<button type="button" class="btn off" data-ny-anim="'+a.id+'">'+a.title+'</button>'; }).join("") +
-      '</div>' +
+      '<p class="subtle" style="margin-top:10px">Сценки Нового года показываются сами, когда ходишь по двору. Посмотри все — медаль.</p>' +
     "</section>" +
     '<section class="set-card" data-tour="set-bday">' +
       '<p class="set-head">' + setIco('<circle cx="12" cy="12" r="8"/><path d="M12 8v4l3 2"/>') + "День рождения Юрца</p>" +
@@ -5549,10 +5562,7 @@ function renderSettings() {
       '<p class="subtle">' + (bdaySeason(new Date())
         ? "Только в этот день. Снимает шары и ворона. В следующий год снова включится сама."
         : "Сейчас не 15 января. Пункт серый. Откроется сам в этот день.") + "</p>" +
-      '<p class="subtle" style="margin-top:10px">Сценки Дня рождения.</p>' +
-      '<div style="display:flex;flex-wrap:wrap;gap:6px;margin-top:6px">' +
-        BDAY_ANIMS.map(function(a){ return '<button type="button" class="btn off" data-bday-anim="'+a.id+'">'+a.title+'</button>'; }).join("") +
-      '</div>' +
+      '<p class="subtle" style="margin-top:10px">Сценки Дня рождения тоже показываются при хождении по двору.</p>' +
     "</section>" +
     fontCardHtml() +
     postcardSettingsHtml() +
@@ -11139,6 +11149,7 @@ function paint() {
   var r = route();
   if (r !== "/characters/map" && r !== "/characters/map/") closeYardWorld();
   try { noteAchVisit(r); } catch (eVis) {}
+  try { maybePlayHolidayAnim(r); } catch (eHol) {}
   var avNow = r === "/game/av" || r.indexOf("/game/av") === 0;
   var arkNow = r === "/game/ark" || r.indexOf("/game/ark") === 0;
   var ytNow = r === "/game/yt" || r.indexOf("/game/yt") === 0;
