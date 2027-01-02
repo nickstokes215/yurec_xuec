@@ -4775,3 +4775,6 @@ html[data-wide="1"] .sticky-sort {
   max-width: 720px;
   margin-inline: auto;
 }
+
+.ad-root { position: fixed; inset: 0; z-index: 200; background: rgba(0,0,0,0.85); display: flex; align-items: center; justify-content: center; padding: 16px; }
+.ad-card { background: var(--bg); border-radius: 16px; padding: 16px; max-width: 420px; width: 100%; }

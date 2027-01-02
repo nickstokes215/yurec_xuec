@@ -5504,6 +5504,69 @@ function notesDiagHtml() {
   html += '</div></section>';
   return html;
 }
+
+// ADS: Внутренние ролики двора. Не реклама в привычном смысле — смешные вставки с Юрцом.
+var ADS = [
+  { id: "reklama1", title: "Привет, друзья!", src: "ads/reklama1.mp4", dur: 15 }
+];
+var AD_FREQ_KEY = "yurec-ad-freq";
+var AD_OFF_KEY = "yurec-ad-off";
+var AD_LAST_KEY = "yurec-ad-last";
+function adFreqMin() {
+  try { var v = parseInt(localStorage.getItem(AD_FREQ_KEY) || "20", 10); return isNaN(v) ? 20 : Math.max(5, v); } catch (e) { return 20; }
+}
+function adOff() {
+  try { return localStorage.getItem(AD_OFF_KEY) === "1"; } catch (e) { return false; }
+}
+function adLastAt() {
+  try { return parseInt(localStorage.getItem(AD_LAST_KEY) || "0", 10) || 0; } catch (e) { return 0; }
+}
+function adDue() {
+  if (adOff() && isPaid()) return false;
+  var last = adLastAt();
+  if (!last) return true;
+  return (Date.now() - last) >= adFreqMin() * 60 * 1000;
+}
+function isGameRoute(r) {
+  if (!r) return false;
+  return r.indexOf("/game/") === 0 && r !== "/game" && r !== "/game/";
+}
+function showAd(forcedId) {
+  if (document.getElementById("ad-root")) return;
+  if (!forcedId && !adDue()) return;
+  if (!forcedId && isGameRoute(route())) return;
+  var ad = ADS[0];
+  if (forcedId) {
+    for (var i = 0; i < ADS.length; i++) if (ADS[i].id === forcedId) ad = ADS[i];
+  }
+  var canSkip = isPaid();
+  var root = document.createElement("div");
+  root.id = "ad-root";
+  root.className = "ad-root";
+  root.innerHTML = '<div class="ad-card">' +
+    '<p class="kicker">Ролик двора</p>' +
+    '<video src="' + esc(ad.src) + '" autoplay playsinline style="width:100%;border-radius:12px;margin-top:8px"></video>' +
+    '<p class="subtle" style="margin-top:8px">' + esc(ad.title) + '</p>' +
+    (canSkip ? '<button type="button" class="btn wide off" id="ad-skip" style="margin-top:8px">Пропустить</button>' : '<p class="subtle" style="margin-top:8px">Пропуск — с лицензией</p>') +
+    '</div>';
+  document.body.appendChild(root);
+  try { lockModal(true); } catch (e) {}
+  var vid = root.querySelector("video");
+  function done() {
+    try { localStorage.setItem(AD_LAST_KEY, String(Date.now())); } catch (e2) {}
+    if (root.parentNode) root.parentNode.removeChild(root);
+    try { lockModal(false); } catch (e3) {}
+  }
+  if (vid) vid.onended = done;
+  var skip = document.getElementById("ad-skip");
+  if (skip) skip.onclick = done;
+  window.setTimeout(done, (ad.dur + 2) * 1000);
+}
+function maybeAd() {
+  if (isGameRoute(route())) return;
+  if (document.getElementById("news-root") || document.getElementById("tour-root")) return;
+  showAd();
+}
 // renderSettings: Весь экран настроек: тема, док, шрифт, звук, виджеты, открытка, бэкап, уведомления.
 function renderSettings() {
   var choice = readTheme();
@@ -5740,6 +5803,19 @@ function renderSettings() {
       '<p class="set-head">' + setIco('<path d="M8 2l2 4M16 2l-2 4M12 8a6 6 0 0 1 6 6v2a6 6 0 0 1-12 0v-2a6 6 0 0 1 6-6zM5 13h3M16 13h3M5 19l3-2M19 19l-3-2"/>') + "Поддержка</p>" +
       '<p class="subtle">Нашли дыру? Опишите, что сломалось, на каком экране, и по возможности приложите скриншот или запись экрана. Автор получит это в Telegram или на электронную почту.</p>' +
       '<button type="button" class="btn wide tg" id="bug-open">Сообщить о баге</button>' +
+    "</section>" +
+    '<section class="set-card" id="set-ads">' +
+      '<p class="set-head">' + setIco('<rect x="2" y="4" width="20" height="14" rx="2"/><path d="M10 9l5 3-5 3V9z"/>') + "Ролики двора</p>" +
+      '<p class="subtle">Смешные вставки с Юрцом. Не реклама в привычном смысле — внутренние ролики двора. По умолчанию каждые 20 минут, только в меню, не в играх.</p>' +
+      '<button type="button" class="set-switch" id="ad-off" role="switch" aria-checked="' + (adOff() && isPaid() ? "true" : "false") + '">' +
+        "<span>Выключить ролики</span><span class=\"pill" + (adOff() && isPaid() ? " on" : "") + '\">' + (adOff() && isPaid() ? "выключено" : "включено") + "</span></button>" +
+      '<p class="subtle">' + (isPaid() ? "Лицензия есть. Можно выключить." : "Чтобы выключить — нужна лицензия. ") + '</p>' +
+      (!isPaid() ? '<a class="btn wide gold" href="#/donate" style="margin-top:6px">К лицензии</a>' : '') +
+      '<div class="notes-when" style="margin-top:10px"><span>Частота, минут</span><input type="number" id="ad-freq" min="5" max="120" value="' + adFreqMin() + '" /></div>' +
+      '<p class="subtle" style="margin-top:8px">Список роликов. Можно посмотреть вручную.</p>' +
+      '<div style="display:flex;flex-direction:column;gap:6px;margin-top:6px">' +
+        ADS.map(function(a){ return '<button type="button" class="btn off" data-ad="'+a.id+'">'+esc(a.title)+'</button>'; }).join("") +
+      '</div>' +
     "</section>" +
     '<section class="set-card">' +
       '<p class="set-head">' + setIco('<circle cx="8" cy="15" r="4"/><path d="M10.85 12.15 19 4l2 2-8.15 8.15"/><path d="M18 5l3 3"/><path d="M2 2l3.5 3.5"/>') + "Лицензия</p>" +
@@ -6332,6 +6408,22 @@ function bindSettings() {
     try { localStorage.setItem("yurec-media-bar", cur ? "0" : "1"); } catch (e2) {}
     paint();
   });
+  on($("#ad-off"), "click", function () {
+    if (!isPaid()) { go("/donate"); return; }
+    var cur = adOff();
+    try { localStorage.setItem(AD_OFF_KEY, cur ? "0" : "1"); } catch (e) {}
+    paint();
+  });
+  var freqEl = document.getElementById("ad-freq");
+  if (freqEl) freqEl.onchange = function () {
+    var v = parseInt(this.value, 10);
+    if (isNaN(v) || v < 5) v = 5;
+    if (v > 120) v = 120;
+    try { localStorage.setItem(AD_FREQ_KEY, String(v)); } catch (e) {}
+  };
+  document.querySelectorAll("[data-ad]").forEach(function(btn){
+    btn.onclick = function(){ showAd(btn.getAttribute("data-ad")); };
+  });
   on($("#notes-test"), "click", function () {
     notesNote = notesHint(notesRun("all"));
     paint();
@@ -6695,7 +6787,7 @@ function renderAbout() {
     '<a href="https://www.youtube.com/@yurec_xuec">https://www.youtube.com/@yurec_xuec</a> <span class="subtle">(ID: UCUe2h3bjoip1jAD2eX1stIA)</span></p>' +
     "<p>Дальше была попытка сделать небольшую текстовую игру (с помощью «Grok Build») для Windows с помощью автоматизированных скриптов на Python — " +
     '<a href="https://t.me/yurec_xuec/464">https://t.me/yurec_xuec/464</a></p>' +
-    "<p>Теперь появилось это приложение (собрано через Grok Build: Create apps). Вся комедийная сага «Жизнь Юрца» — полностью оффлайн, прямо в телефоне. Без ленты. Без рекламы. Без интернета. Внутри: все рассказы, ссылки на ролики и песни, цитаты, поиск, карточки персонажей, игры, раздел «Зашквары», встроенный ИИ «Юрец AI» и ещё куча всего, что раньше было размазано по разным местам — " +
+    "<p>Теперь появилось это приложение (собрано через Grok Build: Create apps). Вся комедийная сага «Жизнь Юрца» — полностью оффлайн, прямо в телефоне. Без ленты. Без внешней рекламы. Без интернета. Внутри — смешные ролики двора. Внутри: все рассказы, ссылки на ролики и песни, цитаты, поиск, карточки персонажей, игры, раздел «Зашквары», встроенный ИИ «Юрец AI» и ещё куча всего, что раньше было размазано по разным местам — " +
     '<a href="https://t.me/yurec_xuec/479">https://t.me/yurec_xuec/479</a></p>' +
     "</div>";
   html += '<div class="links about-btns" data-tour="about-links">' +
@@ -6920,7 +7012,7 @@ function renderDonate() {
       '<div class="about-copy donate-copy">' +
       "<p>Лицензия открыта. Навсегда.</p>" +
       "<p>Юрец уже орёт в голос, что вы — его лучший холоп, и он готов за вас хоть в окно выпрыгнуть (с третьего, аккуратно).</p>" +
-      "<p>Это не подписка на страдание. Это комедийная сага. Рассказы, серии, песни — были бесплатными и останутся бесплатными. Без рекламы. Без «ещё 15 секунд». Без «посмотрите, как красиво мы вам жизнь портим».</p>" +
+      "<p>Это не подписка на страдание. Это комедийная сага. Рассказы, серии, песни — были бесплатными и останутся бесплатными. Без внешней рекламы. Внутри — ролики двора. Без «посмотрите, как красиво мы вам жизнь портим».</p>" +
       "<p>Если когда-нибудь снова захочется кинуть бензин в бак — кнопка «Лицензия» никуда не денется.</p>" +
       "<p>Шотман помнит своих. И любит.</p>" +
       "<p>Читайте дальше. Здесь ещё много шума.</p>" +
@@ -11163,6 +11255,7 @@ function paint() {
   if (r !== "/characters/map" && r !== "/characters/map/") closeYardWorld();
   try { noteAchVisit(r); } catch (eVis) {}
   try { maybePlayHolidayAnim(r); } catch (eHol) {}
+  try { maybeAd(); } catch (eAd) {}
   var avNow = r === "/game/av" || r.indexOf("/game/av") === 0;
   var arkNow = r === "/game/ark" || r.indexOf("/game/ark") === 0;
   var ytNow = r === "/game/yt" || r.indexOf("/game/yt") === 0;
@@ -11884,6 +11977,7 @@ function showNews() {
         localStorage.setItem("yurec-ny-greet-shown", "1");
         window.setTimeout(showNyGreeting, 300);
       }
+      if (ver === "2.10") window.setTimeout(function(){ showAd("reklama1"); }, 400);
     } catch (eG) {}
   };
   if (all) all.onclick = function () { markNews(); closeNews(); go("/changelog"); };
