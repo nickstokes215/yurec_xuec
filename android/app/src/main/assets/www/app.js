@@ -899,6 +899,11 @@ function setScrub(on) {
 function showVibrate() {
   try { return localStorage.getItem(VIBRATE_KEY) !== "0"; } catch (e) { return true; }
 }
+// haptic: Короткий виброотклик на нажатие. Уважает VIBRATE_KEY.
+function haptic(ms) {
+  if (!showVibrate() || !navigator.vibrate) return;
+  try { navigator.vibrate(ms || 12); } catch (e) {}
+}
 // setVibrate: Пишет VIBRATE_KEY.
 function setVibrate(on) {
   try { localStorage.setItem(VIBRATE_KEY, on ? "1" : "0"); } catch (e) {}
@@ -8048,7 +8053,7 @@ function ytProgress() {
 function renderShhd() {
   try { noteAchFlag("shhdfound"); } catch (e) {}
   var html = '<a class="back" href="#/characters/kvartira">← К квартире</a>' +
-    '<iframe src="game/shhd.html" style="width:100%;height:calc(100vh - 120px);border:0;border-radius:12px;margin-top:8px" allow="autoplay"></iframe>';
+    '<iframe src="game/shhd.html" style="width:100%;height:calc(100vh - 120px);border:0;border-radius:12px;margin-top:8px" allow="autoplay; fullscreen" allowfullscreen></iframe>';
   return shell(html, "game");
 }
 function bindShhd() {}
@@ -11982,6 +11987,17 @@ function showNews() {
   };
   if (all) all.onclick = function () { markNews(); closeNews(); go("/changelog"); };
 }
+// Global haptic + visual on interactive elements
+document.addEventListener("click", function(e) {
+  var t = e.target;
+  if (!t) return;
+  var el = t.closest("button, a.btn, a.iconbtn, .set-switch, .dock a, .subnav a, .mtile, .card");
+  if (el) {
+    haptic(10);
+    el.classList.add("is-pressed");
+    setTimeout(function(){ el.classList.remove("is-pressed"); }, 120);
+  }
+}, true);
 // maybeNews: Показывает новость, если версия ещё не в NEWS_KEY. Экскурсия важнее и помечает новость сама.
 function maybeNews() {
   if (tourOn || document.getElementById("tour-root")) return;
