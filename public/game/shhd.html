@@ -262,7 +262,7 @@ function startEngine() {
 
         var scene = new THREE.Scene();
         scene.background = new THREE.Color(0x16202e);
-        scene.fog = new THREE.FogExp2(0x16202e, 0.018);
+        scene.fog = new THREE.FogExp2(0x0e1620, 0.028);
 
         var camera = new THREE.PerspectiveCamera(68, window.innerWidth / window.innerHeight, 0.08, 170);
         var renderer = new THREE.WebGLRenderer({ canvas: canvas, antialias: true, logarithmicDepthBuffer: true });
@@ -271,7 +271,7 @@ function startEngine() {
         renderer.toneMapping = THREE.ACESFilmicToneMapping;
         renderer.toneMappingExposure = 0.96;
 
-        var hemiLight = new THREE.HemisphereLight(0xdce6f2, 0x3b352c, 0.44);
+        var hemiLight = new THREE.HemisphereLight(0xb8c4d4, 0x2a2420, 0.32);
         scene.add(hemiLight);
 
         /* Спавн в Парадной у лифта */
@@ -333,12 +333,16 @@ function startEngine() {
 
         var TEX = {
           stairWall: makeTex(256, 256, function (ctx, w, h) {
-            ctx.fillStyle = '#ddd8cc'; ctx.fillRect(0, 0, w, h * 0.48);
-            ctx.fillStyle = '#3c6e55'; ctx.fillRect(0, h * 0.48, w, h * 0.52);
-            ctx.fillStyle = '#294d3b'; ctx.fillRect(0, h * 0.47, w, 6);
-            for (var i = 0; i < 420; i++) {
-              ctx.fillStyle = 'rgba(0,0,0,0.04)';
-              ctx.fillRect(Math.random() * w, Math.random() * h, 4, 4);
+            ctx.fillStyle = '#c8c2b4'; ctx.fillRect(0, 0, w, h * 0.48);
+            ctx.fillStyle = '#2e5a45'; ctx.fillRect(0, h * 0.48, w, h * 0.52);
+            ctx.fillStyle = '#1e3d2c'; ctx.fillRect(0, h * 0.47, w, 6);
+            for (var i = 0; i < 800; i++) {
+              ctx.fillStyle = 'rgba(0,0,0,' + (0.03 + Math.random()*0.08) + ')';
+              ctx.fillRect(Math.random() * w, Math.random() * h, 3 + Math.random()*6, 3 + Math.random()*6);
+            }
+            for (var j = 0; j < 40; j++) {
+              ctx.fillStyle = 'rgba(90,70,50,0.15)';
+              ctx.fillRect(Math.random() * w, Math.random() * h, 12, 2);
             }
           }, 1, 1),
           stairFloor: makeTex(256, 256, function (ctx, w, h) {

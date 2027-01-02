@@ -144,12 +144,22 @@ var APP = { version: "1.65.16", buildAt: "22.10.2026, 02:10 МСК", history: []
 // syncWideLayout: Ставит html[data-wide]: 1, если ширина от 560. Её зовут resize и YurecLayout.
 function syncWideLayout(forced) {
   var w = typeof forced === "number" ? forced : 0;
+  var h = 0;
   if (!w) {
     w = Math.max(document.documentElement.clientWidth || 0, window.innerWidth || 0);
-    if (window.visualViewport && window.visualViewport.width) w = Math.max(w, window.visualViewport.width);
+    h = Math.max(document.documentElement.clientHeight || 0, window.innerHeight || 0);
+    if (window.visualViewport && window.visualViewport.width) {
+      w = Math.max(w, window.visualViewport.width);
+      h = Math.max(h, window.visualViewport.height || 0);
+    }
     if (window.YurecScreen && window.YurecScreen.w) w = Math.max(w, window.YurecScreen.w);
   }
-  document.documentElement.setAttribute("data-wide", w >= 560 ? "1" : "0");
+  if (!h) h = Math.max(document.documentElement.clientHeight || 0, window.innerHeight || 0);
+  var ratio = h > 0 ? w / h : 1;
+  var isWide = w >= 600;
+  var isFold = isWide && ratio > 0.75 && ratio < 1.35;
+  document.documentElement.setAttribute("data-wide", isWide ? "1" : "0");
+  document.documentElement.setAttribute("data-fold", isFold ? "1" : "0");
 }
 window.YurecLayout = syncWideLayout;
 try {

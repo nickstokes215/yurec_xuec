@@ -4781,3 +4781,80 @@ html[data-wide="1"] .sticky-sort {
 
 button:active, a.btn:active, a.iconbtn:active, .set-switch:active, .dock a:active, .subnav a:active, .mtile:active, .card:active,
 .is-pressed { transform: scale(0.97); filter: brightness(1.08); transition: transform 0.08s ease, filter 0.08s ease; }
+
+/* ===== Складной экран / широкий режим (не игры) ===== */
+html[data-wide="1"] .app {
+  max-width: 720px;
+}
+html[data-fold="1"] .app {
+  max-width: 680px;
+}
+html[data-wide="1"] .dock {
+  max-width: 520px;
+  left: 50%;
+  right: auto;
+  transform: translateX(-50%);
+  border-radius: 16px 16px 0 0;
+  box-shadow: 0 -4px 24px rgba(0,0,0,0.25);
+}
+html[data-wide="1"] .news-card,
+html[data-wide="1"] .ad-card,
+html[data-wide="1"] .modal,
+html[data-wide="1"] .sheet {
+  max-width: 560px;
+}
+html[data-wide="1"] .media-grid,
+html[data-wide="1"] .char-list,
+html[data-wide="1"] .ach-grid,
+html[data-wide="1"] .quote-list,
+html[data-wide="1"] .postcard-list {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 12px;
+}
+html[data-fold="1"] .media-grid,
+html[data-fold="1"] .ach-grid,
+html[data-fold="1"] .postcard-list {
+  grid-template-columns: repeat(3, 1fr);
+}
+html[data-wide="1"] .read-col,
+html[data-wide="1"] .article,
+html[data-wide="1"] .chat-log {
+  max-width: 680px;
+  margin-inline: auto;
+}
+html[data-wide="1"] .set-card {
+  max-width: 640px;
+  margin-inline: auto;
+}
+html[data-wide="1"] img.card-cover,
+html[data-wide="1"] .mtile img,
+html[data-wide="1"] .postcard img {
+  max-height: 280px;
+  object-fit: cover;
+}
+html[data-wide="1"] .press-page {
+  column-count: 2;
+  column-gap: 24px;
+  column-rule: 1px solid var(--border);
+}
+html[data-wide="1"] .press-page h2,
+html[data-wide="1"] .press-page .press-head {
+  column-span: all;
+}
+/* Книжный режим (опционально, класс book-mode на article) */
+html[data-fold="1"] .article.book-mode {
+  column-count: 2;
+  column-gap: 48px;
+  column-rule: 1px solid var(--border);
+  max-width: 900px;
+}
+html[data-fold="1"] .article.book-mode p {
+  break-inside: avoid;
+}
+/* Безопасные зоны */
+html[data-wide="1"] .top,
+html[data-wide="1"] .dock {
+  padding-left: max(16px, env(safe-area-inset-left));
+  padding-right: max(16px, env(safe-area-inset-right));
+}
