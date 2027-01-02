@@ -205,7 +205,10 @@
         document.head.appendChild(s);
       }
 
-      function goFullscreen() {
+      function medal(id) {
+  try { parent.postMessage({ type: "shhd-medal", id: id }, "*"); } catch (e) {}
+}
+function goFullscreen() {
   var el = document.documentElement;
   if (el.requestFullscreen) el.requestFullscreen();
   else if (el.webkitRequestFullscreen) el.webkitRequestFullscreen();
@@ -213,6 +216,8 @@
 }
 function startEngine() {
   goFullscreen();
+  medal("shhdwalk");
+  setTimeout(function(){ medal("shhdsnow"); }, 8000);
         if (initialized) return;
         initialized = true;
         try {

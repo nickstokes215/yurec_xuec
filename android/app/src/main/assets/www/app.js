@@ -4439,6 +4439,9 @@ function achQualified(id) {
   if (id === "avchamp") {
     try { return localStorage.getItem("yurec-av-clean") === "1"; } catch (e5) { return false; }
   }
+  if (id === "shhdfound") return !!meta.f.shhdfound;
+  if (id === "shhdwalk") return !!meta.f.shhdwalk;
+  if (id === "shhdsnow") return !!meta.f.shhdsnow;
   return false;
 }
 // getAch: Пункт ACH_ITEMS по id. Нет — null.
@@ -5810,14 +5813,16 @@ function renderSettings() {
       '<button type="button" class="btn wide tg" id="bug-open">Сообщить о баге</button>' +
     "</section>" +
     '<section class="set-card" id="set-ads">' +
-      '<p class="set-head">' + setIco('<rect x="2" y="4" width="20" height="14" rx="2"/><path d="M10 9l5 3-5 3V9z"/>') + "Ролики двора</p>" +
-      '<p class="subtle">Смешные вставки с Юрцом. Не реклама в привычном смысле — внутренние ролики двора. По умолчанию каждые 20 минут, только в меню, не в играх.</p>' +
-      '<button type="button" class="set-switch" id="ad-off" role="switch" aria-checked="' + (adOff() && isPaid() ? "true" : "false") + '">' +
-        "<span>Выключить ролики</span><span class=\"pill" + (adOff() && isPaid() ? " on" : "") + '\">' + (adOff() && isPaid() ? "выключено" : "включено") + "</span></button>" +
-      '<p class="subtle">' + (isPaid() ? "Лицензия есть. Можно выключить." : "Чтобы выключить — нужна лицензия. ") + '</p>' +
-      (!isPaid() ? '<a class="btn wide gold" href="#/donate" style="margin-top:6px">К лицензии</a>' : '') +
-      '<div class="notes-when" style="margin-top:10px"><span>Частота, минут</span><input type="number" id="ad-freq" min="5" max="120" value="' + adFreqMin() + '" /></div>' +
-      '<p class="subtle" style="margin-top:8px">Список роликов. Можно посмотреть вручную.</p>' +
+      '<p class="set-head">' + setIco('<rect x="2" y="4" width="20" height="14" rx="2"/><path d="M10 9l5 3-5 3V9z"/>') + "Реклама</p>" +
+      '<p class="subtle">Внутренние ролики двора. По умолчанию включена. Отключить можно с любой лицензией. Частоту менять — только с лицензией разработчика.</p>' +
+      '<button type="button" class="set-switch" id="ad-off" role="switch" aria-checked="' + (!adOff() ? "true" : "false") + '">' +
+        "<span>Реклама</span><span class=\"pill" + (!adOff() ? " on" : "") + '\">' + (!adOff() ? "включена" : "отключена") + "</span></button>" +
+      (!isPaid() ? '<a class="btn wide gold" href="#/donate" style="margin-top:6px">К лицензии, чтобы отключить</a>' : '') +
+      (isDev() ? '<div class="notes-when" style="margin-top:10px"><span>Частота, минут</span><input type="number" id="ad-freq" min="5" max="120" value="' + adFreqMin() + '" /></div>' : '<p class="subtle" style="margin-top:8px">Частота: ' + adFreqMin() + ' мин. Менять — с лицензией разработчика.</p>') +
+    "</section>" +
+    '<section class="set-card" id="set-ads-list">' +
+      '<p class="set-head">' + setIco('<path d="M4 6h16M4 12h16M4 18h10"/>') + "Ролики</p>" +
+      '<p class="subtle">Список внутренних роликов. Можно посмотреть вручную.</p>' +
       '<div style="display:flex;flex-direction:column;gap:6px;margin-top:6px">' +
         ADS.map(function(a){ return '<button type="button" class="btn off" data-ad="'+a.id+'">'+esc(a.title)+'</button>'; }).join("") +
       '</div>' +
@@ -8053,10 +8058,23 @@ function ytProgress() {
 function renderShhd() {
   try { noteAchFlag("shhdfound"); } catch (e) {}
   var html = '<a class="back" href="#/characters/kvartira">← К квартире</a>' +
-    '<iframe src="game/shhd.html" style="width:100%;height:calc(100vh - 120px);border:0;border-radius:12px;margin-top:8px" allow="autoplay; fullscreen" allowfullscreen></iframe>';
+    '<button type="button" class="btn wide gold" id="shhd-full" style="margin-top:8px">На весь экран</button>' +
+    '<iframe id="shhd-frame" src="game/shhd.html" style="width:100%;height:calc(100vh - 160px);border:0;border-radius:12px;margin-top:8px" allow="autoplay; fullscreen" allowfullscreen></iframe>';
   return shell(html, "game");
 }
-function bindShhd() {}
+function bindShhd() {
+  var btn = document.getElementById("shhd-full");
+  if (btn) btn.onclick = function () {
+    var frame = document.getElementById("shhd-frame");
+    if (frame && frame.requestFullscreen) frame.requestFullscreen();
+    else if (document.documentElement.requestFullscreen) document.documentElement.requestFullscreen();
+  };
+  // listen for medals from iframe
+  window.addEventListener("message", function(e) {
+    if (!e.data || e.data.type !== "shhd-medal") return;
+    try { noteAchFlag(e.data.id); } catch (err) {}
+  });
+}
 // renderGamesHub: Хаб игр: плитки в порядке orderedGameIds и полоски прогресса.
 function renderGamesHub() {
   var questOpen = 0, questTotal = LEVELS.length, i, lvl, ends;
@@ -10234,7 +10252,13 @@ function renderCharacter(id) {
     '<p class="muted" style="font-family:var(--serif);font-size:17px;line-height:1.55;margin-top:8px">«' + esc(quote) + "»</p></button>";
   var bioHtml = esc(c.bio);
   if (id === "kvartira") {
-    bioHtml = bioHtml.replace("здесь", '<a href="#/game/shhd" style="color:var(--gold);text-decoration:underline">здесь</a>');
+    bioHtml = bioHtml.replace("здесь", '<a href="#/game/shhd" id="go-shhd" style="color:var(--gold);text-decoration:underline">здесь</a>');
+  setTimeout(function(){
+    var a = document.getElementById("go-shhd");
+    if (a) a.onclick = function(e) {
+      try { if (document.documentElement.requestFullscreen) document.documentElement.requestFullscreen(); } catch (err) {}
+    };
+  }, 50);
   }
   html += '<p class="muted" style="font-family:var(--serif);font-size:16px;line-height:1.6;margin-top:18px">' + bioHtml + "</p>";
   return shell(html, "chars");
